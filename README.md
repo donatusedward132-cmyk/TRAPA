@@ -2,7 +2,7 @@
 
 **Imagine. Solve. Build.**
 
-TRAPA is a practical problem-solving platform designed to help people turn real-world challenges into researched ideas, practical concepts, prototype plans and clear next steps.
+TRAPA is a practical problem-solving platform designed to help people turn real-world challenges into research questions, practical concepts, prototype plans and clear next steps.
 
 ## Starting problem areas
 
@@ -15,18 +15,30 @@ TRAPA is a practical problem-solving platform designed to help people turn real-
 - Night travel and worker safety
 - Other real-world challenges
 
-## Current preview
+## Current website
 
-The first website prototype includes an introduction to TRAPA, problem-area cards and a browser-based form that creates a simple starting brief.
+The mobile-friendly website is published through GitHub Pages and can be installed as a Progressive Web App on supported devices.
 
-**Important:** The current form is a local planning template. It is not yet connected to a live AI model or server, and it does not store submissions. Suggestions for real-world use must be checked with relevant experts and safely tested.
+The current problem brief builder organises a visitor's answers into a downloadable planning document. It runs in the browser.
 
-## Roadmap
+**Important:** The live AI engine is not connected yet. The current brief builder does not perform web research, verify claims, create accounts, or store submissions on a server. Generated planning prompts are not expert-verified advice.
 
-1. Publish and test the mobile-friendly website.
-2. Build the AI problem-research and solution-planning engine.
-3. Add secure project saving and user accounts.
-4. Test with early users and improve from feedback.
-5. Explore sustainable paid features and partnerships.
+## Development status
 
-TRAPA aims to grow step by step, with useful and trustworthy problem-solving at its centre.
+1. Website and installable app shell — initial version published.
+2. Problem brief builder — implemented.
+3. Secure AI backend architecture — documented in [docs/AI_BACKEND_PLAN.md](docs/AI_BACKEND_PLAN.md).
+4. Live AI integration — pending private hosting and AI provider setup.
+5. Research retrieval with real source citations — planned.
+6. Accounts, saved projects, and sustainable paid features — later milestones, after privacy and security review.
+
+## Security principles
+
+- Never commit API keys or passwords.
+- Keep provider credentials in server-side secrets.
+- Avoid collecting sensitive personal information.
+- Add rate limits and abuse protection before public AI launch.
+- Clearly label uncertainty and distinguish researched evidence from generated ideas.
+- Validate high-risk concepts with qualified people before real-world testing.
+
+TRAPA will grow step by step, with useful, safe, and trustworthy problem-solving at its centre.
