@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="TRAPA turns real-world problems into practical ideas and buildable next steps.">
+<title>TRAPA — Imagine. Solve. Build.</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071426;color:#f4f7fc;font:16px/1.6 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:24px}.brand{color:#55d9e8;font-size:1.5rem;font-weight:900;letter-spacing:.15em}.hero{padding:70px 0 45px}.tag{color:#55d9e8;text-transform:uppercase;letter-spacing:.15em;font-size:.8rem;font-weight:700}h1{font-size:clamp(2.8rem,8vw,5rem);line-height:1.04;margin:12px 0}h1 span{color:#55d9e8}.muted{color:#afc0d4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.tile,form,.steps{background:#0d2038;border:1px solid #28435e;border-radius:14px;padding:18px}.tile h3{margin:5px 0}.tile p{margin:0;color:#afc0d4;font-size:.92rem}section{padding:30px 0}label{display:block;margin:14px 0 6px;font-weight:650}select,textarea,input{width:100%;padding:12px;border-radius:9px;border:1px solid #38536d;background:#071426;color:#fff;font:inherit}textarea{min-height:120px}button{margin-top:16px;padding:13px 18px;border:0;border-radius:9px;background:#55d9e8;color:#061522;font-weight:800;font-size:1rem;width:100%}#result{display:none;margin-top:16px;padding:16px;border:1px solid #55d9e8;border-radius:10px;white-space:pre-wrap}.notice,footer{color:#afc0d4;font-size:.86rem;border-top:1px solid #28435e;padding:22px 0}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}@media(max-width:700px){.layout{grid-template-columns:1fr}.hero{padding:45px 0 25px}}
+</style>
+</head>
+<body><main>
+<header class="brand">TRA<span style="color:#fff">PA</span></header>
+<section class="hero"><div class="tag">A practical problem-solving platform</div><h1>Big problems deserve <span>buildable</span> ideas.</h1><p class="muted">TRAPA helps turn real-world challenges into research directions, practical concepts and next steps people can act on. Start with a problem. Explore a solution. Move toward building it.</p></section>
+<section><div class="tag">Where we begin</div><h2>Problems worth solving</h2><p class="muted">Built to grow across communities and countries, starting with everyday challenges.</p><div class="grid">
+<article class="tile"><h3>🌊 Flood safety</h3><p>Early warnings, safer routes and preparedness.</p></article>
+<article class="tile"><h3>💧 Clean water</h3><p>Access, storage, testing and treatment ideas.</p></article>
+<article class="tile"><h3>🩺 Healthcare access</h3><p>Better ways to reach information and services.</p></article>
+<article class="tile"><h3>🏠 Home safety</h3><p>Practical improvements for safer homes.</p></article>
+<article class="tile"><h3>⚡ Energy</h3><p>Reliable and affordable energy concepts.</p></article>
+<article class="tile"><h3>🌱 Agriculture</h3><p>Ideas for growing and distributing food.</p></article>
+<article class="tile"><h3>🌙 Night travel & work</h3><p>Safer journeys and working conditions.</p></article>
+<article class="tile"><h3>💡 Any real-world problem</h3><p>Bring a challenge that matters to you.</p></article>
+</div></section>
+<section><div class="layout"><form id="problem"><div class="tag">Your starting point</div><h2>What problem should we work on?</h2><label for="area">Problem area</label><select id="area"><option>Flood safety</option><option>Clean water</option><option>Healthcare access</option><option>Home safety</option><option>Energy</option><option>Agriculture</option><option>Night travel or work</option><option>Other</option></select><label for="detail">Describe the problem</label><textarea id="detail" required maxlength="1200" placeholder="What is happening, who is affected, and where?"></textarea><label for="goal">What would a better outcome look like? (optional)</label><input id="goal" maxlength="300" placeholder="Your desired result"><button type="submit">Create my starting brief</button><div id="result" aria-live="polite"></div></form>
+<aside class="steps"><div class="tag">The TRAPA approach</div><h2>From challenge to action</h2><p><b>1. Understand</b><br><span class="muted">Define the problem and who it affects.</span></p><p><b>2. Research</b><br><span class="muted">Find what is known and what needs checking.</span></p><p><b>3. Explore</b><br><span class="muted">Compare practical solution concepts.</span></p><p><b>4. Plan</b><br><span class="muted">Outline skills, materials, risks and a small test.</span></p><p><b>5. Connect</b><br><span class="muted">Work toward people who can help validate and build.</span></p></aside></div></section>
+<div class="notice">Early preview: this first version creates a planning brief in your browser only. It is not yet connected to a live AI service, does not save submissions to a server, and is not a substitute for qualified professional or emergency advice. Real-world ideas must be checked and safely tested.</div>
+<footer>© <span id="year"></span> TRAPA · Imagine. Solve. Build.</footer>
+</main>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+document.getElementById('problem').addEventListener('submit',e=>{e.preventDefault();const area=document.getElementById('area').value,detail=document.getElementById('detail').value.trim(),goal=document.getElementById('goal').value.trim();const box=document.getElementById('result');box.textContent='TRAPA STARTING BRIEF\nArea: '+area+'\nProblem: '+detail+(goal?'\nDesired outcome: '+goal:'')+'\n\nSuggested next steps:\n1. Identify who is affected and the exact conditions.\n2. Check existing research, local rules and solutions.\n3. Compare ideas for cost, safety and practicality.\n4. Ask affected people and qualified experts before testing.\n\nThis is a planning template, not an AI-generated or expert-verified solution. Your text stays in this browser.';box.style.display='block';});
+</script></body></html>
