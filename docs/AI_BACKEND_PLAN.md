@@ -35,7 +35,7 @@ The published GitHub Pages site is a static Progressive Web App. The problem bri
 
 - Never place an AI API key in client-side code or commit it to GitHub.
 - Set `OPENAI_API_KEY` as a Cloudflare Worker secret and `OPENAI_MODEL` as a Worker variable.
-- Configure reliable rate limiting and abuse monitoring before public launch. The current scaffold does not yet implement rate limiting.
+- Configure reliable rate limiting and abuse monitoring before public launch. The Worker uses a Cloudflare Rate Limiting binding configured for five requests per minute per IP. Cloudflare describes these limits as approximate and local to each Cloudflare location, so they are a basic abuse/cost control, not a strict global quota.
 - Review CORS settings if the website's domain changes.
 - Do not collect or store submitted briefs by default.
 - Explain provider data handling before enabling AI submissions.
