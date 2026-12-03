@@ -86,10 +86,10 @@ if(!TRAPA_API_URL||!latestBrief)return;
 const status=document.getElementById('ai-status'),answerBox=document.getElementById('ai-answer');
 askAiButton.disabled=true;askAiButton.textContent='TRAPA is thinking...';status.textContent='Sending your problem brief securely to the configured AI service...';answerBox.style.display='block';answerBox.textContent='';
 try{
-const response=await fetch(TRAPA_API_URL.replace(/\\/$/,'')+'/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestBrief)});
+const response=await fetch(TRAPA_API_URL.replace(/\/$/,'')+'/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestBrief)});
 const data=await response.json();
 if(!response.ok)throw new Error(data.error||'The AI service could not complete this request.');
-answerBox.textContent=data.answer+'\\n\\n'+(data.disclaimer||'AI-generated preliminary ideas. Verify important claims independently.');
+answerBox.textContent=data.answer+'\n\n'+(data.disclaimer||'AI-generated preliminary ideas. Verify important claims independently.');
 status.textContent='AI response received. It has not been independently researched or professionally certified.';
 }catch(error){answerBox.textContent=error.message||'TRAPA could not reach the AI service. Please try again later.';status.textContent='No answer was received. Your local problem brief is still available to save.';}
 finally{askAiButton.disabled=false;askAiButton.textContent='Ask TRAPA AI to explore solutions';}
