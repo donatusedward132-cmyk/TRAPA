@@ -32,3 +32,4 @@ jobs:
           test -s sw.js
           test -s worker/index.js
           test -s worker/wrangler.toml
+          node -e "const m=JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); if (!m.name || !m.start_url || !m.icons.some(i => i.sizes.includes('192x192')) || !m.icons.some(i => i.sizes.includes('512x512'))) process.exit(1)"
