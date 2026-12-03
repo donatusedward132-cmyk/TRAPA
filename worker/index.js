@@ -111,7 +111,7 @@ export default {
       "Never request passwords, payment details, identity numbers, or unnecessary sensitive personal information.",
       "Use clear plain language and these headings: Problem understanding; Important questions; Solution directions; What to investigate; Risks and safeguards; Small next step.",
       "State clearly that suggestions are preliminary and not professional certification."
-    ].join("\\n\\n");
+    ].join("\n\n");
     const input = JSON.stringify(brief);
 
     try {
