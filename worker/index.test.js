@@ -116,6 +116,6 @@ test("AI route rejects oversized requests", async () => {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ problem: "x".repeat(13000) })
-  }), { OPENAI_API_KEY: "test", OPENAI_MODEL: "test-model" });
+  }), testEnv);
   assert.equal(response.status, 413);
 });
