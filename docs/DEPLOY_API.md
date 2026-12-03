@@ -32,15 +32,17 @@ This guide is for the owner when ready to activate live AI. The public website r
 
 After deployment and testing, the Worker URL can be added to the TRAPA website as a public API endpoint. The API key must remain in Cloudflare and must never be added to the website code. Do not enable the browser integration until the privacy notice and rate limiting are ready.
 
-## Wrangler deployment (optional)
+## Wrangler deployment (recommended)
+
+Cloudflare's Rate Limiting binding requires Wrangler CLI 4.36.0 or later. The dashboard's quick editor alone may not provision this binding from the project configuration.
 
 From a trusted computer with Node.js installed:
 
 ```bash
 cd worker
-npx wrangler login
-npx wrangler secret put OPENAI_API_KEY
-npx wrangler deploy
+npx wrangler@latest login
+npx wrangler@latest secret put OPENAI_API_KEY
+npx wrangler@latest deploy
 ```
 
 Set `OPENAI_MODEL` in the Cloudflare Worker dashboard under Settings → Variables and Secrets, then redeploy if the dashboard requests it.
