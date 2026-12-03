@@ -27,7 +27,7 @@
 <label for="place">Where does it happen?</label><input id="place" maxlength="250" placeholder="Country, city, community or type of place">
 <label for="goal">What would a better outcome look like?</label><input id="goal" maxlength="300" placeholder="Describe the change you want to see">
 <label for="limits">Important limits (optional)</label><textarea id="limits" maxlength="500" placeholder="Budget, available materials, electricity, skills, safety concerns..."></textarea>
-<button type="submit">Create my problem brief</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your answers stay on this device in the current preview. AI requests are not enabled yet.</p><div id="ai-answer" class="output" aria-live="polite"></div></div>
+<button type="submit">Create my problem brief</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="copy-brief" class="secondary">Copy brief</button><p id="copy-status" class="muted" role="status" aria-live="polite"></p><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your answers stay on this device in the current preview. AI requests are not enabled yet.</p><div id="ai-answer" class="output" aria-live="polite"></div></div>
 </form><aside class="steps"><div class="tag">The TRAPA method</div><h2>From challenge to action</h2><p><b>1. Understand</b><br><span class="muted">Define the problem and who it affects.</span></p><p><b>2. Research</b><br><span class="muted">Find reliable evidence and identify what still needs checking.</span></p><p><b>3. Explore</b><br><span class="muted">Compare possible solutions for cost, safety and usefulness.</span></p><p><b>4. Plan</b><br><span class="muted">Outline materials, skills, risks and a small test.</span></p><p><b>5. Validate</b><br><span class="muted">Ask affected people and qualified experts before building or testing.</span></p></aside></div></section>
 <div class="notice"><b>Privacy and safety:</b> The current preview organises your answers on this device. It does not send your brief to a TRAPA server or save it to a TRAPA account. Live AI and web research are not enabled yet. Do not enter passwords, identity numbers, payment details or sensitive personal information. AI suggestions, when introduced, will need independent checking; for medical, emergency or other high-risk issues, seek qualified local help. <a href="https://github.com/donatusedward132-cmyk/TRAPA/blob/main/docs/PRIVACY_AND_SAFETY.md" target="_blank" rel="noopener noreferrer" style="color:#55d9e8">Read TRAPA’s privacy and safety details</a>.</div>
 <footer>© <span id="year"></span> TRAPA · Imagine. Solve. Build.</footer>
@@ -129,6 +129,17 @@ answerBox.textContent=data.answer+'\n\n'+(data.disclaimer||'AI-generated prelimi
 status.textContent='AI response received. It has not been independently researched or professionally certified.';
 }catch(error){answerBox.textContent=error.message||'TRAPA could not reach the AI service. Please try again later.';status.textContent='No answer was received. Your local problem brief is still available to save.';}
 finally{askAiButton.disabled=false;askAiButton.textContent='Ask TRAPA AI to explore solutions';}
+});
+document.getElementById('copy-brief').addEventListener('click',async()=>{
+const status=document.getElementById('copy-status');
+if(!savedBrief){status.textContent='Create a problem brief first.';return;}
+try{
+if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('Copy is unavailable in this browser.');
+await navigator.clipboard.writeText(savedBrief);
+status.textContent='Your TRAPA brief has been copied. You can paste it into a message or document.';
+}catch(error){
+status.textContent='Automatic copying is unavailable here. You can still use “Save brief as a text file” or select the brief text above.';
+}
 });
 document.getElementById('download').addEventListener('click',()=>{
 const blob=new Blob([savedBrief],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TRAPA-problem-brief.txt';a.click();URL.revokeObjectURL(url);
