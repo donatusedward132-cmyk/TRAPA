@@ -14,6 +14,7 @@
 </head>
 <body><main>
 <header class="brand">TRA<span style="color:#fff">PA</span></header>
+<div style="margin-top:12px"><button type="button" id="install-app" class="secondary" hidden>Install TRAPA app</button><p id="install-help" class="muted" style="font-size:.85rem;margin:8px 0">On Android, open this website in Chrome, tap the three-dot menu, then choose “Install app” or “Add to Home screen” if available.</p><p id="app-status" class="muted" style="font-size:.8rem;margin:4px 0" aria-live="polite"></p></div>
 <section class="hero"><div class="tag">A practical problem-solving platform</div><h1>Big problems deserve <span>buildable</span> ideas.</h1><p class="muted">TRAPA helps turn real-world challenges into research questions, practical concepts and next steps people can act on. Start with a problem. Explore a solution. Move toward building it.</p><span class="pill">Early working preview · Problem brief builder</span></section>
 <section><div class="tag">Where we begin</div><h2>Problems worth solving</h2><p class="muted">Built to grow across communities and countries, starting with everyday challenges.</p><div class="grid">
 <article class="tile"><h3>🌊 Flood safety</h3><p>Early warnings, safer routes and preparedness.</p></article><article class="tile"><h3>💧 Clean water</h3><p>Access, storage, testing and treatment ideas.</p></article><article class="tile"><h3>🩺 Healthcare access</h3><p>Better ways to reach information and services.</p></article><article class="tile"><h3>🏠 Home safety</h3><p>Practical improvements for safer homes.</p></article><article class="tile"><h3>⚡ Energy</h3><p>Reliable and affordable energy concepts.</p></article><article class="tile"><h3>🌱 Agriculture</h3><p>Ideas for growing and distributing food.</p></article><article class="tile"><h3>🌙 Night travel & work</h3><p>Safer journeys and working conditions.</p></article><article class="tile"><h3>💡 Any real-world problem</h3><p>Bring a challenge that matters to you.</p></article>
@@ -32,6 +33,34 @@
 </main>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').then(()=>{
+      document.getElementById('app-status').textContent='TRAPA app support is ready for offline opening after your first visit.';
+    }).catch(()=>{
+      document.getElementById('app-status').textContent='Offline app support could not start in this browser.';
+    });
+  });
+}
+let installPrompt=null;
+const installButton=document.getElementById('install-app');
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  installPrompt=event;
+  installButton.hidden=false;
+});
+installButton.addEventListener('click',async()=>{
+  if(!installPrompt)return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt=null;
+  installButton.hidden=true;
+});
+window.addEventListener('appinstalled',()=>{
+  installButton.hidden=true;
+  document.getElementById('install-help').textContent='TRAPA is installed on this device.';
+});
 let savedBrief='';
 let latestBrief=null;
 const TRAPA_API_URL=''; // Set only after the private API is deployed, secured and tested.
