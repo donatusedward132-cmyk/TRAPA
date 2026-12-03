@@ -19,24 +19,25 @@ TRAPA is a practical problem-solving platform designed to help people turn real-
 
 The mobile-friendly website is published through GitHub Pages and can be installed as a Progressive Web App on supported devices.
 
-The current problem brief builder organises a visitor's answers into a downloadable planning document. It runs in the browser.
+The problem brief builder organises a visitor's answers into a downloadable planning document. It runs in the browser.
 
-**Important:** The live AI engine is not connected yet. The current brief builder does not perform web research, verify claims, create accounts, or store submissions on a server. Generated planning prompts are not expert-verified advice.
+**Important:** The live AI engine is not connected yet. The current website does not perform AI analysis or web research, verify claims, create accounts, or store submissions on a TRAPA server.
 
 ## Development status
 
-1. Website and installable app shell — initial version published.
-2. Problem brief builder — implemented.
-3. Secure AI backend architecture — documented in [docs/AI_BACKEND_PLAN.md](docs/AI_BACKEND_PLAN.md).
+1. Website and installable app shell — implemented.
+2. Local problem brief builder — implemented.
+3. Cloudflare Worker API scaffold — added under `worker/`; not yet deployed or connected.
 4. Live AI integration — pending private hosting and AI provider setup.
 5. Research retrieval with real source citations — planned.
 6. Accounts, saved projects, and sustainable paid features — later milestones, after privacy and security review.
 
-## Security principles
+## Privacy and safety
+
+Read [docs/PRIVACY_AND_SAFETY.md](docs/PRIVACY_AND_SAFETY.md) before enabling live AI. The current preview does not send or store the brief on a TRAPA server. Future AI requests will be sent to the configured AI provider.
 
 - Never commit API keys or passwords.
 - Keep provider credentials in server-side secrets.
-- Avoid collecting sensitive personal information.
 - Add rate limits and abuse protection before public AI launch.
 - Clearly label uncertainty and distinguish researched evidence from generated ideas.
 - Validate high-risk concepts with qualified people before real-world testing.
