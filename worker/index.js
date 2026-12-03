@@ -40,13 +40,23 @@ export default {
       return json({ error: "Service protection is not configured yet." }, 503, origin);
     }
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-    const rate = await env.TRAPA_RATE_LIMITER.limit({ key: clientIp });
-    if (!rate.success) {
-      return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin);
+    try {
+      const rate = await env.TRAPA_RATE_LIMITER.limit({ key: clientIp });
+      if (!rate.success) {
+        return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin);
+      }
+    } catch {
+      // Fail closed: never bypass abuse protection if the limiter is unavailable.
+      return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin);
     }
 
     if (!env.OPENAI_API_KEY || !env.OPENAI_MODEL) {
       return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
+    }
+
+    const contentType = request.headers.get("Content-Type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return json({ error: "Please send the problem brief as JSON." }, 415, origin);
     }
 
     const declaredLength = Number(request.headers.get("Content-Length") || 0);
@@ -54,9 +64,27 @@ export default {
 
     let body;
     try {
-      const raw = await request.text();
-      if (raw.length > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
-      body = JSON.parse(raw);
+      const reader = request.body?.getReader();
+      if (!reader) return json({ error: "Please send a request body." }, 400, origin);
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return json({ error: "Request is too large." }, 413, origin);
+        }
+        chunks.push(value);
+      }
+      const bytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      body = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
       return json({ error: "Please send valid JSON." }, 400, origin);
     }
@@ -93,7 +121,8 @@ export default {
           "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ model: env.OPENAI_MODEL, instructions, input, max_output_tokens: 1200 })
+        body: JSON.stringify({ model: env.OPENAI_MODEL, instructions, input, max_output_tokens: 1200 }),
+        signal: AbortSignal.timeout(20000)
       });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
