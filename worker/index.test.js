@@ -60,7 +60,7 @@ test("AI route validates required problem text", async () => {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ problem: "   " })
-  }), { OPENAI_API_KEY: "test", OPENAI_MODEL: "test-model" });
+  }), testEnv);
   assert.equal(response.status, 400);
 });
 
