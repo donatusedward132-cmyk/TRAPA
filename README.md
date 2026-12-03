@@ -27,7 +27,7 @@ The problem brief builder organises a visitor's answers into a downloadable plan
 
 1. Website and installable app shell — implemented.
 2. Local problem brief builder — implemented.
-3. Cloudflare Worker API scaffold and browser integration — added under `worker/`; API is not yet deployed, and the website's AI request button remains disabled.
+3. Cloudflare Worker API scaffold, per-IP rate limiting, browser integration and automated tests — added under `worker/`; API is not yet deployed, and the website's AI request button remains disabled.
 4. Live AI integration — pending private hosting and AI provider setup.
 5. Research retrieval with real source citations — planned.
 6. Accounts, saved projects, and sustainable paid features — later milestones, after privacy and security review.
