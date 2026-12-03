@@ -4,6 +4,7 @@ import worker from "./index.js";
 
 const origin = "https://donatusedward132-cmyk.github.io";
 const originalFetch = globalThis.fetch;
+const testEnv = { OPENAI_API_KEY: "test", OPENAI_MODEL: "test-model", TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } };
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -41,7 +42,7 @@ test("AI route returns a safe configuration error when secrets are missing", asy
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ problem: "Unsafe road crossing" })
-  }), {});
+  }), { TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } });
   assert.equal(response.status, 503);
 });
 
@@ -50,7 +51,7 @@ test("AI route rejects malformed JSON", async () => {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: "{not-json"
-  }), { OPENAI_API_KEY: "test", OPENAI_MODEL: "test-model" });
+  }), testEnv);
   assert.equal(response.status, 400);
 });
 
@@ -84,7 +85,7 @@ test("AI route calls the provider server-side and returns preliminary answer", a
       goal: "Safer crossings",
       constraints: "Limited budget"
     })
-  }), { OPENAI_API_KEY: "server-only-secret", OPENAI_MODEL: "test-model" });
+  }), { ...testEnv, OPENAI_API_KEY: "server-only-secret" });
 
   assert.equal(response.status, 200);
   const body = await response.json();
@@ -95,6 +96,19 @@ test("AI route calls the provider server-side and returns preliminary answer", a
   assert.equal(providerRequest.body.model, "test-model");
   assert.ok(providerRequest.body.instructions);
   assert.ok(providerRequest.body.input.includes("busy road"));
+});
+
+
+test("AI route blocks requests when the rate limit is exceeded", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), {
+    ...testEnv,
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: false }) }
+  });
+  assert.equal(response.status, 429);
 });
 
 test("AI route rejects oversized requests", async () => {
