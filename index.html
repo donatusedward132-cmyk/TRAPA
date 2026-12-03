@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071426">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="TRAPA turns real-world problems into practical ideas and buildable next steps.">
 <title>TRAPA — Imagine. Solve. Build.</title>
 <style>
@@ -31,4 +34,5 @@
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
 document.getElementById('problem').addEventListener('submit',e=>{e.preventDefault();const area=document.getElementById('area').value,detail=document.getElementById('detail').value.trim(),goal=document.getElementById('goal').value.trim();const box=document.getElementById('result');box.textContent='TRAPA STARTING BRIEF\nArea: '+area+'\nProblem: '+detail+(goal?'\nDesired outcome: '+goal:'')+'\n\nSuggested next steps:\n1. Identify who is affected and the exact conditions.\n2. Check existing research, local rules and solutions.\n3. Compare ideas for cost, safety and practicality.\n4. Ask affected people and qualified experts before testing.\n\nThis is a planning template, not an AI-generated or expert-verified solution. Your text stays in this browser.';box.style.display='block';});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script></body></html>
