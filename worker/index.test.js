@@ -119,3 +119,46 @@ test("AI route rejects oversized requests", async () => {
   }), testEnv);
   assert.equal(response.status, 413);
 });
+
+
+test("AI route fails closed when rate limiting is not configured", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), { OPENAI_API_KEY: "test", OPENAI_MODEL: "test-model" });
+  assert.equal(response.status, 503);
+});
+
+test("AI route fails closed when the rate limiter throws", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), {
+    ...testEnv,
+    TRAPA_RATE_LIMITER: { limit: async () => { throw new Error("limiter unavailable"); } }
+  });
+  assert.equal(response.status, 503);
+});
+
+test("AI route rejects non-JSON content types", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "text/plain" },
+    body: "problem"
+  }), testEnv);
+  assert.equal(response.status, 415);
+});
+
+test("AI route returns a safe error when the provider request fails", async () => {
+  globalThis.fetch = async () => { throw new Error("provider unavailable"); };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.equal(body.error, "TRAPA could not reach the AI service. Please try again later.");
+});
