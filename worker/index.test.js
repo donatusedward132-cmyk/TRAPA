@@ -164,3 +164,44 @@ test("AI route returns a safe error when the provider request fails", async () =
   const body = await response.json();
   assert.equal(body.error, "TRAPA could not reach the AI service. Please try again later.");
 });
+
+
+test("health route reports AI as unconfigured when private settings are missing", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.aiConfigured, false);
+  assert.equal(JSON.stringify(body).includes("OPENAI_API_KEY"), false);
+});
+
+test("AI route returns a safe error when the provider rejects the request", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: "private provider detail" } }), {
+    status: 429,
+    headers: { "Content-Type": "application/json" }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
+  assert.equal(JSON.stringify(body).includes("private provider detail"), false);
+});
+
+test("AI route supports provider responses without the convenience output_text field", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    output: [{ content: [{ type: "output_text", text: "Compare the available options first." }] }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.answer, "Compare the available options first.");
+});
