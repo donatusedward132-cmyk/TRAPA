@@ -1,0 +1,103 @@
+const ALLOWED_ORIGIN = "https://donatusedward132-cmyk.github.io";
+const MAX_BODY_BYTES = 12000;
+const MAX_TEXT = 3000;
+
+function corsHeaders(origin) {
+  return {
+    "Access-Control-Allow-Origin": origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : "null",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin"
+  };
+}
+
+function json(data, status, origin) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403, origin);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") {
+      return json({ service: "TRAPA API", status: "online", aiConfigured: Boolean(env.OPENAI_API_KEY && env.OPENAI_MODEL) }, 200, origin);
+    }
+
+    if (request.method !== "POST" || url.pathname !== "/api/solve") {
+      return json({ error: "Not found." }, 404, origin);
+    }
+
+    if (!env.OPENAI_API_KEY || !env.OPENAI_MODEL) {
+      return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
+    }
+
+    const declaredLength = Number(request.headers.get("Content-Length") || 0);
+    if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+
+    let body;
+    try {
+      const raw = await request.text();
+      if (raw.length > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      body = JSON.parse(raw);
+    } catch {
+      return json({ error: "Please send valid JSON." }, 400, origin);
+    }
+
+    const fields = ["area", "problem", "people", "place", "goal", "constraints"];
+    const brief = {};
+    for (const field of fields) {
+      const value = body?.[field] ?? "";
+      if (typeof value !== "string") return json({ error: "All fields must be text." }, 400, origin);
+      if (value.length > MAX_TEXT) return json({ error: "One of the fields is too long." }, 400, origin);
+      brief[field] = value.trim();
+    }
+    if (!brief.problem) return json({ error: "Describe the problem before asking TRAPA to help." }, 400, origin);
+
+    const input = [
+      "You are TRAPA, a careful practical problem-solving assistant.",
+      "Help turn the user's real-world challenge into responsible, buildable next steps.",
+      "Do not claim to have browsed, researched, verified facts, contacted anyone, or tested a design.",
+      "Separate known information, assumptions, and questions that need research.",
+      "Offer several solution directions with trade-offs, not a single overconfident answer.",
+      "Discuss affordability, maintenance, accessibility, failure modes, and environmental impact where relevant.",
+      "For medical, legal, engineering, electrical, structural, emergency, or other high-risk matters, do not provide unsafe instructions; direct the user to qualified local professionals or emergency services as appropriate.",
+      "Never request passwords, payment details, identity numbers, or unnecessary sensitive personal information.",
+      "Use clear plain language and these headings: Problem understanding; Important questions; Solution directions; What to investigate; Risks and safeguards; Small next step.",
+      "State clearly that suggestions are preliminary and not professional certification.",
+      "User problem brief:\n" + JSON.stringify(brief)
+    ].join("\n\n");
+
+    try {
+      const upstream = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ model: env.OPENAI_MODEL, input, max_output_tokens: 1200 })
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
+      }
+      const answer = data.output_text || (data.output || [])
+        .flatMap(item => item.content || [])
+        .filter(item => item.type === "output_text")
+        .map(item => item.text)
+        .join("\n");
+      if (!answer) return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin);
+      return json({ answer, researched: false, disclaimer: "AI-generated preliminary ideas; not independently researched or professionally certified." }, 200, origin);
+    } catch {
+      return json({ error: "TRAPA could not reach the AI service. Please try again later." }, 502, origin);
+    }
+  }
+};
