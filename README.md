@@ -13,13 +13,13 @@ TRAPA is a practical problem-solving platform designed to help people turn real-
 - Energy
 - Agriculture
 - Night travel and worker safety
-- Other real-world challenges
+- Any additional problem area visitors choose to name
 
 ## Current website
 
 The mobile-friendly website is published through GitHub Pages and can be installed as a Progressive Web App on supported devices.
 
-The problem brief builder organises a visitor's answers into a downloadable planning document. It runs in the browser. The website also contains a prepared AI-request button that remains disabled until the private API is deployed, secured and configured.
+The problem brief builder lets visitors choose a starting area or name their own, then organises their answers into a downloadable planning document. It runs in the browser. The website also contains a prepared AI-request button that remains disabled until the private API is deployed, secured and configured.
 
 **Important:** The live AI engine is not connected yet. The current website does not perform AI analysis or web research, verify claims, create accounts, or store submissions on a TRAPA server.
 
