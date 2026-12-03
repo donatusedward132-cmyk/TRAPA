@@ -95,6 +95,8 @@ test("AI route calls the provider server-side and returns preliminary answer", a
   assert.equal(providerRequest.options.headers.Authorization, "Bearer server-only-secret");
   assert.equal(providerRequest.body.model, "test-model");
   assert.ok(providerRequest.body.instructions);
+  assert.ok(providerRequest.body.instructions.includes("\n\n"));
+  assert.equal(providerRequest.body.instructions.includes("\\n\\n"), false);
   assert.ok(providerRequest.body.input.includes("busy road"));
 });
 
