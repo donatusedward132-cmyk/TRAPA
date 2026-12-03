@@ -2,49 +2,57 @@
 
 ## Current state
 
-The published TRAPA website is a static Progressive Web App hosted with GitHub Pages. The problem brief builder currently runs in the visitor's browser. There is no live AI connection, server-side storage, account system, or verified research pipeline yet.
+The published GitHub Pages site is a static Progressive Web App. The problem brief builder runs locally in the visitor's browser. A Cloudflare Worker API scaffold now exists in `worker/`, but it is not deployed or connected to the website. There is no live AI connection, server-side storage, account system, or verified research pipeline yet.
+
+## API scaffold
+
+- `GET /health` reports whether the Worker is online and whether the required AI configuration exists. It does not expose secrets.
+- `POST /api/solve` accepts text fields `area`, `problem`, `people`, `place`, `goal`, and `constraints`; validates request size and field types; calls the OpenAI Responses API; and returns a preliminary answer.
+- The Worker allows browser requests only from the current TRAPA GitHub Pages origin.
+- It does not save user briefs or claim that it has researched sources.
 
 ## Target architecture
 
 1. **TRAPA web app** — the existing mobile-friendly website.
-2. **Private API service** — a serverless endpoint (for example, Cloudflare Workers) that receives a problem brief.
-3. **AI provider** — called only from the private API service. Provider credentials must be stored as server-side secrets, never in HTML, JavaScript, the Git repository, or the browser.
-4. **Safety and quality layer** — validate input, limit request size and usage, label uncertainty, distinguish evidence from ideas, and refuse unsafe instructions.
-5. **Research layer** — add trusted source retrieval and citations as a separate, testable stage. The AI must not pretend it has researched sources when it has not.
+2. **Private API service** — the Cloudflare Worker in `worker/index.js`.
+3. **AI provider** — called only from the Worker. Store `OPENAI_API_KEY` as a Cloudflare secret and `OPENAI_MODEL` as a Worker variable. Never put secrets in HTML, JavaScript, or GitHub.
+4. **Safety and quality layer** — validate input, add reliable rate limits and abuse protection, label uncertainty, and distinguish evidence from ideas.
+5. **Research layer** — add trusted source retrieval and citations as a separate, testable stage. The current Worker does not browse or retrieve sources.
 6. **Optional persistence** — add accounts and saved projects only after privacy, deletion, security, and hosting choices are settled.
 
 ## First AI response format
 
-For each submitted problem, the API should return:
-
 - A concise restatement of the challenge.
 - Clarifying questions and assumptions.
-- Research questions and reliable source types to check.
 - Several solution directions, with pros and cons.
-- Materials, skills, approximate cost factors, and maintenance questions to investigate.
+- Research questions and reliable source types to check.
+- Materials, skills, cost factors, and maintenance questions to investigate.
 - Risks, failure modes, and expert approvals needed.
 - A small, safe next step.
-- Evidence links only when the research service actually retrieved them.
+- Evidence links only when a future research service actually retrieved them.
 
-## Security requirements
+## Security requirements and remaining work
 
 - Never place an AI API key in client-side code or commit it to GitHub.
-- Keep credentials in the hosting provider's secret manager.
-- Add rate limiting, input length limits, abuse protection, and basic monitoring before public launch.
-- Do not collect names, contact details, health details, or other sensitive information unless strictly necessary and protected.
-- Do not store submitted problem descriptions by default.
+- Set `OPENAI_API_KEY` as a Cloudflare Worker secret and `OPENAI_MODEL` as a Worker variable.
+- Configure reliable rate limiting and abuse monitoring before public launch. The current scaffold does not yet implement rate limiting.
+- Review CORS settings if the website's domain changes.
+- Do not collect or store submitted briefs by default.
+- Explain provider data handling before enabling AI submissions.
 - Do not present generated concepts as certified medical, engineering, legal, or emergency advice.
 
 ## Deployment sequence
 
-1. Choose and create the serverless hosting account.
-2. Deploy a minimal API endpoint with a health check.
-3. Add the AI provider key as a secret in that hosting account.
-4. Connect the website to the endpoint using a configurable API URL.
-5. Test normal, empty, oversized, malicious, and high-risk submissions.
-6. Add source retrieval and citations; test that every displayed source was actually retrieved.
-7. Launch a limited beta and monitor cost, errors, and feedback.
+1. Owner creates or approves the hosting account.
+2. Deploy the Worker from the `worker/` directory.
+3. Set `OPENAI_API_KEY` using the hosting secret manager; never share it in chat or commit it.
+4. Set `OPENAI_MODEL` to a model available to the owner's API account.
+5. Configure rate limiting, monitoring, and budget alerts.
+6. Test the health route and normal, empty, oversized, malicious, and high-risk submissions.
+7. Connect the website to the deployed API URL only after these checks.
+8. Add source retrieval and citations; verify every displayed source was actually retrieved.
+9. Launch a limited beta and monitor cost, errors, and feedback.
 
-## User action required before live AI
+## Owner action required
 
-A hosting account and an AI provider account with an API key are required. These are private account actions and must be completed by the owner. Never send an API key in chat or place it in a public repository. TRAPA can continue being developed without publishing any secret.
+A hosting account and an AI provider account with an API key are required for live AI. These are private account actions. Never send an API key in chat or place it in a public repository. The scaffold can be reviewed and improved before deployment.
