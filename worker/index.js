@@ -36,6 +36,15 @@ export default {
       return json({ error: "Not found." }, 404, origin);
     }
 
+    if (!env.TRAPA_RATE_LIMITER) {
+      return json({ error: "Service protection is not configured yet." }, 503, origin);
+    }
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const rate = await env.TRAPA_RATE_LIMITER.limit({ key: clientIp });
+    if (!rate.success) {
+      return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin);
+    }
+
     if (!env.OPENAI_API_KEY || !env.OPENAI_MODEL) {
       return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
     }
