@@ -5,3 +5,11 @@ compatibility_date = "2026-12-03"
 [vars]
 # Set OPENAI_MODEL in the Cloudflare dashboard or with wrangler secret/vars.
 # Never put API keys in this file or commit them to GitHub.
+
+[[ratelimits]]
+name = "TRAPA_RATE_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 5
+period = 60
