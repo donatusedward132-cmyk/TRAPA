@@ -311,3 +311,11 @@ test("AI route rejects lookalike JSON content types", async () => {
   }), testEnv);
   assert.equal(response.status, 415);
 });
+
+test("allows the Capacitor custom-scheme origin", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: "capacitor://localhost" }
+  }), {});
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "capacitor://localhost");
+});
