@@ -43,3 +43,16 @@ jobs:
           echo "$headers" | grep -qi '^HTTP/.* 204'
           echo "$headers" | grep -qi '^access-control-allow-origin: https://donatusedward132-cmyk.github.io'
           echo "$headers" | grep -qi '^access-control-allow-methods:.*POST'
+      - name: Test a real AI solution response
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --max-time 35 -o /tmp/trapa-ai-body -w '%{http_code}' \
+            -X POST https://trapa-api-production.up.railway.app/api/solve \
+            -H 'Origin: https://donatusedward132-cmyk.github.io' \
+            -H 'Content-Type: application/json' \
+            --data '{"area":"Flood safety","problem":"A small community has no clear warning before heavy rain causes street flooding.","people":"Residents","place":"A fictional test community","goal":"Identify safe, low-cost early-warning ideas","constraints":"Keep suggestions practical and preliminary"}')"
+          echo "AI test HTTP status: $status"
+          jq '{has_answer: ((.answer // "") | length > 80), researched: .researched, error: .error}' /tmp/trapa-ai-body
+          test "$status" = "200"
+          jq -e '(.answer | type == "string") and (.answer | length > 80) and (.researched == false)' /tmp/trapa-ai-body >/dev/null
