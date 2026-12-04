@@ -1,0 +1,9 @@
+{
+  "appId": "com.trapa.app",
+  "appName": "TRAPA",
+  "webDir": "www",
+  "loggingBehavior": "production",
+  "android": {
+    "allowMixedContent": false
+  }
+}
