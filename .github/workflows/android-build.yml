@@ -31,7 +31,10 @@ jobs:
           node-version: 24
 
       - name: Install Android build tools
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
 
       - name: Set up Java
         uses: actions/setup-java@v4
