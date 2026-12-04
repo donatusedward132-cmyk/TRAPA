@@ -30,6 +30,8 @@ jobs:
           test -s index.html
           test -s manifest.webmanifest
           test -s sw.js
+          test -s icon.svg
           test -s worker/index.js
           test -s worker/wrangler.toml
-          node -e "const m=JSON.parse(require('node:fs').readFileSync('manifest.webmanifest','utf8')); if (!m.name || !m.start_url || !m.icons.some(i => i.sizes.includes('192x192')) || !m.icons.some(i => i.sizes.includes('512x512'))) process.exit(1)"
+          node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')); if (!m.name || !m.short_name || !m.start_url || !m.scope || m.display !== 'standalone' || !Array.isArray(m.icons) || !m.icons.some(i => i.sizes.includes('192x192')) || !m.icons.some(i => i.sizes.includes('512x512')) || m.icons.some(i => !fs.existsSync(i.src))) throw new Error('Invalid or incomplete PWA manifest');"
+          node --input-type=module -e "import fs from 'node:fs'; const sw=fs.readFileSync('sw.js','utf8'); for (const asset of ['./','./index.html','./manifest.webmanifest','./icon.svg']) if (!sw.includes(asset)) throw new Error('Offline shell is missing '+asset);"
