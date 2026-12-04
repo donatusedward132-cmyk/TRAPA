@@ -2,7 +2,7 @@
 
 ## Current preview
 
-The published GitHub Pages preview builds a problem brief in the visitor's browser and lets the visitor download it as a text file. The current preview does not send the brief to a TRAPA server, create an account, or save it to a TRAPA database.
+The website preview, when served from the configured GitHub Pages site, builds a problem brief in the visitor's browser and lets the visitor download it as a text file. The local preview flow does not send the brief to a TRAPA server, create an account, or save it to a TRAPA database.
 
 ## Planned AI service
 
