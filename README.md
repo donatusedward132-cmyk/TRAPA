@@ -34,11 +34,11 @@ The problem brief builder lets visitors choose a starting area or name their own
 
 ## Android build preparation
 
-A Capacitor Android preview build is configured in GitHub Actions. It generates a debug APK for testing; this is not yet a signed Google Play release. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
+A Capacitor Android preview build is configured in GitHub Actions. It successfully generates a debug APK for device testing and an unsigned release Android App Bundle (AAB). The AAB is not signed and is not ready for Google Play submission. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
 
 ## Google Play preparation
 
-See [docs/PLAY_STORE_PLAN.md](docs/PLAY_STORE_PLAN.md) for the Android packaging and Play Store release checklist. The app has not yet been packaged or submitted.
+See [docs/PLAY_STORE_PLAN.md](docs/PLAY_STORE_PLAN.md) for the Android release checklist. The Android preview has been packaged, but a signed release AAB, final store materials, owner verification and Play Console submission are still outstanding.
 
 ## Automated checks
 
