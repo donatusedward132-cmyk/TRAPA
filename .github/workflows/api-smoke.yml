@@ -1,0 +1,40 @@
+name: TRAPA API smoke test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - ".github/workflows/api-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check API health and AI configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --max-time 15 https://trapa-api-production.up.railway.app/health)"
+          echo "$response"
+          echo "$response" | jq -e '.status == "online" and .aiConfigured == true' >/dev/null
+      - name: Check browser preflight for the TRAPA website
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers="$(curl --silent --show-error --max-time 15 -D - -o /dev/null -X OPTIONS \
+            -H 'Origin: https://donatusedward132-cmyk.github.io' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type' \
+            https://trapa-api-production.up.railway.app/api/solve)"
+          echo "$headers"
+          echo "$headers" | grep -qi '^HTTP/.* 204'
+          echo "$headers" | grep -qi '^access-control-allow-origin: https://donatusedward132-cmyk.github.io'
+          echo "$headers" | grep -qi '^access-control-allow-methods:.*POST'
