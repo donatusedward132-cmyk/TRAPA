@@ -252,3 +252,28 @@ test("AI route does not return provider details when the provider response is ma
   const body = await response.json();
   assert.equal(body.error, "TRAPA received an empty response. Please try again.");
 });
+
+
+test("successful AI responses include no-cache and browser safety headers", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    output_text: "Begin with a small, safe observation."
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+});
+
+test("requests without a browser Origin header do not receive permissive CORS access", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health"), {});
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "null");
+});
