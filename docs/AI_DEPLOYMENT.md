@@ -35,4 +35,4 @@ The Worker accepts only these exact browser origins: the published GitHub Pages 
 
 ## Android and Play Store
 
-The repository currently prepares a debug APK for testing only. A signed release Android App Bundle, privacy disclosures, store assets, account verification, and owner approval are still required before a Google Play submission.
+The repository now builds a debug APK for device testing and an unsigned release Android App Bundle (AAB) through GitHub Actions. A signed release AAB, privacy disclosures, store assets, account verification, and owner approval are still required before a Google Play submission. See [docs/ANDROID_BUILD.md](ANDROID_BUILD.md) for the latest verified build status.
