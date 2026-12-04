@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import app from "./index.js";
 
+// Railway deployment diagnostics report only whether required settings exist.
 const hits = new Map();
 const limiter = {
   async limit({ key }) {
