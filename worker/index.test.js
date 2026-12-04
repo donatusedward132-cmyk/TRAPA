@@ -18,6 +18,9 @@ test("health route reports configuration without exposing secrets", async () => 
   const body = await response.json();
   assert.equal(body.status, "online");
   assert.equal(body.aiConfigured, true);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
   assert.equal(JSON.stringify(body).includes("private-test-key"), false);
 });
 
@@ -35,6 +38,8 @@ test("preflight request returns CORS policy for the TRAPA website", async () => 
   }), {});
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
 });
 
 test("AI route returns a safe configuration error when secrets are missing", async () => {
