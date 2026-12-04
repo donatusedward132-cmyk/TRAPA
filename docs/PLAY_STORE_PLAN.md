@@ -4,7 +4,7 @@ This plan tracks the work needed to package the TRAPA website as an Android app 
 
 ## Current position
 
-- The mobile-friendly website and Progressive Web App shell are published.
+- The mobile-friendly website and Progressive Web App shell are implemented in the repository. The current public Pages deployment status has not been independently verified in this checklist.
 - The problem brief builder currently organises answers locally in the visitor's browser.
 - The live AI service is not deployed or connected. The website deliberately keeps the AI button disabled.
 - The Android application package, signing configuration and Play Store listing have not yet been created.
