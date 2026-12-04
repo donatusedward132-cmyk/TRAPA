@@ -43,7 +43,7 @@ jobs:
           java-version: "21"
 
       - name: Install Capacitor dependencies
-        run: npm ci
+        run: npm install
 
       - name: Copy website into Android app
         run: npm run copy:web
