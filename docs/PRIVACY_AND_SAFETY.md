@@ -6,7 +6,7 @@ The published GitHub Pages preview builds a problem brief in the visitor's brows
 
 ## Planned AI service
 
-When the AI service is activated, the information a visitor submits in the problem brief will be sent to the configured AI provider so it can generate a response. The first release is designed not to save submitted briefs in a TRAPA database. The AI provider may process request data under its own terms and policies. This must be explained clearly in the app before the live AI feature is enabled.
+When the AI service is activated, the visitor must actively tick a consent box before each new problem brief can be sent to the configured AI provider to generate a response. The first release is designed not to save submitted briefs in a TRAPA database. The AI provider may process request data under its own terms and policies. This must be explained clearly in the app before the live AI feature is enabled.
 
 Do not submit passwords, payment card details, identity numbers, private contact information, or sensitive medical information. Keep descriptions general and remove identifying details about other people.
 
