@@ -34,6 +34,24 @@ This guide is for the owner when ready to activate live AI. The public website r
 
 After deployment and testing, the Worker URL can be added to the TRAPA website as a public API endpoint. The API key must remain in Cloudflare and must never be added to the website code. Do not enable the browser integration until the privacy notice and rate limiting are ready.
 
+## GitHub-connected deployment (phone-friendly option)
+
+You can deploy from the Cloudflare dashboard without using a computer terminal by connecting the existing GitHub repository:
+
+1. In Cloudflare, open **Workers & Pages** and choose **Create application**.
+2. Choose the GitHub repository option and connect the GitHub account that owns TRAPA. Cloudflare may ask you to both authorize its GitHub app and install it with access to the TRAPA repository. Grant access only to the TRAPA repository if that choice is offered.
+3. Select the `TRAPA` repository and configure the Worker project:
+   - Worker name: `trapa-api`
+   - Production branch: `main`
+   - Root directory: `worker`
+   - Build command: leave empty
+   - Deploy command: `npx wrangler deploy`
+4. Save the project settings. Cloudflare should read `worker/wrangler.toml` and deploy the Worker with its configured rate-limit binding.
+5. In the Worker runtime settings, add the secret `OPENAI_API_KEY` and the variable `OPENAI_MODEL`. Keep the API key inside Cloudflare only.
+6. Confirm the deployment build succeeded, then check the Worker `/health` endpoint. Do not connect the public website until the launch checklist below has passed.
+
+Do not use the basic online code editor as the production deployment path for this project: the Worker depends on the rate-limit binding in `wrangler.toml`, and the API deliberately refuses AI requests if that protection is missing. Connecting the repository lets Cloudflare build from the checked-in Wrangler configuration. Cloudflare's Git integration requires permission to the selected repository; review that access before approving it.
+
 ## Wrangler deployment (recommended)
 
 Cloudflare's Rate Limiting binding requires Wrangler CLI 4.36.0 or later. The dashboard's quick editor alone may not provision this binding from the project configuration.
