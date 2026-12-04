@@ -62,5 +62,10 @@ const server = createServer(async (incoming, outgoing) => {
 
 const port = Number(process.env.PORT || 3000);
 server.listen(port, "0.0.0.0", () => {
+  // Log only presence flags; never print credential values.
+  console.log("TRAPA AI environment check", {
+    openaiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
+    openaiModelPresent: Boolean(process.env.OPENAI_MODEL)
+  });
   console.log(`TRAPA API listening on port ${port}`);
 });
