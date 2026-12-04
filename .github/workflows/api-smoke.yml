@@ -22,9 +22,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error --max-time 15 https://trapa-api-production.up.railway.app/health)"
-          echo "$response"
-          echo "$response" | jq -e '.status == "online" and .aiConfigured == true' >/dev/null
+          status="$(curl --silent --show-error --max-time 15 -D /tmp/trapa-headers -o /tmp/trapa-body -w '%{http_code}' https://trapa-api-production.up.railway.app/health)"
+          echo "HTTP status: $status"
+          echo "--- response headers ---"
+          cat /tmp/trapa-headers
+          echo "--- response body ---"
+          cat /tmp/trapa-body
+          test "$status" = "200"
+          jq -e '.status == "online" and .aiConfigured == true' /tmp/trapa-body >/dev/null
       - name: Check browser preflight for the TRAPA website
         shell: bash
         run: |
