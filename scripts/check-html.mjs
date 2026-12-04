@@ -19,6 +19,8 @@ const requiredFeatures = [
   ["download brief control", /id="download"/],
   ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
   ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
+  ["AI consent checkbox", /id="ai-consent"[^>]*type="checkbox"|type="checkbox"[^>]*id="ai-consent"/],
+  ["AI requests require consent", /!aiConsent\.checked/],
 ];
 for (const [name, pattern] of requiredFeatures) {
   if (!pattern.test(html)) {
