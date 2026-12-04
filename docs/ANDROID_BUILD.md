@@ -1,29 +1,34 @@
 # TRAPA Android build
 
-TRAPA now has a Capacitor-based Android project generator and a GitHub Actions workflow.
+TRAPA has a Capacitor-based Android project generator and a GitHub Actions workflow.
 
 ## What the workflow does
 
-1. Installs the pinned Capacitor 9 packages.
+1. Installs the pinned Capacitor packages.
 2. Copies the website into the local Android app's web assets.
 3. Generates the native Android project.
 4. Synchronizes the web app into the Android project.
 5. Builds a debug APK for installation and device testing.
-6. Uploads the APK as a GitHub Actions artifact for 14 days.
+6. Builds an unsigned release Android App Bundle (AAB).
+7. Uploads both files as a GitHub Actions artifact for 14 days.
 
 The Android project is generated during CI rather than committed as generated build output.
 
+## Latest verified build
+
+On 4 December 2026, the Android workflow completed successfully. The job built both `app-debug.apk` and `app-release.aab`, then uploaded the artifact named `trapa-android-preview-builds`.
+
+The AAB is unsigned. It is a build output, not a Play Store-ready release.
+
 ## Important release distinction
 
-The workflow creates a **debug APK for testing only**. It is not a Google Play release and cannot be submitted to Google Play as-is.
-
-A Play release still needs:
-- A release Android App Bundle (AAB).
+A Google Play release still needs:
+- A signed release Android App Bundle (AAB).
 - A secure release signing key and signing configuration.
 - A unique package/application ID confirmed by the owner.
 - Testing on real Android devices.
 - Final privacy policy, support contact and truthful Play Console declarations.
-- The owner’s Google Play Console account and submission approval.
+- The owner's Google Play Console account and submission approval.
 
 Never put signing keys, passwords, API keys or account credentials in the repository. Configure release signing only through protected GitHub Actions secrets after the owner approves the setup.
 
