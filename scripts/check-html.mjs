@@ -18,7 +18,7 @@ const requiredFeatures = [
   ["clear brief control", /id="clear-brief"/],
   ["download brief control", /id="download"/],
   ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /privacy-and-safety\.md/],
+  ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
 ];
 for (const [name, pattern] of requiredFeatures) {
   if (!pattern.test(html)) {
