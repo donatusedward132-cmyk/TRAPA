@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 if (scripts.length === 0) {
   throw new Error("No inline application script was found in index.html");
 }
@@ -18,7 +18,7 @@ const requiredFeatures = [
   ["clear brief control", /id="clear-brief"/],
   ["download brief control", /id="download"/],
   ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /privacy-and-safety\\.md/],
+  ["privacy details link", /privacy-and-safety\.md/],
 ];
 for (const [name, pattern] of requiredFeatures) {
   if (!pattern.test(html)) {
@@ -26,7 +26,7 @@ for (const [name, pattern] of requiredFeatures) {
   }
 }
 
-const labelIds = [...html.matchAll(/<label\\b[^>]*for="([^"]+)"/g)].map(match => match[1]);
+const labelIds = [...html.matchAll(/<label\b[^>]*for="([^"]+)"/g)].map(match => match[1]);
 for (const id of labelIds) {
   if (!html.includes('id="' + id + '"')) {
     throw new Error("Label points to a missing form control: " + id);
