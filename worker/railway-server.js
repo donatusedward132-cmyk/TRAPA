@@ -40,6 +40,11 @@ const server = createServer(async (incoming, outgoing) => {
       if (Array.isArray(value)) headers.set(key, value.join(", "));
       else if (value !== undefined) headers.set(key, value);
     }
+    // Railway supplies the client address in X-Forwarded-For, not Cloudflare's header.
+    const forwardedFor = incoming.headers["x-forwarded-for"];
+    const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
+    if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
+
     const request = new Request(`http://localhost${incoming.url || "/"}`, {
       method: incoming.method,
       headers,
