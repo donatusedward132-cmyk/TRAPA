@@ -24,6 +24,8 @@ This guide is for the owner when ready to activate live AI. The public website r
 - Configure a rate limit for `POST /api/solve` and set usage/budget alerts.
 - Confirm the Worker CORS origin is the exact live TRAPA website origin.
 - Test empty and oversized requests, invalid JSON, repeated requests, and high-risk prompts.
+- Confirm the website shows an explicit consent disclosure and requires an affirmative choice before each brief is sent.
+- Confirm API responses include `Cache-Control: no-store` and do not expose provider errors or secrets.
 - Confirm no submitted brief is written to logs or a database.
 - Review the AI provider's current data handling and retention terms.
 - Keep the website's AI button disabled until these checks pass.
