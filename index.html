@@ -70,15 +70,30 @@ window.addEventListener('appinstalled',()=>{
 });
 let savedBrief='';
 let latestBrief=null;
-const TRAPA_API_URL=''; // Set only after the private API is deployed, secured and tested.
+const TRAPA_API_URL='https://trapa-api-production.up.railway.app';
 const askAiButton=document.getElementById('ask-ai');
 const aiConsent=document.getElementById('ai-consent');
 const aiConsentWrap=document.getElementById('ai-consent-wrap');
+let aiReady=false;
 if(TRAPA_API_URL){
   aiConsentWrap.hidden=false;
   askAiButton.textContent='Ask TRAPA AI to explore solutions';
-  document.getElementById('ai-status').textContent='Review the disclosure and tick the consent box before sending your brief to the AI provider.';
-  aiConsent.addEventListener('change',()=>{askAiButton.disabled=!aiConsent.checked;});
+  askAiButton.disabled=true;
+  const aiStatus=document.getElementById('ai-status');
+  aiStatus.textContent='Checking the secure TRAPA AI connection...';
+  aiConsent.addEventListener('change',()=>{askAiButton.disabled=!aiReady||!aiConsent.checked;});
+  fetch(TRAPA_API_URL.replace(/\\/$/,'')+'/health')
+    .then(response=>{if(!response.ok)throw new Error('API health check failed');return response.json();})
+    .then(data=>{
+      if(data.aiConfigured){
+        aiReady=true;
+        aiStatus.textContent='TRAPA AI is connected. Review the disclosure and tick the consent box before sending your brief.';
+        askAiButton.disabled=!aiConsent.checked;
+      }else{
+        aiStatus.textContent='TRAPA API is online. AI setup is waiting for its secure API key in the TRAPA Railway service.';
+      }
+    })
+    .catch(()=>{aiStatus.textContent='TRAPA AI connection is not reachable yet. Your local problem brief still works.';});
 }
 document.getElementById('problem').addEventListener('submit',e=>{
 e.preventDefault();
@@ -136,7 +151,7 @@ if(!response.ok)throw new Error(data.error||'The AI service could not complete t
 answerBox.textContent=data.answer+'\n\n'+(data.disclaimer||'AI-generated preliminary ideas. Verify important claims independently.');
 status.textContent='AI response received. It has not been independently researched or professionally certified.';
 }catch(error){answerBox.textContent=error.message||'TRAPA could not reach the AI service. Please try again later.';status.textContent='No answer was received. Your local problem brief is still available to save.';}
-finally{askAiButton.disabled=!aiConsent.checked;askAiButton.textContent='Ask TRAPA AI to explore solutions';}
+finally{askAiButton.disabled=!aiReady||!aiConsent.checked;askAiButton.textContent='Ask TRAPA AI to explore solutions';}
 });
 document.getElementById('copy-brief').addEventListener('click',async()=>{
 const status=document.getElementById('copy-status');
