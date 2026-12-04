@@ -32,6 +32,10 @@ The problem brief builder lets visitors choose a starting area or name their own
 5. Research retrieval with real source citations — planned.
 6. Accounts, saved projects, and sustainable paid features — later milestones, after privacy and security review.
 
+## Google Play preparation
+
+See [docs/PLAY_STORE_PLAN.md](docs/PLAY_STORE_PLAN.md) for the Android packaging and Play Store release checklist. The app has not yet been packaged or submitted.
+
 ## Automated checks
 
 GitHub Actions checks the Worker JavaScript syntax, runs API safety/request-validation tests, and verifies required app files on each push to `main`.
