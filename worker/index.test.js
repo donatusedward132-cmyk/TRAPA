@@ -210,3 +210,45 @@ test("AI route supports provider responses without the convenience output_text f
   const body = await response.json();
   assert.equal(body.answer, "Compare the available options first.");
 });
+
+
+test("unknown paths and unsupported methods are rejected", async () => {
+  const unknownPath = await worker.fetch(new Request("https://trapa-api.example/private", {
+    headers: { Origin: origin }
+  }), testEnv);
+  assert.equal(unknownPath.status, 404);
+
+  const wrongMethod = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "GET",
+    headers: { Origin: origin }
+  }), testEnv);
+  assert.equal(wrongMethod.status, 404);
+});
+
+test("AI route rejects non-text fields and fields that exceed the limit", async () => {
+  const nonText = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem", people: ["not", "text"] })
+  }), testEnv);
+  assert.equal(nonText.status, 400);
+
+  const tooLong = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem", goal: "x".repeat(3001) })
+  }), testEnv);
+  assert.equal(tooLong.status, 400);
+});
+
+test("AI route does not return provider details when the provider response is malformed", async () => {
+  globalThis.fetch = async () => new Response("not-json", { status: 200 });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.equal(body.error, "TRAPA received an empty response. Please try again.");
+});
