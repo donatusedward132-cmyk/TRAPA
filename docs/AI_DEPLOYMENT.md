@@ -23,7 +23,7 @@ The AI Worker is implemented in `worker/index.js` and configured by `worker/wran
 
 After the Worker is deployed and the health check is correct, update the `TRAPA_API_URL` constant near the top of the script in `index.html` to the exact HTTPS Worker base URL, with no trailing slash. Commit the change and wait for GitHub Pages to publish it.
 
-The website already requires a fresh consent checkbox before sending each problem brief. Keep this consent flow enabled. Test the live feature with a harmless sample problem and confirm the AI answer is labelled preliminary and not independently researched.
+The Worker accepts only these exact browser origins: the published GitHub Pages site, `https://localhost` (the Android Capacitor WebView origin), and `capacitor://localhost`. Keep this exact allowlist narrow; do not add wildcard origins. The website already requires a fresh consent checkbox before sending each problem brief. Keep this consent flow enabled. Test the live feature with a harmless sample problem and confirm the AI answer is labelled preliminary and not independently researched.
 
 ## Launch safeguards
 
