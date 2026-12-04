@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import worker from "./index.js";
 
 const origin = "https://donatusedward132-cmyk.github.io";
+const androidOrigin = "https://localhost";
 const originalFetch = globalThis.fetch;
 const testEnv = { OPENAI_API_KEY: "test", OPENAI_MODEL: "test-model", TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } };
 
@@ -27,6 +28,21 @@ test("health route reports configuration without exposing secrets", async () => 
 test("rejects browser requests from an unapproved origin", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: "https://untrusted.example" }
+  }), {});
+  assert.equal(response.status, 403);
+});
+
+test("allows the Capacitor Android WebView origin", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: androidOrigin }
+  }), {});
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), androidOrigin);
+});
+
+test("rejects unapproved origins that imitate the Android app", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: "https://localhost.attacker.example" }
   }), {});
   assert.equal(response.status, 403);
 });
