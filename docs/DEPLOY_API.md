@@ -11,13 +11,12 @@ This guide is for the owner when ready to activate live AI. The public website r
 
 ## Deploy the Worker
 
-1. Open the Cloudflare dashboard and go to **Workers & Pages**.
-2. Create a Worker named `trapa-api`.
-3. Upload or paste the contents of `worker/index.js` as the Worker entry point. Alternatively, deploy the `worker/` directory with Wrangler from a trusted computer.
-4. In the Worker settings, add a secret named `OPENAI_API_KEY`. Paste the API key only into Cloudflare's secret field.
-5. Add a Worker variable named `OPENAI_MODEL` with a model identifier enabled for the API account.
-6. Deploy the Worker.
-7. Open `https://YOUR-WORKER-DOMAIN/health`. Confirm that the response reports `status: online` and `aiConfigured: true`. Do not share a secret or a private dashboard screenshot.
+1. Use the GitHub-connected deployment steps below, or deploy the `worker/` directory with Wrangler from a trusted computer.
+2. Do not use a blank Worker created in the dashboard editor as the production deployment: it may omit the required rate-limit binding defined in `worker/wrangler.toml`.
+3. In the Worker settings, add a secret named `OPENAI_API_KEY`. Paste the API key only into Cloudflare's secret field.
+4. Add a Worker variable named `OPENAI_MODEL` with a model identifier enabled for the API account.
+5. Deploy the Worker from the repository configuration.
+6. Open `https://YOUR-WORKER-DOMAIN/health`. Confirm that the response reports `status: online` and `aiConfigured: true`. Do not share a secret or a private dashboard screenshot.
 
 ## Required checks before connecting the website
 
