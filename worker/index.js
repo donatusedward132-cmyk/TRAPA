@@ -58,7 +58,8 @@ export default {
     }
 
     const contentType = request.headers.get("Content-Type") || "";
-    if (!contentType.toLowerCase().includes("application/json")) {
+    const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
+    if (mediaType !== "application/json") {
       return json({ error: "Please send the problem brief as JSON." }, 415, origin);
     }
 
