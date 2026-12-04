@@ -1,0 +1,61 @@
+import { createServer } from "node:http";
+import app from "./index.js";
+
+const hits = new Map();
+const limiter = {
+  async limit({ key }) {
+    const now = Date.now();
+    const record = hits.get(key);
+    if (!record || now - record.startedAt >= 60_000) {
+      hits.set(key, { startedAt: now, count: 1 });
+      return { success: true };
+    }
+    record.count += 1;
+    return { success: record.count <= 5 };
+  }
+};
+
+const env = {
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
+  OPENAI_MODEL: process.env.OPENAI_MODEL || "",
+  TRAPA_RATE_LIMITER: limiter
+};
+
+const server = createServer(async (incoming, outgoing) => {
+  try {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of incoming) {
+      size += chunk.length;
+      if (size > 12_000) {
+        outgoing.writeHead(413, { "Content-Type": "application/json" });
+        outgoing.end(JSON.stringify({ error: "Request is too large." }));
+        return;
+      }
+      chunks.push(chunk);
+    }
+    const body = size ? Buffer.concat(chunks) : undefined;
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(incoming.headers)) {
+      if (Array.isArray(value)) headers.set(key, value.join(", "));
+      else if (value !== undefined) headers.set(key, value);
+    }
+    const request = new Request(`http://localhost${incoming.url || "/"}`, {
+      method: incoming.method,
+      headers,
+      body: ["GET", "HEAD"].includes(incoming.method || "GET") ? undefined : body
+    });
+    const response = await app.fetch(request, env);
+    const responseHeaders = Object.fromEntries(response.headers.entries());
+    outgoing.writeHead(response.status, responseHeaders);
+    outgoing.end(Buffer.from(await response.arrayBuffer()));
+  } catch {
+    outgoing.writeHead(500, { "Content-Type": "application/json" });
+    outgoing.end(JSON.stringify({ error: "Internal server error." }));
+  }
+});
+
+const port = Number(process.env.PORT || 3000);
+server.listen(port, "0.0.0.0", () => {
+  console.log(`TRAPA API listening on port ${port}`);
+});
