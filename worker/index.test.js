@@ -277,3 +277,21 @@ test("requests without a browser Origin header do not receive permissive CORS ac
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "null");
 });
+
+test("AI route accepts JSON with a charset parameter", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.notEqual(response.status, 415);
+});
+
+test("AI route rejects lookalike JSON content types", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/jsonp" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 415);
+});
