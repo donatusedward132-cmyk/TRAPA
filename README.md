@@ -17,7 +17,7 @@ TRAPA is a practical problem-solving platform designed to help people turn real-
 
 ## Current website
 
-The mobile-friendly website is published through GitHub Pages and can be installed as a Progressive Web App on supported devices.
+The mobile-friendly website and installable Progressive Web App are configured in this repository for GitHub Pages. Confirm the live Pages deployment from the repository's Pages settings before sharing it publicly.
 
 The problem brief builder lets visitors choose a starting area or name their own, then organises their answers into a planning document. Visitors can copy the brief, download it as a text file, or clear their answers and generated output from the page. It runs in the browser. The website also contains a prepared AI-request button that remains disabled until the private API is deployed, secured and configured.
 
