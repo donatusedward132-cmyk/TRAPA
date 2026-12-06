@@ -134,6 +134,13 @@ export default {
       });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
+        // Log only non-secret provider diagnostics; never log request bodies or credentials.
+        console.error("TRAPA AI provider rejected the request", {
+          status: upstream.status,
+          type: data.error?.type || null,
+          code: data.error?.code || null,
+          param: data.error?.param || null
+        });
         return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
       }
       const answer = data.output_text || (data.output || [])
