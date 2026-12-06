@@ -27,6 +27,7 @@
 <label for="people">Who is affected?</label><input id="people" maxlength="250" placeholder="For example: families, commuters, farmers">
 <label for="place">Where does it happen?</label><input id="place" maxlength="250" placeholder="Country, city, community or type of place">
 <label for="goal">What would a better outcome look like?</label><input id="goal" maxlength="300" placeholder="Describe the change you want to see">
+<label for="sources">Sources or evidence you already have (optional)</label><textarea id="sources" maxlength="3000" placeholder="Paste source titles, links, dates or notes. TRAPA will treat these as user-provided and will not claim to have independently checked them."></textarea>
 <label for="limits">Important limits (optional)</label><textarea id="limits" maxlength="500" placeholder="Budget, available materials, electricity, skills, safety concerns..."></textarea>
 <button type="button" id="clear-brief" class="secondary">Clear answers and brief</button><button type="submit">Create my problem brief</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="copy-brief" class="secondary">Copy brief</button><p id="copy-status" class="muted" role="status" aria-live="polite"></p><div id="ai-consent-wrap" hidden style="margin-top:14px;padding:12px;border:1px solid #38536d;border-radius:9px"><label style="display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500"><input type="checkbox" id="ai-consent" style="width:auto;margin-top:6px"><span>I understand that if I choose to ask TRAPA AI, my problem brief will be sent to the AI provider to generate a response. I have removed sensitive personal information.</span></label><p class="muted" style="font-size:.82rem;margin:8px 0 0">The provider may process the information under its own terms. TRAPA does not intend to store submitted briefs in a TRAPA database.</p></div><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your brief has been cleared. The AI connection will be checked again when you create a new brief.</p><div id="ai-answer" class="output" aria-live="polite"></div></div>
 </form><aside class="steps"><div class="tag">The TRAPA method</div><h2>From challenge to action</h2><p><b>1. Understand</b><br><span class="muted">Define the problem and who it affects.</span></p><p><b>2. Research</b><br><span class="muted">Find reliable evidence and identify what still needs checking.</span></p><p><b>3. Explore</b><br><span class="muted">Compare possible solutions for cost, safety and usefulness.</span></p><p><b>4. Plan</b><br><span class="muted">Outline materials, skills, risks and a small test.</span></p><p><b>5. Validate</b><br><span class="muted">Ask affected people and qualified experts before building or testing.</span></p></aside></div></section>
@@ -102,6 +103,7 @@ document.getElementById('load-night-test').addEventListener('click',()=>{
   document.getElementById('people').value='Pedestrians, commuters, students and people returning home after dark';
   document.getElementById('place').value='Urban and rural communities';
   document.getElementById('goal').value='Safer walking and travel after dark';
+  document.getElementById('sources').value='';
   document.getElementById('limits').value='Affordable, practical solutions that are easy to maintain and do not create new safety risks';
   document.getElementById('problem').requestSubmit();
 });
@@ -109,8 +111,8 @@ document.getElementById('load-night-test').addEventListener('click',()=>{
 document.getElementById('problem').addEventListener('submit',e=>{
 e.preventDefault();
 const get=id=>document.getElementById(id).value.trim();
-const area=get('area')==='Other'?get('custom-area'):get('area'),detail=get('detail'),people=get('people')||'Not specified',place=get('place')||'Not specified',goal=get('goal')||'Not specified',limits=get('limits')||'Not specified';
-latestBrief={area,problem:detail,people,place,goal,constraints:limits};
+const area=get('area')==='Other'?get('custom-area'):get('area'),detail=get('detail'),people=get('people')||'Not specified',place=get('place')||'Not specified',goal=get('goal')||'Not specified',sources=get('sources')||'None supplied',limits=get('limits')||'Not specified';
+latestBrief={area,problem:detail,people,place,goal,sources,constraints:limits};
 document.getElementById('ai-answer').style.display='none';
 if(TRAPA_API_URL){aiConsent.checked=false;askAiButton.disabled=true;}
 savedBrief=`TRAPA — PROBLEM STARTING BRIEF
@@ -120,6 +122,7 @@ Problem: ${detail}
 Who is affected: ${people}
 Where it happens: ${place}
 Desired outcome: ${goal}
+Sources or evidence supplied by user: ${sources}
 Constraints: ${limits}
 
 1. DEFINE THE CHALLENGE
