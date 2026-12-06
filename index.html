@@ -20,6 +20,7 @@
 <article class="tile"><h3>🌊 Flood safety</h3><p>Early warnings, safer routes and preparedness.</p></article><article class="tile"><h3>💧 Clean water</h3><p>Access, storage, testing and treatment ideas.</p></article><article class="tile"><h3>🩺 Healthcare access</h3><p>Better ways to reach information and services.</p></article><article class="tile"><h3>🏠 Home safety</h3><p>Practical improvements for safer homes.</p></article><article class="tile"><h3>⚡ Energy</h3><p>Reliable and affordable energy concepts.</p></article><article class="tile"><h3>🌱 Agriculture</h3><p>Ideas for growing and distributing food.</p></article><article class="tile"><h3>🌙 Night travel & work</h3><p>Safer journeys and working conditions.</p></article><article class="tile"><h3>💡 Any real-world problem</h3><p>Bring a challenge that matters to you.</p></article>
 </div></section>
 <section><div class="layout"><form id="problem"><div class="tag">TRAPA tool 01</div><h2>Build a problem brief</h2><p class="muted">Answer what you can. TRAPA will organise your answers into a practical plan you can save and discuss.</p>
+<button type="button" id="load-night-test" class="secondary">Load TRAPA night-safety test for me</button>
 <label for="area">Problem area</label><select id="area"><option>Flood safety</option><option>Clean water</option><option>Healthcare access</option><option>Home safety</option><option>Energy</option><option>Agriculture</option><option>Night travel or work</option><option>Other</option></select>
 <div id="custom-area-wrap" hidden><label for="custom-area">Name the problem area</label><input id="custom-area" maxlength="100" placeholder="For example: public transport, disability access, waste management"></div>
 <label for="detail">Describe the problem</label><textarea id="detail" required maxlength="1500" placeholder="What is happening? Who is affected? Where does it happen?"></textarea>
@@ -95,6 +96,16 @@ if(TRAPA_API_URL){
     })
     .catch(()=>{aiStatus.textContent='TRAPA AI connection is not reachable yet. Your local problem brief still works.';});
 }
+document.getElementById('load-night-test').addEventListener('click',()=>{
+  document.getElementById('area').value='Night travel or work';
+  document.getElementById('detail').value='People feel unsafe walking at night because of poor street lighting, isolated roads and limited emergency assistance.';
+  document.getElementById('people').value='Workers, students, commuters and pedestrians';
+  document.getElementById('place').value='Urban and rural communities';
+  document.getElementById('goal').value='Safer journeys at night';
+  document.getElementById('limits').value='Affordable solutions, low electricity use and easy maintenance';
+  document.getElementById('problem').requestSubmit();
+});
+
 document.getElementById('problem').addEventListener('submit',e=>{
 e.preventDefault();
 const get=id=>document.getElementById(id).value.trim();
