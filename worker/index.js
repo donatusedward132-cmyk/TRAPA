@@ -142,6 +142,9 @@ export default {
           code: data.error?.code || null,
           param: data.error?.param || null
         });
+        if (upstream.status === 429 && ["insufficient_quota", "credit_balance_exhausted"].includes(data.error?.code)) {
+          return json({ error: "TRAPA AI is temporarily unavailable because the AI provider account has no available API credits. Please try again later." }, 503, origin);
+        }
         return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
       }
       const answer = data.output_text || (data.output || [])
