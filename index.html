@@ -29,7 +29,7 @@
 <label for="goal">What would a better outcome look like?</label><input id="goal" maxlength="300" placeholder="Describe the change you want to see">
 <label for="sources">Sources or evidence you already have (optional)</label><textarea id="sources" maxlength="3000" placeholder="Paste source titles, links, dates or notes. TRAPA will treat these as user-provided and will not claim to have independently checked them."></textarea>
 <label for="limits">Important limits (optional)</label><textarea id="limits" maxlength="500" placeholder="Budget, available materials, electricity, skills, safety concerns..."></textarea>
-<button type="button" id="clear-brief" class="secondary">Clear answers and brief</button><button type="submit">Create my problem brief</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="copy-brief" class="secondary">Copy brief</button><p id="copy-status" class="muted" role="status" aria-live="polite"></p><button type="button" id="make-solution-plan" class="secondary">Create a first solution plan (preview)</button><div id="solution-plan" class="output" aria-live="polite"></div><div id="ai-consent-wrap" hidden style="margin-top:14px;padding:12px;border:1px solid #38536d;border-radius:9px"><label style="display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500"><input type="checkbox" id="ai-consent" style="width:auto;margin-top:6px"><span>I understand that if I choose to ask TRAPA AI, my problem brief will be sent to the AI provider to generate a response. I have removed sensitive personal information.</span></label><p class="muted" style="font-size:.82rem;margin:8px 0 0">The provider may process the information under its own terms. TRAPA does not intend to store submitted briefs in a TRAPA database.</p></div><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your brief has been cleared. The AI connection will be checked again when you create a new brief.</p><div id="ai-answer" class="output" aria-live="polite"></div></div>
+<button type="button" id="clear-brief" class="secondary">Clear answers and brief</button><button type="submit">Create my problem brief</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="copy-brief" class="secondary">Copy brief</button><p id="copy-status" class="muted" role="status" aria-live="polite"></p><button type="button" id="make-solution-plan" class="secondary">Create a first solution plan (preview)</button><div id="solution-plan" class="output" aria-live="polite"></div><button type="button" id="make-prototype-plan" class="secondary">Design a prototype (preview)</button><div id="prototype-plan" class="output" aria-live="polite"></div><div id="ai-consent-wrap" hidden style="margin-top:14px;padding:12px;border:1px solid #38536d;border-radius:9px"><label style="display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500"><input type="checkbox" id="ai-consent" style="width:auto;margin-top:6px"><span>I understand that if I choose to ask TRAPA AI, my problem brief will be sent to the AI provider to generate a response. I have removed sensitive personal information.</span></label><p class="muted" style="font-size:.82rem;margin:8px 0 0">The provider may process the information under its own terms. TRAPA does not intend to store submitted briefs in a TRAPA database.</p></div><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your brief has been cleared. The AI connection will be checked again when you create a new brief.</p><div id="ai-answer" class="output" aria-live="polite"></div></div>
 </form><aside class="steps"><div class="tag">The TRAPA method</div><h2>From challenge to action</h2><p><b>1. Understand</b><br><span class="muted">Define the problem and who it affects.</span></p><p><b>2. Research (planned)</b><br><span class="muted">Prepare research questions and identify evidence to check. Live web research and source verification are not available in this preview yet.</span></p><p><b>3. Explore</b><br><span class="muted">Compare possible solutions for cost, safety and usefulness.</span></p><p><b>4. Plan</b><br><span class="muted">Outline materials, skills, risks and a small test.</span></p><p><b>5. Validate</b><br><span class="muted">Ask affected people and qualified experts before building or testing.</span></p></aside></div></section>
 <div class="notice"><b>Privacy and safety:</b> Creating and saving a problem brief happens on your device in this preview. If you choose to ask TRAPA AI and give consent, the brief is sent through the TRAPA API to the configured AI provider for processing; it is not saved in a TRAPA user account or TRAPA database. The provider may process it under its own terms. Live AI availability depends on provider access and available API credits. Live web research and source verification are not yet enabled, so AI suggestions are preliminary and must be checked independently. Do not enter passwords, identity numbers, payment details or sensitive personal information. For medical, emergency or other high-risk issues, seek qualified local help. <a href="https://github.com/donatusedward132-cmyk/TRAPA/blob/main/docs/PRIVACY_AND_SAFETY.md" target="_blank" rel="noopener noreferrer" style="color:#55d9e8">Read TRAPA’s privacy and safety details</a>.</div>
 <footer>© <span id="year"></span> TRAPA · Imagine. Solve. Build.</footer>
@@ -182,6 +182,60 @@ const copyPlan=document.createElement('button');copyPlan.type='button';copyPlan.
 copyPlan.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lines.join('\n'));copyPlan.textContent='Copied';}catch(e){copyPlan.textContent='Copy unavailable in this browser';}});
 plan.appendChild(copyPlan);
 plan.style.display='block';
+});
+document.getElementById('make-prototype-plan').addEventListener('click',()=>{
+if(!latestBrief)return;
+const area=latestBrief.area;
+const night=area==='Night Safety';
+const sections=[
+'TRAPA — PROTOTYPE DESIGN WORKSHEET (EARLY PREVIEW)',
+'',
+'Problem area: '+area,
+'Design challenge: '+latestBrief.problem,
+'People to involve: '+latestBrief.people,
+'Broad setting: '+latestBrief.place,
+'Desired outcome: '+latestBrief.goal,
+'',
+'1. PROTOTYPE PURPOSE',
+'Write one sentence describing what the first version should help someone do. Keep it narrow and measurable.',
+'',
+'2. PROPOSED FIRST VERSION',
+night
+?'A paper or clickable mock-up of a voluntary check-in flow and a community-reviewed hazard-information page. Use fictional sample data only; do not publish real routes, personal reports or live locations.'
+:'A paper sketch or clickable mock-up of the smallest useful version of the proposed solution. Use fictional sample data until privacy and safety requirements are reviewed.',
+'',
+'3. MATERIALS AND SKILLS TO CONFIRM',
+'List candidate materials, software, tools and skills only after checking local availability. No parts or prices have been verified.',
+'Materials / tools: [To be researched]',
+'Skills / support needed: [To be confirmed]',
+'Estimated cost and currency: [Obtain local quotes; do not guess]',
+'Maintenance needs: [To be assessed]',
+'',
+'4. HOW TO TEST SAFELY',
+'Start with a drawing, paper walkthrough or simulated demonstration. Explain that it is a concept, invite feedback, record only non-sensitive observations and stop if anyone feels unsafe. Obtain permission before involving participants.',
+night
+?'For Night Safety, do not send anyone on a route as a test, track their location, collect exact home addresses or imply that a route is safe. Consult local safety organisations before any real-world trial.'
+:'Do not test anything hazardous or make claims of effectiveness before qualified review.',
+'',
+'5. QUESTIONS FOR REVIEWERS',
+'• Does this solve a real problem for the intended users?',
+'• What could fail or cause harm?',
+'• Is it affordable to build, use and maintain?',
+'• What accessibility, privacy, legal or environmental issues need review?',
+'• What evidence would show that it works?',
+'',
+'6. DECISION GATE',
+'Proceed only after affected people have reviewed the concept, key risks have been assessed, costs have been checked and a safe test has been approved.',
+'',
+'STATUS: Planning template only. No prototype has been built, priced, tested or approved.'
+];
+const box=document.getElementById('prototype-plan');
+box.innerHTML='<h3>Prototype design worksheet</h3><p>Fill the placeholders after research and local checks. This worksheet does not claim the design is proven.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui;color:#e5edf7"></pre>';
+box.querySelector('pre').textContent=sections.join('\n');
+const copy=document.createElement('button');copy.type='button';copy.className='secondary';copy.textContent='Copy prototype worksheet';
+copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(sections.join('\n'));copy.textContent='Copied';}catch(e){copy.textContent='Copy unavailable in this browser';}});
+box.appendChild(copy);
+box.style.display='block';
 });
 document.getElementById('copy-brief').addEventListener('click',async()=>{
 const status=document.getElementById('copy-status');
