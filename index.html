@@ -178,6 +178,9 @@ lines=['TRAPA — FIRST SOLUTION PLAN (EARLY PREVIEW)','','1. DESIGN GOAL','Desc
 }
 plan.innerHTML='<h3>First solution plan</h3><p>This is an on-device planning draft, not a live AI answer or verified research.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui;color:#e5edf7"></pre>';
 plan.querySelector('pre').textContent=lines.join('\n');
+const copyPlan=document.createElement('button');copyPlan.type='button';copyPlan.className='secondary';copyPlan.textContent='Copy solution plan';
+copyPlan.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lines.join('\n'));copyPlan.textContent='Copied';}catch(e){copyPlan.textContent='Copy unavailable in this browser';}});
+plan.appendChild(copyPlan);
 plan.style.display='block';
 });
 document.getElementById('copy-brief').addEventListener('click',async()=>{
