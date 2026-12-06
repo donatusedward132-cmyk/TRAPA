@@ -38,6 +38,10 @@ The website requires the visitor to actively consent before sending a brief to t
 
 The repository includes a GitHub Actions workflow that prepares Android preview builds. A debug APK is for device testing; an unsigned release bundle is not ready for Google Play. A signed release, store materials, owner verification and Play Console submission remain outstanding. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
 
+## Problem-solving standard
+
+TRAPA's evidence discipline, solution comparison method and Night Safety pilot safeguards are documented in [docs/PROBLEM_SOLVING_STANDARD.md](docs/PROBLEM_SOLVING_STANDARD.md). The standard requires clear separation of user claims, verified evidence, assumptions and unknowns; it does not claim live research is available.
+
 ## Privacy and safety
 
 Read [docs/PRIVACY_AND_SAFETY.md](docs/PRIVACY_AND_SAFETY.md). Never commit API keys, passwords, billing details or signing keys. Keep provider credentials in server-side secrets. Do not submit passwords, identity numbers, payment details or sensitive personal information.
