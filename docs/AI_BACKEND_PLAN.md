@@ -1,58 +1,79 @@
-# TRAPA AI engine — implementation plan
+# TRAPA AI engine — current implementation status
 
-## Current state
+## Current architecture
 
-The published GitHub Pages site is a static Progressive Web App. The problem brief builder runs locally in the visitor's browser. A Cloudflare Worker API scaffold now exists in `worker/`, but it is not deployed or connected to the website. There is no live AI connection, server-side storage, account system, or verified research pipeline yet.
+The production TRAPA website is a static Progressive Web App hosted from this repository through GitHub Pages. The problem brief builder runs in the visitor's browser.
 
-## API scaffold
+The live AI API is deployed on Railway:
 
-- `GET /health` reports whether the Worker is online and whether the required AI configuration exists. It does not expose secrets.
-- `POST /api/solve` accepts text fields `area`, `problem`, `people`, `place`, `goal`, and `constraints`; validates request size and field types; calls the OpenAI Responses API; and returns a preliminary answer.
-- The Worker allows browser requests only from the current TRAPA GitHub Pages origin.
-- It does not save user briefs or claim that it has researched sources.
+- Service: `trapa-api`
+- Project: `TRAPA` (the project containing the live `trapa-api` service)
+- API base URL: `https://trapa-api-production.up.railway.app`
+- Health check: `GET /health`
+- AI endpoint: `POST /api/solve`
+- Production source: this repository, root directory `/worker`
+- Start command: `node railway-server.js`
 
-## Target architecture
+The latest Railway deployment is successful and the health endpoint has returned HTTP 200. The website is configured to call this API and requires explicit consent before sending a brief.
 
-1. **TRAPA web app** — the existing mobile-friendly website.
-2. **Private API service** — the Cloudflare Worker in `worker/index.js`.
-3. **AI provider** — called only from the Worker. Store `OPENAI_API_KEY` as a Cloudflare secret and `OPENAI_MODEL` as a Worker variable. Never put secrets in HTML, JavaScript, or GitHub.
-4. **Safety and quality layer** — validate input, add reliable rate limits and abuse protection, label uncertainty, and distinguish evidence from ideas.
-5. **Research layer** — add trusted source retrieval and citations as a separate, testable stage. The current Worker does not browse or retrieve sources.
-6. **Optional persistence** — add accounts and saved projects only after privacy, deletion, security, and hosting choices are settled.
+## Current blocker
 
-## First AI response format
+The API can reach the OpenAI API, but live answer requests are currently rejected with HTTP 429 and `credit_balance_exhausted` / `insufficient_quota`. The API smoke test treats the safe, clearly worded no-credit response as a passing connectivity test. This does not mean live AI answers are available.
 
-- A concise restatement of the challenge.
-- Clarifying questions and assumptions.
-- Several solution directions, with pros and cons.
-- Research questions and reliable source types to check.
-- Materials, skills, cost factors, and maintenance questions to investigate.
-- Risks, failure modes, and expert approvals needed.
-- A small, safe next step.
-- Evidence links only when a future research service actually retrieved them.
+The account owner must review API billing and available credits directly in the OpenAI API platform. A ChatGPT subscription does not automatically cover API usage. Never share API keys or payment details in chat or commit them to GitHub.
 
-## Security requirements and remaining work
+## Source layout
 
-- Never place an AI API key in client-side code or commit it to GitHub.
-- Set `OPENAI_API_KEY` as a Cloudflare Worker secret and `OPENAI_MODEL` as a Worker variable.
-- Configure reliable rate limiting and abuse monitoring before public launch. The Worker uses a Cloudflare Rate Limiting binding configured for five requests per minute per IP. Cloudflare describes these limits as approximate and local to each Cloudflare location, so they are a basic abuse/cost control, not a strict global quota.
-- Review CORS settings if the website's domain changes.
-- Do not collect or store submitted briefs by default.
-- Explain provider data handling before enabling AI submissions.
-- Do not present generated concepts as certified medical, engineering, legal, or emergency advice.
+- `worker/railway-server.js`: production Node.js API server deployed on Railway.
+- `worker/index.js`: Cloudflare Worker implementation retained as an alternative deployment scaffold; it is not the current production API.
+- `worker/wrangler.toml`: Cloudflare-specific configuration for that alternative scaffold.
+- `index.html`: website UI, explicit consent flow, and the production Railway API URL.
 
-## Deployment sequence
+Do not deploy a second API on Cloudflare unless there is a deliberate migration plan. Avoid maintaining two production backends.
 
-1. Owner creates or approves the hosting account.
-2. Deploy the Worker from the `worker/` directory.
-3. Set `OPENAI_API_KEY` using the hosting secret manager; never share it in chat or commit it.
-4. Set `OPENAI_MODEL` to a model available to the owner's API account.
-5. Configure rate limiting, monitoring, and budget alerts.
-6. Test the health route and normal, empty, oversized, malicious, and high-risk submissions.
-7. Connect the website to the deployed API URL only after these checks.
-8. Add source retrieval and citations; verify every displayed source was actually retrieved.
-9. Launch a limited beta and monitor cost, errors, and feedback.
+## API behaviour
 
-## Owner action required
+- `GET /health` reports service availability and whether server-side AI settings are present without exposing secrets.
+- `POST /api/solve` validates a problem brief and calls the OpenAI Responses API from the server.
+- API credentials remain in Railway private environment variables: `OPENAI_API_KEY` and `OPENAI_MODEL`.
+- The API does not save briefs to a TRAPA database.
+- AI output is preliminary and is not independently researched or professionally certified.
+- Live web research and source retrieval are not implemented yet.
 
-A hosting account and an AI provider account with an API key are required for live AI. These are private account actions. Never send an API key in chat or place it in a public repository. The scaffold can be reviewed and improved before deployment.
+## First AI response standard
+
+A responsible response should include:
+
+1. Problem understanding.
+2. Important questions and assumptions.
+3. Several solution directions with trade-offs.
+4. What needs independent research and which source types to check.
+5. Materials, skills, cost drivers and maintenance questions.
+6. Risks, failure modes and expert approvals.
+7. A small, safe next step.
+
+Never invent evidence, statistics, citations, links, prices or professional approval. Distinguish user-provided reports from verified facts and unknowns.
+
+## Safety and launch requirements
+
+- Keep API keys server-side only.
+- Keep the explicit consent step enabled before every AI submission.
+- Keep rate limiting and origin restrictions enabled.
+- Set API usage limits or budget alerts before public use.
+- Do not log or store private user briefs unnecessarily.
+- Publish an accurate privacy notice describing third-party AI processing.
+- Keep high-risk medical, legal, engineering, electrical and emergency guidance preliminary and direct users to qualified local professionals.
+- Add feedback/reporting and support channels before a public launch.
+
+## Night Safety first test
+
+Use the controlled test in `docs/NIGHT_SAFETY_TEST_PLAN.md` and the planning worksheet in `docs/NIGHT_SAFETY_PILOT_WORKSHEET.md`. Begin with a fictional or broad-area example only. Do not collect home addresses, exact routes, live location trails or identifying details. Do not conduct risky night-time tests or promise that any route is safe.
+
+## Next steps
+
+1. Continue testing the local problem-brief builder and Night Safety sample.
+2. Restore available OpenAI API credits in the account owner's API billing settings.
+3. Re-run the API smoke test and require a real HTTP 200 answer before calling live AI operational.
+4. Add independently retrieved sources and citations as a separate research stage.
+5. Run a limited, privacy-conscious beta before broader launch.
+6. Complete the signed Android release and Play Store requirements separately.
