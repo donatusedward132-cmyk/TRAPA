@@ -1,29 +1,32 @@
 # TRAPA privacy and safety
 
-## Current preview
+## Current website preview
 
-The website preview, when served from the configured GitHub Pages site, builds a problem brief in the visitor's browser and lets the visitor download it as a text file. The local preview flow does not send the brief to a TRAPA server, create an account, or save it to a TRAPA database.
+The website builds a problem brief in the visitor's browser. Visitors can copy or download the brief. The local brief-building step does not send the brief to a TRAPA database or create an account.
 
-## Planned AI service
+The website also has an optional AI feature. It must not send a brief unless the visitor actively ticks the consent box and chooses the AI request button. When used, the brief is sent to the TRAPA API hosted on Railway, which forwards it to the configured AI provider to generate a response. TRAPA does not currently save submitted briefs in a TRAPA database. The AI provider may process request data under its own terms and policies.
 
-When the AI service is activated, the visitor must actively tick a consent box before each new problem brief can be sent to the configured AI provider to generate a response. The first release is designed not to save submitted briefs in a TRAPA database. The AI provider may process request data under its own terms and policies. This must be explained clearly in the app before the live AI feature is enabled.
+The live AI provider currently rejects requests because the API account has exhausted its available credits. Do not treat the AI feature as operational until an end-to-end test succeeds.
+
+## Information visitors should not submit
 
 Do not submit passwords, payment card details, identity numbers, private contact information, or sensitive medical information. Keep descriptions general and remove identifying details about other people.
 
 ## Safety
 
-TRAPA suggestions are starting points for learning and planning, not professional certification or a substitute for emergency services. AI can make mistakes. Check important claims against reliable sources and consult qualified local professionals before acting on medical, legal, structural, electrical, engineering, or other high-risk suggestions.
+TRAPA suggestions are starting points for learning and planning, not professional certification or a substitute for emergency services. AI can make mistakes. The current AI feature does not perform web research or independently verify claims. Check important claims against reliable sources and consult qualified local professionals before acting on medical, legal, structural, electrical, engineering or other high-risk suggestions.
 
-Do not test prototypes on people, public infrastructure, or the environment without appropriate expertise, permissions, and safeguards.
+Do not test prototypes on people, public infrastructure or the environment without appropriate expertise, permissions and safeguards.
 
 ## Before public AI launch
 
 - Publish a complete privacy notice naming the service providers and describing data handling.
-- Confirm provider data-use, retention, and regional requirements.
-- Add reliable rate limiting and abuse monitoring.
+- Confirm provider data-use, retention and regional requirements.
+- Confirm API billing and set spending limits or alerts.
+- Require a successful end-to-end AI response test.
+- Monitor rate limiting and abuse.
 - Add a way to report unsafe or incorrect responses.
-- Test prompt injection, harmful requests, oversized inputs, and service failures.
 - Provide a contact channel and a clear process for privacy questions and deletion requests.
 - Review applicable privacy laws in the countries where TRAPA operates.
 
-This document describes design intentions, not a legal privacy policy or a guarantee about third-party provider retention.
+This document describes the current design and its limitations. It is not legal advice or a guarantee about third-party provider retention.
