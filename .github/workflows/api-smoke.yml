@@ -51,7 +51,7 @@ jobs:
             -X POST https://trapa-api-production.up.railway.app/api/solve \
             -H 'Origin: https://donatusedward132-cmyk.github.io' \
             -H 'Content-Type: application/json' \
-            --data '{"area":"Flood safety","problem":"A small community has no clear warning before heavy rain causes street flooding.","people":"Residents","place":"A fictional test community","goal":"Identify safe, low-cost early-warning ideas","constraints":"Keep suggestions practical and preliminary"}')"
+            --data '{"area":"Flood safety","problem":"A small community has no clear warning before heavy rain causes street flooding.","people":"Residents","place":"A fictional test community","goal":"Identify safe, low-cost early-warning ideas","sources":"No sources supplied in this automated test.","constraints":"Keep suggestions practical and preliminary"}')"
           echo "AI test HTTP status: $status"
           jq '{has_answer: ((.answer // "") | length > 80), researched: .researched, error: .error}' /tmp/trapa-ai-body
           if [ "$status" = "200" ]; then
