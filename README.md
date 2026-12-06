@@ -2,56 +2,44 @@
 
 **Imagine. Solve. Build.**
 
-TRAPA is a practical problem-solving platform designed to help people turn real-world challenges into research questions, practical concepts, prototype plans and clear next steps.
+TRAPA is an early-stage problem-solving platform designed to help people turn real-world challenges into clear problem briefs, practical solution directions, research questions and safe next steps.
 
-## Starting problem areas
+## First project: Night Safety
 
-- Flood safety
-- Clean water
-- Healthcare access
-- Home safety
-- Energy
-- Agriculture
-- Night travel and worker safety
-- Any additional problem area visitors choose to name
+TRAPA's first test project focuses on making walking and travelling after dark safer. It considers issues such as poor street lighting, isolated routes, safe transport, and access to help. The initial test is a planning exercise, not a validated safety intervention.
 
-## Current website
+Other starting areas include flood safety, clean water, healthcare access, home safety, energy, agriculture and other real-world problems.
 
-The mobile-friendly website and installable Progressive Web App are configured in this repository for GitHub Pages. Confirm the live Pages deployment from the repository's Pages settings before sharing it publicly.
+## Live preview
 
-The problem brief builder lets visitors choose a starting area or name their own, then organises their answers into a planning document. Visitors can copy the brief, download it as a text file, or clear their answers and generated output from the page. It runs in the browser. The website also contains a prepared AI-request button that remains disabled until the private API is deployed, secured and configured.
+Website: https://donatusedward132-cmyk.github.io/TRAPA/
 
-**Important:** The live AI engine is not connected yet. The current website does not perform AI analysis or web research, verify claims, create accounts, or store submissions on a TRAPA server.
+The website is published through GitHub Pages and includes an installable Progressive Web App shell. Visitors can create a structured problem brief in their browser, then copy or download it.
 
-## Development status
+## AI service status
+
+The private API is deployed on Railway at `https://trapa-api-production.up.railway.app`. Its health endpoint responds successfully and reports that the required AI settings are present. Browser preflight/CORS checks also pass.
+
+**The live AI answer test is currently blocked by the OpenAI API account's exhausted credit balance** (provider error: `insufficient_quota / credit_balance_exhausted`). The AI service cannot return answers until API billing/credits are available. A ChatGPT subscription does not automatically include API credits.
+
+The website requires the visitor to actively consent before sending a brief to the AI provider. Responses, when available, are preliminary AI-generated ideas; web research and independent fact verification are not enabled.
+
+## Current development milestones
 
 1. Website and installable app shell — implemented.
-2. Local problem brief builder — implemented.
-3. Cloudflare Worker API scaffold, per-IP rate limiting, browser integration and automated tests — added under `worker/`; API is not yet deployed, and the website's AI request button remains disabled.
-4. Live AI integration — pending private hosting and AI provider setup. See [docs/AI_DEPLOYMENT.md](docs/AI_DEPLOYMENT.md) for the secure deployment checklist.
-5. Research retrieval with real source citations — planned.
-6. Accounts, saved projects, and sustainable paid features — later milestones, after privacy and security review.
+2. Local problem brief builder and save/copy functions — implemented.
+3. Railway API service and server-side credential handling — deployed.
+4. Browser origin checks, request validation, rate limiting and safety tests — implemented.
+5. Live provider response — pending available OpenAI API credits and a successful end-to-end test.
+6. Research retrieval with reliable source citations — not yet implemented.
+7. Accounts, saved projects, builder connections and sustainable paid features — later milestones, after privacy and security review.
 
-## Android build preparation
+## Android and Google Play
 
-A Capacitor Android preview build is configured in GitHub Actions. It successfully generates a debug APK for device testing and an unsigned release Android App Bundle (AAB). The AAB is not signed and is not ready for Google Play submission. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
-
-## Google Play preparation
-
-See [docs/PLAY_STORE_PLAN.md](docs/PLAY_STORE_PLAN.md) for the Android release checklist. The Android preview has been packaged, but a signed release AAB, final store materials, owner verification and Play Console submission are still outstanding.
-
-## Automated checks
-
-GitHub Actions checks the Worker JavaScript syntax, runs API safety/request-validation tests, and verifies required app files on each push to `main`.
+The repository includes a GitHub Actions workflow that prepares Android preview builds. A debug APK is for device testing; an unsigned release bundle is not ready for Google Play. A signed release, store materials, owner verification and Play Console submission remain outstanding. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
 
 ## Privacy and safety
 
-Read [docs/PRIVACY_AND_SAFETY.md](docs/PRIVACY_AND_SAFETY.md) before enabling live AI. The current preview does not send or store the brief on a TRAPA server. Future AI requests will be sent to the configured AI provider.
+Read [docs/PRIVACY_AND_SAFETY.md](docs/PRIVACY_AND_SAFETY.md). Never commit API keys, passwords, billing details or signing keys. Keep provider credentials in server-side secrets. Do not submit passwords, identity numbers, payment details or sensitive personal information.
 
-- Never commit API keys or passwords.
-- Keep provider credentials in server-side secrets.
-- Add rate limits and abuse protection before public AI launch.
-- Clearly label uncertainty and distinguish researched evidence from generated ideas.
-- Validate high-risk concepts with qualified people before real-world testing.
-
-TRAPA will grow step by step, with useful, safe, and trustworthy problem-solving at its centre.
+TRAPA suggestions are not professional certification. High-risk concepts must be checked with qualified local professionals before anyone acts on them.
