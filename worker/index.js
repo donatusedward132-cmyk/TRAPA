@@ -97,7 +97,7 @@ export default {
       return json({ error: "Please send valid JSON." }, 400, origin);
     }
 
-    const fields = ["area", "problem", "people", "place", "goal", "constraints"];
+    const fields = ["area", "problem", "people", "place", "goal", "sources", "constraints"];
     const brief = {};
     for (const field of fields) {
       const value = body?.[field] ?? "";
