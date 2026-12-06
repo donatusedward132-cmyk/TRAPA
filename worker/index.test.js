@@ -104,6 +104,7 @@ test("AI route calls the provider server-side and returns preliminary answer", a
       people: "Pedestrians",
       place: "A local town",
       goal: "Safer crossings",
+      sources: "City transport report, 2025: reported crossing complaints (not independently checked)",
       constraints: "Limited budget"
     })
   }), { ...testEnv, OPENAI_API_KEY: "server-only-secret" });
@@ -122,6 +123,8 @@ test("AI route calls the provider server-side and returns preliminary answer", a
   assert.match(providerRequest.body.instructions, /decision matrix/);
   assert.equal(providerRequest.body.instructions.includes("\\n\\n"), false);
   assert.ok(providerRequest.body.input.includes("busy road"));
+  assert.ok(providerRequest.body.input.includes("City transport report, 2025"));
+  assert.match(providerRequest.body.instructions, /distinguish what each source actually supports/);
 });
 
 
