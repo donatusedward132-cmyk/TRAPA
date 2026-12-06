@@ -88,7 +88,7 @@ if(TRAPA_API_URL){
     .then(data=>{
       if(data.aiConfigured){
         aiReady=true;
-        aiStatus.textContent='TRAPA AI is connected. Review the disclosure and tick the consent box before sending your brief.';
+        aiStatus.textContent='TRAPA AI credentials are configured. A live answer also requires available API credits and provider availability. Review the disclosure and tick the consent box before sending your brief.';
         askAiButton.disabled=!aiConsent.checked;
       }else{
         aiStatus.textContent='TRAPA API is online. AI setup is waiting for its secure API key in the TRAPA Railway service.';
