@@ -213,6 +213,23 @@ test("AI route returns a safe error when the provider rejects the request", asyn
   assert.equal(JSON.stringify(body).includes("private provider detail"), false);
 });
 
+test("AI route explains exhausted provider credits without exposing private details", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { type: "insufficient_quota", code: "credit_balance_exhausted", message: "private billing detail" }
+  }), { status: 429, headers: { "Content-Type": "application/json" } });
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.match(body.error, /no available API credits/);
+  assert.equal(JSON.stringify(body).includes("private billing detail"), false);
+});
+
 test("AI route supports provider responses without the convenience output_text field", async () => {
   globalThis.fetch = async () => new Response(JSON.stringify({
     output: [{ content: [{ type: "output_text", text: "Compare the available options first." }] }]
