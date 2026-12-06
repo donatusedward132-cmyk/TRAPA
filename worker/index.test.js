@@ -117,6 +117,9 @@ test("AI route calls the provider server-side and returns preliminary answer", a
   assert.equal(providerRequest.body.model, "test-model");
   assert.ok(providerRequest.body.instructions);
   assert.ok(providerRequest.body.instructions.includes("\n\n"));
+  assert.match(providerRequest.body.instructions, /Never invent statistics, studies, experts, links, quotations, or citations/);
+  assert.match(providerRequest.body.instructions, /no external sources were checked/);
+  assert.match(providerRequest.body.instructions, /decision matrix/);
   assert.equal(providerRequest.body.instructions.includes("\\n\\n"), false);
   assert.ok(providerRequest.body.input.includes("busy road"));
 });
