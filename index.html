@@ -25,7 +25,7 @@
 <div id="custom-area-wrap" hidden><label for="custom-area">Name the problem area</label><input id="custom-area" maxlength="100" placeholder="For example: public transport, disability access, waste management"></div>
 <label for="detail">Describe the problem</label><textarea id="detail" required maxlength="1500" placeholder="What is happening? Who is affected? Where does it happen?"></textarea>
 <label for="people">Who is affected?</label><input id="people" maxlength="250" placeholder="For example: families, commuters, farmers">
-<label for="place">Where does it happen?</label><input id="place" maxlength="250" placeholder="Country, city, community or type of place">
+<label for="place">Where does it happen?</label><input id="place" maxlength="250" placeholder="Country, city, community or type of place"><p class="muted" style="font-size:.82rem;margin-top:-4px">Use a broad area only, such as a city or community. Do not enter a home address, live location or the exact route someone takes.</p>
 <label for="goal">What would a better outcome look like?</label><input id="goal" maxlength="300" placeholder="Describe the change you want to see">
 <label for="sources">Sources or evidence you already have (optional)</label><textarea id="sources" maxlength="3000" placeholder="Paste source titles, links, dates or notes. TRAPA will treat these as user-provided and will not claim to have independently checked them."></textarea>
 <label for="limits">Important limits (optional)</label><textarea id="limits" maxlength="500" placeholder="Budget, available materials, electricity, skills, safety concerns..."></textarea>
@@ -188,7 +188,7 @@ if(TRAPA_API_URL){aiConsent.checked=false;askAiButton.disabled=true;}
 document.getElementById('output').style.display='none';
 document.getElementById('brief').textContent='';
 document.getElementById('copy-status').textContent='';
-document.getElementById('ai-status').textContent='Your answers stay on this device in the current preview. AI requests are not enabled yet.';
+document.getElementById('ai-status').textContent='Create a new brief to enable an AI request. Sending requires your consent and available provider credits.';
 document.getElementById('ai-answer').textContent='';
 document.getElementById('ai-answer').style.display='none';
 document.getElementById('detail').focus();
