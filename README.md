@@ -40,7 +40,7 @@ The repository includes a GitHub Actions workflow that prepares Android preview 
 
 ## Problem-solving standard
 
-TRAPA's evidence discipline, solution comparison method and Night Safety pilot safeguards are documented in [docs/PROBLEM_SOLVING_STANDARD.md](docs/PROBLEM_SOLVING_STANDARD.md). The standard requires clear separation of user claims, verified evidence, assumptions and unknowns; it does not claim live research is available.
+TRAPA's evidence discipline, solution comparison method and Night Safety pilot safeguards are documented in [docs/PROBLEM_SOLVING_STANDARD.md](docs/PROBLEM_SOLVING_STANDARD.md). The standard requires clear separation of user claims, verified evidence, assumptions and unknowns; it does not claim live research is available. The practical [Night Safety Pilot Worksheet](docs/NIGHT_SAFETY_PILOT_WORKSHEET.md) helps teams record local concerns, consult affected people responsibly, compare options and define safe measures.
 
 ## Privacy and safety
 
