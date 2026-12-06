@@ -1,69 +1,46 @@
-# Deploying the TRAPA API
+# TRAPA API deployment guide
 
-This guide is for the owner when ready to activate live AI. The public website remains a static preview until this API is deployed and deliberately connected.
+## Production deployment already exists
 
-## Before starting
+TRAPA's current production API is deployed on Railway. Do not create a second production API on Cloudflare as part of routine setup.
 
-- Create or sign in to a Cloudflare account.
-- Create an OpenAI API account and confirm API billing/limits.
-- Keep account passwords and API keys private. Never paste them into ChatGPT, GitHub files, screenshots, or public messages.
-- Review [PRIVACY_AND_SAFETY.md](PRIVACY_AND_SAFETY.md) and decide whether to proceed with third-party AI processing.
+- Railway service: `trapa-api`
+- API base URL: `https://trapa-api-production.up.railway.app`
+- Health endpoint: `GET /health`
+- AI endpoint: `POST /api/solve`
+- Repository: `donatusedward132-cmyk/TRAPA`
+- Railway root directory: `/worker`
+- Start command: `node railway-server.js`
+- Required private Railway variables: `OPENAI_API_KEY`, `OPENAI_MODEL`
 
-## Deploy the Worker
+The website's `TRAPA_API_URL` points to this Railway service. The API key must remain in Railway's private variable/secret settings and must never be placed in browser code, chat messages, screenshots or GitHub files.
 
-1. Use the GitHub-connected deployment steps below, or deploy the `worker/` directory with Wrangler from a trusted computer.
-2. Do not use a blank Worker created in the dashboard editor as the production deployment: it may omit the required rate-limit binding defined in `worker/wrangler.toml`.
-3. In the Worker settings, add a secret named `OPENAI_API_KEY`. Paste the API key only into Cloudflare's secret field.
-4. Add a Worker variable named `OPENAI_MODEL` with a model identifier enabled for the API account.
-5. Deploy the Worker from the repository configuration.
-6. Open `https://YOUR-WORKER-DOMAIN/health`. Confirm that the response reports `status: online` and `aiConfigured: true`. Do not share a secret or a private dashboard screenshot.
+## Verified state and current limitation
 
-## Required checks before connecting the website
+The Railway service has a successful production deployment. Its health endpoint has returned HTTP 200, and the browser CORS preflight has returned HTTP 204 for the published TRAPA website origin.
 
-- Configure a rate limit for `POST /api/solve` and set usage/budget alerts.
-- Confirm the Worker CORS origin is the exact live TRAPA website origin.
-- Test empty and oversized requests, invalid JSON, repeated requests, and high-risk prompts.
-- Confirm the website shows an explicit consent disclosure and requires an affirmative choice before each brief is sent.
-- Confirm API responses include `Cache-Control: no-store` and do not expose provider errors or secrets.
-- Confirm no submitted brief is written to logs or a database.
-- Review the AI provider's current data handling and retention terms.
-- Keep the website's AI button disabled until these checks pass.
+The automated API smoke test currently reports a passing connectivity check when the API safely returns a no-credit message. Real AI responses remain unavailable because the provider has returned HTTP 429 with `credit_balance_exhausted` / `insufficient_quota`.
 
-## Connecting the website
+The account owner must review API billing and available credits in the OpenAI API platform. A ChatGPT subscription does not automatically cover API usage. Do not share API keys or payment details in chat.
 
-After deployment and testing, the Worker URL can be added to the TRAPA website as a public API endpoint. The API key must remain in Cloudflare and must never be added to the website code. Do not enable the browser integration until the privacy notice and rate limiting are ready.
+## After API credits are available
 
-## GitHub-connected deployment (phone-friendly option)
+1. Confirm `OPENAI_API_KEY` and `OPENAI_MODEL` are set in the Railway service's private variables.
+2. Trigger the `TRAPA API smoke test` GitHub Actions workflow or push a relevant worker change.
+3. Confirm the smoke test receives HTTP 200 with a non-empty preliminary answer. A passing run that reports exhausted credits is not sufficient.
+4. Confirm the website health check recognises the API as configured.
+5. Test explicit consent, a harmless sample brief, error handling, rate limiting and CORS.
+6. Confirm the privacy notice and budget limits before inviting public users.
 
-You can deploy from the Cloudflare dashboard without using a computer terminal by connecting the existing GitHub repository:
+## Cloudflare Worker scaffold (not production)
 
-1. In Cloudflare, open **Workers & Pages** and choose **Create application**.
-2. Choose the GitHub repository option and connect the GitHub account that owns TRAPA. Cloudflare may ask you to both authorize its GitHub app and install it with access to the TRAPA repository. Grant access only to the TRAPA repository if that choice is offered.
-3. Select the `TRAPA` repository and configure the Worker project:
-   - Worker name: `trapa-api`
-   - Production branch: `main`
-   - Root directory: `worker`
-   - Build command: leave empty
-   - Deploy command: `npx wrangler deploy`
-4. Save the project settings. Cloudflare should read `worker/wrangler.toml` and deploy the Worker with its configured rate-limit binding.
-5. In the Worker runtime settings, add the secret `OPENAI_API_KEY` and the variable `OPENAI_MODEL`. Keep the API key inside Cloudflare only.
-6. Confirm the deployment build succeeded, then check the Worker `/health` endpoint. Do not connect the public website until the launch checklist below has passed.
+The repository also retains `worker/index.js` and `worker/wrangler.toml` for a possible Cloudflare Worker deployment. This is an alternative implementation, not the active production backend. Do not deploy it or change the website API URL unless a deliberate migration is approved and tested. Avoid running two production APIs unnecessarily.
 
-Do not use the basic online code editor as the production deployment path for this project: the Worker depends on the rate-limit binding in `wrangler.toml`, and the API deliberately refuses AI requests if that protection is missing. Connecting the repository lets Cloudflare build from the checked-in Wrangler configuration. Cloudflare's Git integration requires permission to the selected repository; review that access before approving it.
+## Privacy and safety
 
-## Wrangler deployment (recommended)
-
-Cloudflare's Rate Limiting binding requires Wrangler CLI 4.36.0 or later. The dashboard's quick editor alone may not provision this binding from the project configuration.
-
-From a trusted computer with Node.js installed:
-
-```bash
-cd worker
-npx wrangler@latest login
-npx wrangler@latest secret put OPENAI_API_KEY
-npx wrangler@latest deploy
-```
-
-Set `OPENAI_MODEL` in the Cloudflare Worker dashboard under Settings → Variables and Secrets, then redeploy if the dashboard requests it.
-
-Never commit local `.env` files, credentials, or Cloudflare tokens.
+- Never paste API keys, account passwords or payment details into chat or GitHub.
+- Keep explicit consent enabled before each AI submission.
+- Do not enter or request unnecessary sensitive personal information.
+- The current API does not save briefs to a TRAPA database, but the AI provider may process requests under its own terms.
+- AI suggestions are preliminary, not independently researched or professionally certified.
+- Do not rely on AI output for emergency, medical, legal, structural, electrical or other high-risk decisions.
