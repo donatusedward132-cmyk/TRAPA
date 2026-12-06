@@ -137,6 +137,7 @@ export default {
         // Log only non-secret provider diagnostics; never log request bodies or credentials.
         console.error("TRAPA AI provider rejected the request", {
           status: upstream.status,
+          requestId: upstream.headers.get("x-request-id") || null,
           type: data.error?.type || null,
           code: data.error?.code || null,
           param: data.error?.param || null
