@@ -14,7 +14,7 @@ Other starting areas include flood safety, clean water, healthcare access, home 
 
 Website: https://donatusedward132-cmyk.github.io/TRAPA/
 
-The website is published through GitHub Pages and includes an installable Progressive Web App shell. Visitors can create a structured problem brief in their browser, then copy or download it.
+The website is published through GitHub Pages and includes an installable Progressive Web App shell. Visitors can create a structured problem brief in their browser, add optional source notes or links they already have, then copy or download it. If they choose the AI feature and give consent, those notes are included in the brief sent to the configured AI provider; TRAPA does not claim to have independently checked them.
 
 ## AI service status
 
