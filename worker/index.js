@@ -131,7 +131,10 @@ export default {
         }
         const sessionPayload = base64url(new TextEncoder().encode(JSON.stringify({ login: founderLogin, exp: Date.now() + 8 * 60 * 60 * 1000 })));
         const sessionSignature = await signValue(sessionPayload);
-        return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": [`${founderCookieName}=${sessionPayload}.${sessionSignature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`, clearCookie(stateCookieName)] } });
+        const authHeaders = new Headers({ Location: "/founder", "Cache-Control": "no-store" });
+        authHeaders.append("Set-Cookie", `${founderCookieName}=${sessionPayload}.${sessionSignature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`);
+        authHeaders.append("Set-Cookie", clearCookie(stateCookieName));
+        return new Response(null, { status: 302, headers: authHeaders });
       } catch {
         return new Response("Founder sign-in is temporarily unavailable. Please try again later.", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": clearCookie(stateCookieName) } });
       }
