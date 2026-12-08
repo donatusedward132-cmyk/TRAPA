@@ -11,6 +11,7 @@ TRAPA has a Capacitor-based Android project generator and a GitHub Actions workf
 5. Builds a debug APK for installation and device testing.
 6. Builds an unsigned release Android App Bundle (AAB).
 7. Uploads both files as a GitHub Actions artifact for 14 days.
+8. Attempts an Android emulator install-and-launch smoke test after the artifacts are uploaded. The emulator check has an eight-minute limit and is allowed to fail without blocking the APK/AAB artifacts.
 
 The Android project is generated during CI rather than committed as generated build output.
 
