@@ -30,6 +30,46 @@ test("founder financial API never exposes data without an authenticated session"
   assert.match((await response.json()).error, /Founder sign-in required/);
 });
 
+test("authorised GitHub founder can sign in and reach the private status dashboard", async () => {
+  const env = {
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough"
+  };
+  const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
+  assert.equal(login.status, 302);
+  const authorizeUrl = new URL(login.headers.get("Location"));
+  assert.equal(authorizeUrl.hostname, "github.com");
+  assert.equal(authorizeUrl.searchParams.get("client_id"), "test-client");
+  const stateCookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/login/oauth/access_token")) {
+      return new Response(JSON.stringify({ access_token: "short-lived-test-token" }), { status: 200 });
+    }
+    if (String(url) === "https://api.github.com/user") {
+      return new Response(JSON.stringify({ login: "donatusedward132-cmyk" }), { status: 200 });
+    }
+    throw new Error("Unexpected OAuth request");
+  };
+
+  const callbackUrl = new URL("https://trapa-api.example/api/founder/callback");
+  callbackUrl.searchParams.set("code", "test-code");
+  callbackUrl.searchParams.set("state", authorizeUrl.searchParams.get("state"));
+  const callback = await worker.fetch(new Request(callbackUrl, { headers: { Cookie: stateCookie } }), env);
+  assert.equal(callback.status, 302);
+  assert.equal(callback.headers.get("Location"), "/founder");
+  const cookies = callback.headers.getSetCookie();
+  const founderCookie = cookies.find(cookie => cookie.startsWith("__Host-trapa_founder=")).split(";")[0];
+
+  const dashboard = await worker.fetch(new Request("https://trapa-api.example/founder", {
+    headers: { Cookie: founderCookie }
+  }), env);
+  assert.equal(dashboard.status, 200);
+  assert.match(await dashboard.text(), /Payments are not connected/);
+});
+
 test("health route reports configuration without exposing secrets", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: origin }
