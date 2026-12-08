@@ -72,4 +72,4 @@ The dashboard only displays and reconciles information. It does not hold, insure
 8. Enable public payments only after all checks pass.
 
 ## Current status
-Specification only. This dashboard, founder authentication, payment integration, provider balance sync, and withdrawal workflow are not live or implemented. No real funds are held by TRAPA.
+A first private-dashboard foundation is implemented in `worker/index.js` and `worker/railway-server.js`: `/founder`, GitHub OAuth login/callback/logout, signed secure sessions, and protected placeholder API routes. It is fail-closed until the founder creates a GitHub OAuth App and adds its client ID/secret, the founder GitHub login, and a random session secret to Railway's private Variables. Setup instructions are in `docs/FOUNDER_DASHBOARD_SETUP.md`. The signed-in page is only a status shell; payment integration, provider balance sync, transaction ledger, notifications, and withdrawal workflow are not implemented. No real funds are held by TRAPA.
