@@ -5,10 +5,11 @@ This guide is for the first real-phone test of the TRAPA Android preview. It doe
 ## Current build
 
 - Workflow: [Build TRAPA Android preview](../.github/workflows/android-build.yml)
-- Latest verified run: [GitHub Actions run #23](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48013692611)
+- Latest verified run (8 December 2026): [GitHub Actions build](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48017882618)
 - Artifact: `trapa-android-preview-builds`
-- Files: `app-debug.apk` and `app-release.aab`
+- Files: `apk/debug/app-debug.apk` and `bundle/release/app-release.aab`
 - Artifact expiry: 22 December 2026
+- Both files were checked inside the uploaded ZIP archive and passed ZIP integrity checks.
 - Use the debug APK for phone installation. The AAB is unsigned and is not for direct installation.
 
 ## Download the debug APK
@@ -16,7 +17,7 @@ This guide is for the first real-phone test of the TRAPA Android preview. It doe
 1. Open the latest workflow run linked above while signed in to the repository's GitHub account.
 2. Find the Artifacts section near the bottom of the run page.
 3. Download `trapa-android-preview-builds`.
-4. Extract the ZIP archive and locate `app-debug.apk`.
+4. Extract the ZIP archive and locate `apk/debug/app-debug.apk`.
 5. Keep the APK private while it is a development preview. Do not treat it as an official public release.
 
 ## Install on an Android test phone
