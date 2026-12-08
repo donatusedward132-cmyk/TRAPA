@@ -11,6 +11,25 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
+test("founder dashboard stays unavailable until private OAuth settings are configured", async () => {
+  const page = await worker.fetch(new Request("https://trapa-api.example/founder"), {});
+  assert.equal(page.status, 503);
+  assert.match(await page.text(), /Private sign-in is being configured/);
+  const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), {});
+  assert.equal(login.status, 503);
+});
+
+test("founder financial API never exposes data without an authenticated session", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/founder/summary"), {
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_SESSION_SECRET: "x".repeat(40)
+  });
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /Founder sign-in required/);
+});
+
 test("health route reports configuration without exposing secrets", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: origin }
