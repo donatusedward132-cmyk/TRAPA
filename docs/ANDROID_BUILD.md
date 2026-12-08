@@ -11,18 +11,18 @@ TRAPA has a Capacitor-based Android project generator and a GitHub Actions workf
 5. Builds a debug APK for installation and device testing.
 6. Builds an unsigned release Android App Bundle (AAB).
 7. Uploads both files as a GitHub Actions artifact for 14 days.
-8. Attempts an Android emulator install-and-launch smoke test after the artifacts are uploaded. The emulator check has an eight-minute limit and is allowed to fail without blocking the APK/AAB artifacts.
+8. Runs an Android emulator install-and-launch smoke test after the artifacts are uploaded. The emulator check has an eight-minute limit and is allowed to fail without blocking the APK/AAB artifacts.
 
 The Android project is generated during CI rather than committed as generated build output.
 
 ## Latest verified build
 
-On 8 December 2026, Android build [#28](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48022843966) produced and uploaded the artifact `trapa-android-preview-builds`, containing:
+On 8 December 2026, Android build [#28](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48022843966) completed successfully. The workflow built and uploaded the artifact `trapa-android-preview-builds`, containing:
 
 - `apk/debug/app-debug.apk` — debug APK for phone testing.
 - `bundle/release/app-release.aab` — unsigned release bundle.
 
-The artifact expires on 22 December 2026. The ZIP archive was downloaded and both files passed ZIP integrity checks. This confirms that the build outputs were produced; it does not replace installation and testing on a real device. The automated emulator smoke test had not yet finished when this document was updated.
+The artifact expires on 22 December 2026. The ZIP archive was downloaded and both files passed ZIP integrity checks. The automated Android emulator install-and-launch smoke test also completed successfully. This confirms that the app could be installed and launched in the workflow emulator; it does not replace testing on a real Android phone.
 
 The AAB is unsigned. It is a build output, not a Play Store-ready release.
 
