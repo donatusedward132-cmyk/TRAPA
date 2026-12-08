@@ -16,6 +16,10 @@ Website: https://donatusedward132-cmyk.github.io/TRAPA/
 
 The website is published through GitHub Pages and includes an installable Progressive Web App shell. Visitors can create a structured problem brief in their browser, add optional source notes or links they already have, then copy or download it. If they choose the AI feature and give consent, those notes are included in the brief sent to the configured AI provider; TRAPA does not claim to have independently checked them.
 
+## Install TRAPA on Android
+
+You can use TRAPA as a website without creating an account or paying a Play Store fee. On an Android phone, open the live preview link above in Google Chrome, open Chrome's three-dot menu, then select **Install app** or **Add to Home screen** if Chrome offers it. Follow the phone's confirmation prompt; TRAPA should then appear among your apps. The exact menu wording can vary by Chrome version and device. This installs the website app (PWA), not a Play Store release.
+
 ## AI service status
 
 The private API is deployed on Railway at `https://trapa-api-production.up.railway.app`. Its health endpoint responds successfully and reports that the required AI settings are present. Browser preflight/CORS checks also pass.
