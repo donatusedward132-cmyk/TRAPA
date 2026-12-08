@@ -19,6 +19,10 @@ const limiter = {
 const env = {
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
   OPENAI_MODEL: process.env.OPENAI_MODEL || "",
+  GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID || "",
+  GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET || "",
+  TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
+  TRAPA_SESSION_SECRET: process.env.TRAPA_SESSION_SECRET || "",
   TRAPA_RATE_LIMITER: limiter
 };
 
