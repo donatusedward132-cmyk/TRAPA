@@ -73,6 +73,13 @@ window.addEventListener('appinstalled',()=>{
 let savedBrief='';
 let latestBrief=null;
 const TRAPA_API_URL='https://trapa-api-production.up.railway.app';
+function downloadTextFile(filename, content){
+  const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;link.download=filename;link.click();
+  URL.revokeObjectURL(url);
+}
 const askAiButton=document.getElementById('ask-ai');
 const aiConsent=document.getElementById('ai-consent');
 const aiConsentWrap=document.getElementById('ai-consent-wrap');
@@ -181,6 +188,9 @@ plan.querySelector('pre').textContent=lines.join('\n');
 const copyPlan=document.createElement('button');copyPlan.type='button';copyPlan.className='secondary';copyPlan.textContent='Copy solution plan';
 copyPlan.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lines.join('\n'));copyPlan.textContent='Copied';}catch(e){copyPlan.textContent='Copy unavailable in this browser';}});
 plan.appendChild(copyPlan);
+const savePlan=document.createElement('button');savePlan.type='button';savePlan.className='secondary';savePlan.textContent='Save solution plan as a text file';
+savePlan.addEventListener('click',()=>downloadTextFile('TRAPA-solution-plan.txt',lines.join('\n')));
+plan.appendChild(savePlan);
 plan.style.display='block';
 });
 document.getElementById('make-prototype-plan').addEventListener('click',()=>{
@@ -235,6 +245,9 @@ box.querySelector('pre').textContent=sections.join('\n');
 const copy=document.createElement('button');copy.type='button';copy.className='secondary';copy.textContent='Copy prototype worksheet';
 copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(sections.join('\n'));copy.textContent='Copied';}catch(e){copy.textContent='Copy unavailable in this browser';}});
 box.appendChild(copy);
+const saveWorksheet=document.createElement('button');saveWorksheet.type='button';saveWorksheet.className='secondary';saveWorksheet.textContent='Save prototype worksheet as a text file';
+saveWorksheet.addEventListener('click',()=>downloadTextFile('TRAPA-prototype-worksheet.txt',sections.join('\n')));
+box.appendChild(saveWorksheet);
 box.style.display='block';
 });
 document.getElementById('copy-brief').addEventListener('click',async()=>{
