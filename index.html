@@ -77,8 +77,12 @@ function downloadTextFile(filename, content){
   const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
-  link.href=url;link.download=filename;link.click();
-  URL.revokeObjectURL(url);
+  link.href=url;link.download=filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Give mobile browsers time to begin the download before revoking its URL.
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const askAiButton=document.getElementById('ask-ai');
 const aiConsent=document.getElementById('ai-consent');
@@ -279,6 +283,6 @@ document.getElementById('ai-answer').style.display='none';
 document.getElementById('detail').focus();
 });
 document.getElementById('download').addEventListener('click',()=>{
-const blob=new Blob([savedBrief],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TRAPA-problem-brief.txt';a.click();URL.revokeObjectURL(url);
+downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
 });
 </script></body></html>
