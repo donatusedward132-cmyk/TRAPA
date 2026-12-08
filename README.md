@@ -38,9 +38,11 @@ The website requires the visitor to actively consent before sending a brief to t
 6. Research retrieval with reliable source citations — not yet implemented.
 7. Accounts, saved projects, builder connections and sustainable paid features — later milestones, after privacy and security review.
 
-## Android and Google Play
+## Release direction: website first
 
-The repository includes a GitHub Actions workflow that prepares Android preview builds. A debug APK is for device testing; an unsigned release bundle is not ready for Google Play. A signed release, store materials, owner verification and Play Console submission remain outstanding. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
+The online website is TRAPA's main first release. People can open it directly in a browser, and Android users can optionally install it from Chrome as a Progressive Web App (PWA). This avoids requiring a Play Store account or store fee to start using the preview. We will focus on improving and testing the website before considering a separate Play Store release.
+
+Android preview builds are retained for technical testing only. The debug APK is not a public release, and the unsigned release bundle is not ready for Google Play. A signed release, store materials, owner verification and Play Console submission would be separate later steps, only if the owner chooses to pursue them. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
 
 ## Problem-solving standard
 
