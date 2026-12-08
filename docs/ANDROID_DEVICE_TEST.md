@@ -10,8 +10,8 @@ This guide is for the first real-phone test of the TRAPA Android preview. It doe
 - Files: `apk/debug/app-debug.apk` and `bundle/release/app-release.aab`
 - Artifact expiry: 22 December 2026
 - Both files were downloaded from the uploaded ZIP archive and passed ZIP integrity checks.
+- The automated Android emulator install-and-launch smoke test completed successfully in run #28.
 - Use the debug APK for phone installation. The AAB is unsigned and is not for direct installation.
-- The automated emulator smoke test was still running when these instructions were updated; no successful emulator test is claimed.
 
 ## Download the debug APK
 
@@ -54,6 +54,7 @@ For each issue, record:
 
 ## Important limits
 
+- The successful emulator test is an automated smoke test, not a substitute for testing on a real phone.
 - A successful debug APK installation is not proof that the app is ready for public release.
 - The release AAB must be signed securely and tested before Play Console submission.
 - Do not share signing keys, passwords, API keys, identity documents or payment details in GitHub issues or screenshots.
