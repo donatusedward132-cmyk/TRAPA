@@ -42,4 +42,4 @@ The dashboard is a view and record of payment information; it is not itself a ba
 - Complete identity/business verification and confirm payout access before going live.
 
 ## Current status
-Planning only. The private founder earnings dashboard is not implemented yet. No customer payments are being collected, and no payment account or payout destination is connected.
+The first private founder-dashboard authentication foundation is implemented and deployed: a GitHub OAuth sign-in flow, founder allowlist, signed secure sessions, and protected placeholder API routes. It remains locked until the founder configures a GitHub OAuth App and private Railway variables; see `docs/FOUNDER_DASHBOARD_SETUP.md`. The signed-in page is a status shell only. No payment provider, checkout, verified payment ledger, balance sync, or payout destination is connected. No customer payments are being collected and no real funds are held by TRAPA.
