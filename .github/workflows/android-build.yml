@@ -56,7 +56,23 @@ jobs:
 
       - name: Build debug APK for device testing
         working-directory: android
+        timeout-minutes: 15
         run: ./gradlew assembleDebug
+
+      - name: Build unsigned release Android App Bundle
+        working-directory: android
+        timeout-minutes: 15
+        run: ./gradlew bundleRelease
+
+      - name: Upload Android preview builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: trapa-android-preview-builds
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Install and launch app in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -73,17 +89,3 @@ jobs:
             adb shell monkey -p com.trapa.app -c android.intent.category.LAUNCHER 1
             sleep 5
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.trapa.app'
-
-      - name: Build unsigned release Android App Bundle
-        working-directory: android
-        run: ./gradlew bundleRelease
-
-      - name: Upload Android preview builds
-        uses: actions/upload-artifact@v4
-        with:
-          name: trapa-android-preview-builds
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 14
