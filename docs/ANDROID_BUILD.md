@@ -16,7 +16,7 @@ The Android project is generated during CI rather than committed as generated bu
 
 ## Latest verified build
 
-On 6 December 2026, the latest Android workflow completed successfully (GitHub Actions run [47652605676](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/47652605676)). The job built both `app-debug.apk` and `app-release.aab`, then uploaded the artifact named `trapa-android-preview-builds`. The artifact is retained until 20 December 2026.
+On 8 December 2026, the latest Android workflow completed successfully (GitHub Actions run [48013692611](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48013692611), run #23). The job built both `app-debug.apk` and `app-release.aab`, then uploaded the artifact named `trapa-android-preview-builds`. The artifact is retained until 22 December 2026. The build confirms that the Android project compiles; it does not replace installation and testing on a real device.
 
 The AAB is unsigned. It is a build output, not a Play Store-ready release.
 
