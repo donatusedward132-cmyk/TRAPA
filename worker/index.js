@@ -35,6 +35,116 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    // Private founder area: GitHub OAuth is fail-closed until its credentials
+    // and the founder allowlist are configured in the hosting environment.
+    const founderCookieName = "__Host-trapa_founder";
+    const stateCookieName = "__Host-trapa_oauth_state";
+    const founderLogin = String(env.TRAPA_FOUNDER_GITHUB_LOGIN || "").trim().toLowerCase();
+    const oauthReady = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && founderLogin && env.TRAPA_SESSION_SECRET && String(env.TRAPA_SESSION_SECRET).length >= 32);
+
+    const base64url = (bytes) => {
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    };
+    const fromBase64url = (value) => {
+      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+      return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+    };
+    const signValue = async (value) => {
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.TRAPA_SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value))));
+    };
+    const verifyValue = async (value, signature) => {
+      if (!oauthReady || !value || !signature) return null;
+      const expected = await signValue(value);
+      const a = new TextEncoder().encode(expected);
+      const b = new TextEncoder().encode(signature);
+      if (a.length !== b.length || !crypto.subtle.timingSafeEqual) {
+        // Web Crypto has no portable timingSafeEqual; compare fixed-length MACs
+        // without exposing a useful early-exit on attacker-controlled input.
+        let diff = a.length ^ b.length;
+        for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
+        if (diff !== 0) return null;
+      } else if (!crypto.subtle.timingSafeEqual(a, b)) return null;
+      try {
+        const decoded = JSON.parse(new TextDecoder().decode(fromBase64url(value)));
+        return decoded.exp > Date.now() ? decoded : null;
+      } catch { return null; }
+    };
+    const cookieValue = (name) => (request.headers.get("Cookie") || "").split(";").map(part => part.trim()).find(part => part.startsWith(name + "="))?.slice(name.length + 1) || "";
+    const clearCookie = (name) => `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+    const session = async () => {
+      const [payload, signature] = cookieValue(founderCookieName).split(".");
+      const data = await verifyValue(payload, signature);
+      return data && data.login === founderLogin ? data : null;
+    };
+    const htmlResponse = (html, status = 200, extraHeaders = {}) => new Response(html, {
+      status,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", ...extraHeaders }
+    });
+
+    if (url.pathname === "/founder" && request.method === "GET") {
+      const signedIn = oauthReady ? await session() : null;
+      if (!oauthReady) return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Dashboard</title><main style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Private sign-in is being configured. No earnings or payment information is available here yet.</p><p>This area stays locked until the founder sign-in settings are securely configured.</p></main>", 503);
+      if (!signedIn) return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Sign-in</title><main style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Sign in with the authorised founder GitHub account to continue.</p><a style='display:inline-block;padding:12px 18px;background:#55d9e8;color:#061522;border-radius:8px;text-decoration:none;font-weight:700' href='/api/founder/login'>Continue with GitHub</a></main>");
+      return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Dashboard</title><main style='font:16px system-ui;max-width:760px;margin:8vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Signed in as the authorised founder.</p><h2>Payments are not connected</h2><p>No customer payments are being collected. Available balance, pending payments, sales and withdrawals will appear only after a payment provider is connected and its data is verified.</p><p>TRAPA does not hold money. Your payment provider will hold funds under its terms.</p><a href='/api/founder/logout' style='color:#55d9e8'>Sign out</a></main>");
+    }
+
+    if (url.pathname === "/api/founder/login" && request.method === "GET") {
+      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin);
+      const state = base64url(crypto.getRandomValues(new Uint8Array(32)));
+      const payload = base64url(new TextEncoder().encode(JSON.stringify({ state, exp: Date.now() + 10 * 60 * 1000 })));
+      const signature = await signValue(payload);
+      const callback = new URL("/api/founder/callback", url.origin).toString();
+      const authorize = new URL("https://github.com/login/oauth/authorize");
+      authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
+      authorize.searchParams.set("redirect_uri", callback);
+      authorize.searchParams.set("scope", "read:user");
+      authorize.searchParams.set("state", state);
+      return new Response(null, { status: 302, headers: { Location: authorize.toString(), "Cache-Control": "no-store", "Set-Cookie": `${stateCookieName}=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600` } });
+    }
+
+    if (url.pathname === "/api/founder/callback" && request.method === "GET") {
+      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin);
+      const stateCookie = cookieValue(stateCookieName).split(".");
+      const stateData = await verifyValue(stateCookie[0], stateCookie[1]);
+      const suppliedState = url.searchParams.get("state") || "";
+      if (!stateData || !suppliedState || stateData.state !== suppliedState || !url.searchParams.get("code")) {
+        return new Response("Founder sign-in could not be verified. Please start again.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": clearCookie(stateCookieName) } });
+      }
+      try {
+        const callback = new URL("/api/founder/callback", url.origin).toString();
+        const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code: url.searchParams.get("code"), redirect_uri: callback })
+        });
+        const tokenData = await tokenResponse.json();
+        if (!tokenResponse.ok || !tokenData.access_token) throw new Error("OAuth token exchange failed");
+        const userResponse = await fetch("https://api.github.com/user", { headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/vnd.github+json", "User-Agent": "TRAPA-Founder-Auth" } });
+        const userData = await userResponse.json();
+        if (!userResponse.ok || String(userData.login || "").toLowerCase() !== founderLogin) {
+          return new Response("This GitHub account is not authorised for the TRAPA founder dashboard.", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": clearCookie(stateCookieName) } });
+        }
+        const sessionPayload = base64url(new TextEncoder().encode(JSON.stringify({ login: founderLogin, exp: Date.now() + 8 * 60 * 60 * 1000 })));
+        const sessionSignature = await signValue(sessionPayload);
+        return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": [`${founderCookieName}=${sessionPayload}.${sessionSignature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800`, clearCookie(stateCookieName)] } });
+      } catch {
+        return new Response("Founder sign-in is temporarily unavailable. Please try again later.", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": clearCookie(stateCookieName) } });
+      }
+    }
+
+    if (url.pathname === "/api/founder/logout" && request.method === "GET") {
+      return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
+    }
+
+    if (url.pathname.startsWith("/api/founder/") && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
+    }
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "TRAPA API", status: "online", aiConfigured: Boolean(env.OPENAI_API_KEY && env.OPENAI_MODEL) }, 200, origin);
     }
