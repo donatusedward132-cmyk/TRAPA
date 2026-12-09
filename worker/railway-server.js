@@ -49,12 +49,20 @@ const server = createServer(async (incoming, outgoing) => {
       if (Array.isArray(value)) headers.set(key, value.join(", "));
       else if (value !== undefined) headers.set(key, value);
     }
-    // Railway supplies the client address in X-Forwarded-For, not Cloudflare's header.
+    // Railway supplies the original public host and protocol through forwarded headers.
+    // Preserve them so OAuth redirect_uri points to the deployed HTTPS callback,
+    // rather than the internal http://localhost adapter URL.
     const forwardedFor = incoming.headers["x-forwarded-for"];
     const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
     if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
 
-    const request = new Request(`http://localhost${incoming.url || "/"}`, {
+    const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
+    const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
+    const publicHost = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0].trim();
+    const publicProto = String(Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto).split(",")[0].trim();
+    const requestUrl = new URL(incoming.url || "/", `${publicProto}://${publicHost}`);
+
+    const request = new Request(requestUrl, {
       method: incoming.method,
       headers,
       body: ["GET", "HEAD"].includes(incoming.method || "GET") ? undefined : body
