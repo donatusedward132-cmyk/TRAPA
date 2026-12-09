@@ -1,5 +1,6 @@
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
+  "https://trapa-production.up.railway.app",
   "https://localhost",
   "capacitor://localhost"
 ]);
