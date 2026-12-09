@@ -421,7 +421,7 @@ downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
     const button=form.querySelector('button[type="submit"]');
     button.disabled=true;button.textContent='Submitting...';
     try{
-      const response=await fetch(TRAPA_API_URL.replace(/\\/$/,'')+'/api/early-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,consent:true})});
+      const response=await fetch(TRAPA_API_URL+'/api/early-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,consent:true})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||'Registration is not available yet. Please try again later.');
       status.textContent=data.alreadyRegistered?'This email is already on the TRAPA early-access list.':'You are on the TRAPA early-access list. Thank you.';
