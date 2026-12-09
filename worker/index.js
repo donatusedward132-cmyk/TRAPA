@@ -90,7 +90,27 @@ export default {
       const signedIn = oauthReady ? await session() : null;
       if (!oauthReady) return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Dashboard</title><main style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Private sign-in is being configured. No earnings or payment information is available here yet.</p><p>This area stays locked until the founder sign-in settings are securely configured.</p></main>", 503);
       if (!signedIn) return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Sign-in</title><main style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Sign in with the authorised founder GitHub account to continue.</p><a style='display:inline-block;padding:12px 18px;background:#55d9e8;color:#061522;border-radius:8px;text-decoration:none;font-weight:700' href='/api/founder/login'>Continue with GitHub</a></main>");
-      return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Dashboard</title><main style='font:16px system-ui;max-width:760px;margin:8vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Signed in as the authorised founder.</p><h2>Payments are not connected</h2><p>No customer payments are being collected. Available balance, pending payments, sales and withdrawals will appear only after a payment provider is connected and its data is verified.</p><p>TRAPA does not hold money. Your payment provider will hold funds under its terms.</p><a href='/api/founder/logout' style='color:#55d9e8'>Sign out</a></main>");
+      let subscriberTotal = 0;
+      let subscriberRows = "<p>Subscriber storage is not connected yet. No registrations can be saved at this time.</p>";
+      if (env.TRAPA_DB_POOL) {
+        try {
+          await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_early_access (
+            id BIGSERIAL PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            consented_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            status TEXT NOT NULL DEFAULT 'active'
+          )`);
+          const countResult = await env.TRAPA_DB_POOL.query("SELECT COUNT(*)::int AS total FROM trapa_early_access");
+          const listResult = await env.TRAPA_DB_POOL.query("SELECT email, consented_at, status FROM trapa_early_access ORDER BY consented_at DESC LIMIT 200");
+          subscriberTotal = countResult.rows[0]?.total || 0;
+          subscriberRows = listResult.rows.length
+            ? "<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'><thead><tr><th align='left'>Email</th><th align='left'>Joined</th><th align='left'>Status</th></tr></thead><tbody>" + listResult.rows.map(row => "<tr><td style='padding:8px;border-top:1px solid #38536d'>" + String(row.email).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) + "</td><td style='padding:8px;border-top:1px solid #38536d'>" + new Date(row.consented_at).toISOString().slice(0,10) + "</td><td style='padding:8px;border-top:1px solid #38536d'>" + String(row.status).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) + "</td></tr>").join("") + "</tbody></table></div>"
+            : "<p>No early-access registrations yet.</p>";
+        } catch {
+          subscriberRows = "<p>Subscriber records could not be loaded. The database may still be starting or the list has not been created.</p>";
+        }
+      }
+      return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Dashboard</title><main style='font:16px/1.6 system-ui;max-width:900px;margin:6vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Signed in as the authorised founder.</p><section style='padding:16px;background:#102a45;border-radius:12px'><h2>Early-access list</h2><p><strong>" + subscriberTotal + "</strong> registered email(s)</p>" + subscriberRows + "</section><section style='padding:16px;margin-top:16px;background:#102a45;border-radius:12px'><h2>Payments are not connected</h2><p>No customer payments are being collected. Available balance, pending payments, sales and withdrawals will appear only after a payment provider is connected and its data is verified.</p><p>TRAPA does not hold money. Your payment provider will hold funds under its terms.</p></section><p><a href='/api/founder/logout' style='color:#55d9e8'>Sign out</a></p></main>");
     }
 
     if (url.pathname === "/api/founder/login" && request.method === "GET") {
@@ -144,7 +164,7 @@ export default {
       return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
     }
 
-    if (url.pathname.startsWith("/api/founder/") && request.method === "GET") {
+    if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
