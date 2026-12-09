@@ -1,5 +1,8 @@
 import { createServer } from "node:http";
 import app from "./index.js";
+import pg from "pg";
+const { Pool } = pg;
+const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
 
 // Railway deployment diagnostics report only whether required settings exist.
 const hits = new Map();
@@ -23,7 +26,8 @@ const env = {
   GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET || "",
   TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
   TRAPA_SESSION_SECRET: process.env.TRAPA_SESSION_SECRET || "",
-  TRAPA_RATE_LIMITER: limiter
+  TRAPA_RATE_LIMITER: limiter,
+  TRAPA_DB_POOL: databasePool
 };
 
 const server = createServer(async (incoming, outgoing) => {
