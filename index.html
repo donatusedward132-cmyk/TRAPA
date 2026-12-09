@@ -294,4 +294,116 @@ document.getElementById('detail').focus();
 document.getElementById('download').addEventListener('click',()=>{
 downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
 });
+
+/* Local project library: saves stay in this browser on this device. */
+(()=>{
+  const storageKey='trapa_saved_projects_v1';
+  const fieldIds=['area','custom-area','detail','people','place','goal','sources','limits'];
+  const output=document.getElementById('output');
+  const saveButton=document.createElement('button');
+  saveButton.type='button';
+  saveButton.className='secondary';
+  saveButton.textContent='Save this project on this device';
+  output.appendChild(saveButton);
+
+  const panel=document.createElement('section');
+  panel.id='trapa-saved-projects';
+  panel.style.cssText='margin:24px 0;padding:20px;background:#0d2038;border:1px solid #28435e;border-radius:14px';
+  panel.innerHTML='<div class="tag">Private on this device</div><h2>My saved projects</h2><p class="muted">Saved projects stay in this browser on this device. They are not uploaded to TRAPA or stored in an online account. Clearing browser data may erase them.</p><div id="trapa-saved-list" aria-live="polite"></div>';
+  document.getElementById('try-trapa').insertAdjacentElement('afterend',panel);
+  const list=panel.querySelector('#trapa-saved-list');
+
+  const readProjects=()=>{
+    try {
+      const value=JSON.parse(localStorage.getItem(storageKey)||'[]');
+      return Array.isArray(value)?value:[];
+    } catch { return []; }
+  };
+  const writeProjects=(items)=>localStorage.setItem(storageKey,JSON.stringify(items));
+  const download=(name,content)=>{
+    const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1200);
+  };
+  const render=()=>{
+    const items=readProjects();
+    list.replaceChildren();
+    if(!items.length){
+      const empty=document.createElement('p');
+      empty.className='muted';empty.textContent='No projects saved on this device yet.';
+      list.appendChild(empty);return;
+    }
+    items.forEach(item=>{
+      const card=document.createElement('article');
+      card.style.cssText='border-top:1px solid #28435e;padding:14px 0';
+      const heading=document.createElement('h3');
+      heading.textContent=item.title||'TRAPA project';
+      const date=document.createElement('p');
+      date.className='muted';date.textContent=new Date(item.savedAt).toLocaleString();
+      const downloadButton=document.createElement('button');
+      downloadButton.type='button';downloadButton.className='secondary';
+      downloadButton.textContent='Download saved project';
+      downloadButton.addEventListener('click',()=>download('TRAPA-saved-project.txt',item.content));
+      const deleteButton=document.createElement('button');
+      deleteButton.type='button';deleteButton.className='secondary';
+      deleteButton.textContent='Delete saved copy';
+      deleteButton.addEventListener('click',()=>{
+        writeProjects(readProjects().filter(entry=>entry.id!==item.id));
+        render();
+      });
+      card.append(heading,date,downloadButton,deleteButton);
+      list.appendChild(card);
+    });
+  };
+  saveButton.addEventListener('click',()=>{
+    const values={};
+    fieldIds.forEach(id=>{
+      const field=document.getElementById(id);
+      if(field) values[id]=field.value||'';
+    });
+    const brief=document.getElementById('brief').innerText||'';
+    if(!brief.trim()){
+      document.getElementById('copy-status').textContent='Create a problem brief before saving this project.';
+      return;
+    }
+    const solution=document.getElementById('solution-plan').innerText||'';
+    const prototype=document.getElementById('prototype-plan').innerText||'';
+    const content=[
+      'TRAPA — SAVED PROJECT',
+      'Saved on this device: '+new Date().toLocaleString(),
+      '',
+      'PROBLEM DETAILS',
+      ...Object.entries(values).map(([key,value])=>key.toUpperCase()+': '+value),
+      '',
+      'PROBLEM BRIEF',
+      brief,
+      '',
+      'SOLUTION PLAN',
+      solution||'Not created yet.',
+      '',
+      'PROTOTYPE WORKSHEET',
+      prototype||'Not created yet.',
+      '',
+      'Note: Planning content only. It has not been independently researched or professionally validated.'
+    ].join('\n');
+    try {
+      const items=readProjects();
+      items.unshift({
+        id:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),
+        title:(values.detail||values['custom-area']||values.area||'TRAPA project').slice(0,72),
+        savedAt:new Date().toISOString(),
+        content
+      });
+      writeProjects(items.slice(0,20));
+      render();
+      document.getElementById('copy-status').textContent='Project saved on this device. It is not stored online.';
+    } catch {
+      document.getElementById('copy-status').textContent='This browser could not save the project. Use the text-file download instead.';
+    }
+  });
+  render();
+})();
+
 </script></body></html>
