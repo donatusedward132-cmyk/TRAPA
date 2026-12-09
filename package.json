@@ -2,8 +2,9 @@
   "name": "trapa-android",
   "version": "1.0.0",
   "private": true,
-  "description": "TRAPA Android application build",
+  "description": "TRAPA web application",
   "scripts": {
+    "start": "node server.mjs",
     "copy:web": "node scripts/copy-web.mjs",
     "cap:add:android": "cap add android",
     "cap:sync:android": "cap sync android"
