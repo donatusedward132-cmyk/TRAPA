@@ -105,7 +105,7 @@ if(TRAPA_API_URL){
   const aiStatus=document.getElementById('ai-status');
   aiStatus.textContent='Checking the secure TRAPA AI connection...';
   aiConsent.addEventListener('change',()=>{askAiButton.disabled=!aiReady||!aiConsent.checked;});
-  fetch(TRAPA_API_URL.replace(/\/$/,'')+'/health')
+  fetch(TRAPA_API_URL+'/health')
     .then(response=>{if(!response.ok)throw new Error('API health check failed');return response.json();})
     .then(data=>{
       if(data.aiConfigured){
