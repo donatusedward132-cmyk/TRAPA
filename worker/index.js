@@ -216,7 +216,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ service: "TRAPA API", status: "online", aiConfigured: Boolean(env.OPENAI_API_KEY && env.OPENAI_MODEL) }, 200, origin);
+      return json({ service: "TRAPA API", status: "online", aiConfigured: Boolean((env.OPENAI_API_KEY && env.OPENAI_MODEL) || env.GEMINI_API_KEY) }, 200, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/solve") {
@@ -237,7 +237,7 @@ export default {
       return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin);
     }
 
-    if (!env.OPENAI_API_KEY || !env.OPENAI_MODEL) {
+    if (!(env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL))) {
       return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
     }
 
@@ -308,35 +308,67 @@ export default {
     const input = JSON.stringify(brief);
 
     try {
-      const upstream = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ model: env.OPENAI_MODEL, instructions, input, max_output_tokens: 1200 }),
-        signal: AbortSignal.timeout(20000)
-      });
-      const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        // Log only non-secret provider diagnostics; never log request bodies or credentials.
-        console.error("TRAPA AI provider rejected the request", {
-          status: upstream.status,
-          requestId: upstream.headers.get("x-request-id") || null,
-          type: data.error?.type || null,
-          code: data.error?.code || null,
-          param: data.error?.param || null
+      let answer = "";
+      if (env.GEMINI_API_KEY) {
+        const model = String(env.GEMINI_MODEL || "gemini-2.5-flash-lite").trim();
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const upstream = await fetch(endpoint, {
+          method: "POST",
+          headers: { "x-goog-api-key": env.GEMINI_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: instructions }] },
+            contents: [{ role: "user", parts: [{ text: input }] }],
+            generationConfig: { maxOutputTokens: 1200, temperature: 0.4 }
+          }),
+          signal: AbortSignal.timeout(20000)
         });
-        if (upstream.status === 429 && ["insufficient_quota", "credit_balance_exhausted"].includes(data.error?.code)) {
-          return json({ error: "TRAPA AI is temporarily unavailable because the AI provider account has no available API credits. Please try again later." }, 503, origin);
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          console.error("TRAPA Gemini provider rejected the request", {
+            status: upstream.status,
+            code: data.error?.status || null,
+            message: String(data.error?.message || "").slice(0, 240)
+          });
+          if (upstream.status === 429 || upstream.status === 402) {
+            return json({ error: "TRAPA AI has reached the provider's current free or usage limit. Please try again later." }, 503, origin);
+          }
+          return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
         }
-        return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
+        answer = (data.candidates?.[0]?.content?.parts || [])
+          .map(part => typeof part.text === "string" ? part.text : "")
+          .filter(Boolean)
+          .join("\n");
+      } else {
+        const upstream = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ model: env.OPENAI_MODEL, instructions, input, max_output_tokens: 1200 }),
+          signal: AbortSignal.timeout(20000)
+        });
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          // Log only non-secret provider diagnostics; never log request bodies or credentials.
+          console.error("TRAPA OpenAI provider rejected the request", {
+            status: upstream.status,
+            requestId: upstream.headers.get("x-request-id") || null,
+            type: data.error?.type || null,
+            code: data.error?.code || null,
+            param: data.error?.param || null
+          });
+          if (upstream.status === 429 && ["insufficient_quota", "credit_balance_exhausted"].includes(data.error?.code)) {
+            return json({ error: "TRAPA AI is temporarily unavailable because the AI provider account has no available API credits. Please try again later." }, 503, origin);
+          }
+          return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
+        }
+        answer = data.output_text || (data.output || [])
+          .flatMap(item => item.content || [])
+          .filter(item => item.type === "output_text")
+          .map(item => item.text)
+          .join("\n");
       }
-      const answer = data.output_text || (data.output || [])
-        .flatMap(item => item.content || [])
-        .filter(item => item.type === "output_text")
-        .map(item => item.text)
-        .join("\n");
       if (!answer) return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin);
       return json({ answer, researched: false, disclaimer: "AI-generated preliminary ideas; not independently researched or professionally certified." }, 200, origin);
     } catch {
