@@ -148,6 +148,52 @@ export default {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
+    if (url.pathname === "/api/early-access" && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Registration protection is unavailable." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "signup:" + clientIp });
+        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
+      } catch { return json({ error: "Registration protection is temporarily unavailable." }, 503, origin); }
+      const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin);
+      let signup;
+      try { signup = await request.json(); } catch { return json({ error: "Please submit valid form details." }, 400, origin); }
+      const email = typeof signup?.email === "string" ? signup.email.trim().toLowerCase() : "";
+      if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin);
+      if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin);
+      try {
+        await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_early_access (
+          id BIGSERIAL PRIMARY KEY,
+          email TEXT NOT NULL UNIQUE,
+          consented_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          status TEXT NOT NULL DEFAULT 'active'
+        )`);
+        const inserted = await env.TRAPA_DB_POOL.query(
+          "INSERT INTO trapa_early_access (email) VALUES ($1) ON CONFLICT (email) DO NOTHING RETURNING id",
+          [email]
+        );
+        return json({ accepted: true, alreadyRegistered: inserted.rowCount === 0 }, 200, origin);
+      } catch {
+        return json({ error: "TRAPA could not save your registration. Please try again later." }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/founder/subscribers" && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Subscriber storage is not connected yet." }, 503, origin);
+      try {
+        const result = await env.TRAPA_DB_POOL.query(
+          "SELECT id, email, consented_at, status FROM trapa_early_access ORDER BY consented_at DESC LIMIT 200"
+        );
+        const count = await env.TRAPA_DB_POOL.query("SELECT COUNT(*)::int AS total FROM trapa_early_access");
+        return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin);
+      } catch {
+        return json({ error: "Subscriber records could not be loaded." }, 503, origin);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ service: "TRAPA API", status: "online", aiConfigured: Boolean(env.OPENAI_API_KEY && env.OPENAI_MODEL) }, 200, origin);
     }
