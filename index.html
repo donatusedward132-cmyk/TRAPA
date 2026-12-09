@@ -180,7 +180,7 @@ if(!TRAPA_API_URL||!latestBrief||!aiConsent.checked)return;
 const status=document.getElementById('ai-status'),answerBox=document.getElementById('ai-answer');
 askAiButton.disabled=true;askAiButton.textContent='TRAPA is thinking...';status.textContent='Sending your problem brief securely to the configured AI service...';answerBox.style.display='block';answerBox.textContent='';
 try{
-const response=await fetch(TRAPA_API_URL.replace(/\/$/,'')+'/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestBrief)});
+const response=await fetch(TRAPA_API_URL+'/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestBrief)});
 const data=await response.json();
 if(!response.ok)throw new Error(data.error||'The AI service could not complete this request.');
 answerBox.textContent=data.answer+'\n\n'+(data.disclaimer||'AI-generated preliminary ideas. Verify important claims independently.');
