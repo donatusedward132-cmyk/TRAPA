@@ -22,6 +22,8 @@ const limiter = {
 const env = {
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
   OPENAI_MODEL: process.env.OPENAI_MODEL || "",
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || "",
+  GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
   GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID || "",
   GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET || "",
   TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
@@ -82,7 +84,9 @@ server.listen(port, "0.0.0.0", () => {
   // Log only presence flags; never print credential values.
   console.log("TRAPA AI environment check", {
     openaiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
-    openaiModelPresent: Boolean(process.env.OPENAI_MODEL)
+    openaiModelPresent: Boolean(process.env.OPENAI_MODEL),
+    geminiKeyPresent: Boolean(process.env.GEMINI_API_KEY),
+    geminiModelPresent: Boolean(process.env.GEMINI_MODEL || "gemini-2.5-flash-lite")
   });
   console.log(`TRAPA API listening on port ${port}`);
 });
