@@ -174,10 +174,10 @@ export default {
           headers: { Accept: "application/json", "Content-Type": "application/json" },
           body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code: url.searchParams.get("code"), redirect_uri: callback })
         });
-        const tokenData = await tokenResponse.json();
+        const tokenData = await readJsonLimited(tokenResponse, 65536);
         if (!tokenResponse.ok || !tokenData.access_token) throw new Error("OAuth token exchange failed");
         const userResponse = await fetch("https://api.github.com/user", { headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/vnd.github+json", "User-Agent": "TRAPA-Founder-Auth" } });
-        const userData = await userResponse.json();
+        const userData = await readJsonLimited(userResponse, 65536);
         if (!userResponse.ok || String(userData.login || "").toLowerCase() !== founderLogin) {
           return new Response("This GitHub account is not authorised for the TRAPA founder dashboard.", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": clearCookie(stateCookieName) } });
         }
