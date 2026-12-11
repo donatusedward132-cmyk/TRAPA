@@ -180,3 +180,14 @@ The Android package build is useful progress, but it does not remove the live AI
 - [Validation run 48799404904](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48799404904) completed successfully: 54 Worker tests passed, 5 service-worker tests passed, and the website syntax, HTML/accessibility, and required-file checks passed.
 - [API smoke test 48799404694](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48799404694) completed successfully as a service health/CORS/safe-failure check. It does not demonstrate a working live AI answer; the provider-credit limitation remains.
 - These results verify automated tests against repository code. Deployment of the latest code and a full independent security audit remain unverified.
+
+
+## Latest website and Android preview verification — 11 December 2026
+
+- Website frontend commit `06e5b09672b061b594b84580a7c165a3c3472391` adds bounded streaming JSON reads for browser API responses and request timeouts for AI solve (20 seconds) and early-access registration (10 seconds). When a response exceeds the configured byte limit, the reader cancels the stream instead of buffering the full response.
+- GitHub Pages deployment run [48803080626](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48803080626) completed successfully for the website change.
+- Android preview run [48803080643](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48803080643) completed successfully. Both Gradle builds reported BUILD SUCCESSFUL: the debug APK and unsigned release AAB were built and uploaded as the `trapa-android-preview-builds` artifact.
+- The Android workflow verified APK archive integrity and confirmed application ID `com.trapa.app` with launcher activity `com.trapa.app.MainActivity` labelled `TRAPA`. It did not verify install-and-launch behaviour on a physical device or emulator.
+- The AAB is unsigned. A production signing configuration, secure signing-key custody, device testing, and Play Console review are still required before Play Store publication.
+- The successful Android build does not change the AI blocker: the last observed production solve request returned HTTP 503 because the provider account had no available API credits. A real Groq key and successful end-to-end AI test remain required.
+- These workflow checks are limited automated verification, not a full independent security audit or broad release approval.
