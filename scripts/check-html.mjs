@@ -45,7 +45,7 @@ if (duplicateIds.length) {
 const controls = [...html.matchAll(/<(input|textarea|select)\\b([^>]*)>/gi)];
 for (const [, tag, attributes] of controls) {
   const id = attributes.match(/\\bid="([^"]+)"/);
-  const hasAccessibleName = /\\baria-label(?:ledby)?="/i.test(attributes);
+  const hasAccessibleName = /\\baria-(?:label|labelledby)="/i.test(attributes);
   const hasLabel = id && labelIds.includes(id[1]);
   if (!hasAccessibleName && !hasLabel) {
     throw new Error("Form control is missing an associated label: <" + tag + ">");
