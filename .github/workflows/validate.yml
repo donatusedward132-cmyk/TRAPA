@@ -25,7 +25,7 @@ jobs:
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
-      - name: Test bounded frontend API response parsing
+      - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
