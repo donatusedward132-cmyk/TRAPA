@@ -166,6 +166,12 @@ The Smart Recommendations backend prompt and its regression assertions were comm
 - The API health endpoint returned HTTP 200 with the database connected and `aiConfigured: true`. That flag indicates provider configuration, not usable credits.
 - The prompt change is in the repository source. A successful live deployment and end-to-end Smart Recommendations answer are not yet verified.
 
+## Latest advertising privacy regression verification — 11 December 2026
+
+- Commit `1ab854dac2277dbc8354dbbaaed04b0784d79d6e` corrected over-escaped regular expressions in `scripts/ad-safety.test.mjs`; the privacy policy itself was not weakened.
+- [Validation run 48869980626](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48869980626) completed successfully. All workflow steps passed, including Worker tests, frontend response safety, local project storage, account migration contract, encrypted push schema, service-worker cache boundaries, advertising privacy/approval tests, and required-file checks.
+- This is an automated repository validation result only. It does not activate advertising, confirm live AI credits, apply database migrations, or establish customer accounts or cloud project storage.
+
 ## Important current limitations
 
 - Live AI answers are not verified as working until the Groq key is configured and a real request succeeds.
