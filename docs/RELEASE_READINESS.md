@@ -29,7 +29,8 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 - [x] The AI instructions separate user claims, assumptions, unknowns, and research questions.
 - [x] They prohibit invented citations and false claims of browsing or verification.
 - [x] The Night Safety pilot worksheet and problem-solving standard are documented.
-- [ ] Review outputs against representative problems across intended problem areas.
+- [x] A representative eight-area quality test matrix and scoring rubric are documented in [QUALITY_TEST_MATRIX.md](QUALITY_TEST_MATRIX.md).
+- [ ] Execute the matrix against live AI responses and record reviewer decisions for every case.
 - [ ] Add structured quality checks for practicality, accessibility, maintenance, cost drivers, failure modes, and safety.
 - [ ] Implement reliable source retrieval and citations before claiming live research.
 - [ ] Have qualified reviewers assess high-risk solution categories before promoting those workflows.
