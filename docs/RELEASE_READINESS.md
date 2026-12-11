@@ -1,44 +1,113 @@
-# TRAPA Release Readiness
+# TRAPA release readiness
 
-Last checked: 8 December 2026
+Last reviewed: 11 December 2026.
 
-This document records what is verified, what remains, and which actions require the project owner's approval. It is a status record, not a promise of a release date.
+This checklist separates implemented work from features that have been tested in the live service. A code change or a green automated workflow is not, by itself, proof that a feature works for real users.
 
-## Verified complete
+## Current release position
 
-- The TRAPA website is deployed through GitHub Pages.
-- The repository validation workflow passed on the latest website update.
-- The Android preview workflow completed successfully.
-- The Android workflow produced a debug APK for device testing and an unsigned release Android App Bundle (AAB).
-- The website supports creating a local problem brief, a local planning preview, and a prototype worksheet.
-- Solution plans and prototype worksheets can be saved as text files.
-- The privacy and safety documentation explains that local previews are not independently researched or verified.
-- The optional AI endpoint has input validation, rate limiting, and provider-error handling.
+**Status: public preview / active development. Not ready for a broad public launch.**
 
-## Remaining before a public Android release
+The GitHub Pages website and Railway API are deployed. The website can create and export a problem brief and generate local planning worksheets. Those local templates are not live AI answers, web research, or verified recommendations.
 
-1. Install and test the debug APK on supported Android devices.
-2. Confirm the final app name, package/application ID, icon, screenshots, and store listing.
-3. Configure secure Android app signing. Never commit signing keys, passwords, API keys, or other secrets to the repository.
-4. Produce and test a signed release AAB.
-5. Complete the Play Console account and required developer verification, privacy/data-safety declarations, content rating, and store review steps.
-6. Obtain the owner's explicit approval before any paid account, billing, legal, or public-release action.
+## Seven workstreams
 
-## AI service dependency
+### 1. Live AI service — integration deployed; live service blocked
 
-The API deployment exists, but live AI responses are currently blocked by the OpenAI API provider account's exhausted billing balance. ChatGPT subscriptions and API billing are separate. No payment method is configured on the owner's behalf, and no payment is being requested as part of this work.
+- [x] Groq provider integration is in the API code and deployed.
+- [x] Provider credentials are read only by the server, not the browser.
+- [x] Automated tests cover provider success, provider errors, rate limits, and empty responses.
+- [ ] Add a Groq API key securely to Railway as `GROQ_API_KEY`.
+- [ ] Send a real request through the public website and confirm a successful answer.
+- [ ] Confirm free-tier limits and spending controls before wider use.
+- [ ] Keep the UI clear that answers are preliminary and not independently researched.
 
-Until a provider is funded and a live request is successfully tested, TRAPA must not describe its AI answers as operational. The local planning preview remains available but is not a substitute for live AI research or verified evidence.
+**Exit condition:** a real end-to-end request returns a useful answer, with no secret exposed and safe failure behaviour verified.
 
-## Owner actions — only when ready
+### 2. Solution quality and evidence — framework documented; validation remains
 
-The owner does not need to take action for routine code checks and website updates. The following steps require the owner's account, device, or explicit approval:
+- [x] The AI instructions separate user claims, assumptions, unknowns, and research questions.
+- [x] They prohibit invented citations and false claims of browsing or verification.
+- [x] The Night Safety pilot worksheet and problem-solving standard are documented.
+- [ ] Review outputs against representative problems across intended problem areas.
+- [ ] Add structured quality checks for practicality, accessibility, maintenance, cost drivers, failure modes, and safety.
+- [ ] Implement reliable source retrieval and citations before claiming live research.
+- [ ] Have qualified reviewers assess high-risk solution categories before promoting those workflows.
 
-- Test installation on a real Android phone.
-- Provide or approve secure signing credentials through a suitable secure process.
-- Decide whether and how to fund an AI API provider.
-- Create/verify a Play Console account and approve any fees or public release.
+**Exit condition:** representative outputs pass documented quality and safety review; research claims are supported by real sources.
+
+### 3. User accounts — founder sign-in groundwork only
+
+- [x] A private founder GitHub OAuth flow has code and automated security tests.
+- [ ] Complete a real GitHub OAuth sign-in test using the authorised founder account.
+- [ ] Implement normal-user registration, sign-in, sign-out, session expiry, and account recovery.
+- [ ] Add account security, abuse controls, and privacy-safe account deletion.
+- [ ] Do not describe founder-only sign-in as a customer account system.
+
+**Exit condition:** a normal user can securely create, access, recover, and delete their account.
+
+### 4. Online project storage — local tools only
+
+- [x] Visitors can build and export a brief locally in their browser.
+- [x] PostgreSQL is connected to the Railway service.
+- [ ] Design project ownership and access rules before storing user-created projects.
+- [ ] Implement authenticated create, read, update, and delete operations.
+- [ ] Add backups, retention rules, and deletion tests.
+- [ ] Test that one user cannot read or change another user's projects.
+- [ ] Clearly distinguish local device saving from cloud synchronisation.
+
+**Exit condition:** projects persist across devices for the signed-in owner, with isolation, backup, and deletion verified.
+
+### 5. Privacy, safety, and operations — baseline safeguards; launch review remains
+
+- [x] The website discloses that an AI request sends the brief to the configured provider after explicit consent.
+- [x] The API uses origin checks, request validation, rate limiting, and safe provider error messages.
+- [x] Privacy and safety development notes are published.
+- [ ] Complete a full privacy notice covering collected data, service providers, purposes, retention, user rights, and contact/deletion procedures.
+- [ ] Review provider terms, data retention, and applicable privacy laws in intended launch countries.
+- [ ] Add a practical contact and unsafe-response reporting process.
+- [ ] Review rate limiting for multi-instance deployment and monitor abuse and service health.
+- [ ] Complete a security review before collecting normal-user accounts or private projects.
+
+**Exit condition:** users can understand data handling, exercise privacy requests, report problems, and the service has operational safeguards.
+
+### 6. Payments and founder dashboard — not connected
+
+- [x] The founder page says payments are not connected and does not invent an available balance.
+- [ ] Choose a supported payment provider after confirming business eligibility and payout options.
+- [ ] Obtain explicit approval before enabling any paid service or billing commitment.
+- [ ] Implement checkout, verified payment webhooks, refunds/cancellations, and subscription status if subscriptions are chosen.
+- [ ] Build an earnings view from verified provider records, including fees and payout status.
+- [ ] Confirm a lawful and workable payout method before accepting customer money.
+- [ ] Publish pricing, cancellation, refund, and support terms before charging users.
+
+**Exit condition:** a test payment, refund, subscription status, and payout reconciliation work end-to-end. Never display money as TRAPA-held funds unless that is actually how the provider operates.
+
+### 7. End-to-end testing and controlled launch — preview deployed; full journey not tested
+
+- [x] Automated GitHub validation and API smoke-test workflows are in place.
+- [x] The website is available as a preview and can be installed as a PWA from a supported browser.
+- [ ] Test the full journey on common Android phones and desktop browsers.
+- [ ] Test accessibility, slow connections, offline behaviour, and recovery from provider/database failures.
+- [ ] Test account, project, privacy, payment, and support journeys after those features exist.
+- [ ] Run a controlled pilot with a small number of invited users and a clear feedback process.
+- [ ] Fix critical defects before public promotion.
+- [ ] Consider a Play Store release separately; the current PWA is not a Play Store app.
+
+**Exit condition:** critical user journeys pass, high-severity defects are resolved, support and privacy processes are operational, and the owner approves the launch.
+
+## Important current limitations
+
+- Live AI answers are not verified as working until the Groq key is configured and a real request succeeds.
+- The current local brief and planning worksheets are templates, not researched or expert-approved designs.
+- Normal customer accounts and cross-device project storage are not available.
+- Payments, subscriptions, earnings, and withdrawals are not connected.
+- A passing automated test proves only the behaviour covered by that test; it does not certify the whole product.
+
+## Owner approvals
+
+Routine code checks and documentation updates do not require action from the owner. Account credentials, provider keys, paid services, payment arrangements, legal declarations, and public launch decisions require the owner's own secure action or explicit approval. Never send passwords, API keys, bank details, or signing keys in chat.
 
 ## Release rule
 
-Do not announce TRAPA as fully AI-powered or Play Store-published until live AI requests, signed Android builds, device testing, and store publication have each been verified.
+Do not announce TRAPA as fully AI-powered, as offering cloud-saved user projects, as collecting customer payments, or as Play Store-published until each relevant feature has been implemented and independently tested end-to-end. Update this checklist only when a milestone is actually verified.
