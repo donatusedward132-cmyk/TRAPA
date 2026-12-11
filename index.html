@@ -187,7 +187,7 @@ const {done,value}=await reader.read();
 if(done)break;
 total+=value.byteLength;
 if(total>maxBytes){
-await reader.cancel();
+try{await reader.cancel();}catch{}
 throw new Error('The server response was too large to process safely.');
 }
 chunks.push(value);
