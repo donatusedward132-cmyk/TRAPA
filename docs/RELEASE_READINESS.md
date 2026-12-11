@@ -112,6 +112,17 @@ The latest code and documentation commits passed GitHub Actions:
 
 These checks cover only the automated behaviours described by the workflows. They do not verify a live AI provider response, real-user privacy journey, payment flow, or broad-launch readiness. Early-access registration remains disabled until the removal process is verified.
 
+## Latest Smart Recommendations code verification — 11 December 2026
+
+The Smart Recommendations backend prompt and its regression assertions were committed and validated:
+
+- Commit `517cad22b915a743490b4d2f04f915674db0e3c7` adds the recommendation structure to the AI prompt: one best next step, alternatives, requirements, cost drivers without invented prices, maintenance, risks/safeguards, first action, and appropriate helper categories.
+- Commit `f62b323a176dd5189c25efd252ff28fa795df3a8` adds regression assertions against invented organisations, prices, endorsements, and pay-to-rank.
+- [Validation run 48791336425](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48791336425) completed successfully; Worker tests, service-worker tests, JavaScript syntax checks, and required-file checks passed.
+- [API smoke test 48791336312](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48791336312) completed successfully as a service-availability check. Its live AI request returned HTTP 503 because the provider account has no available API credits; the workflow passed by confirming TRAPA reports this limitation safely. It did not verify a generated answer.
+- The API health endpoint returned HTTP 200 with the database connected and `aiConfigured: true`. That flag indicates provider configuration, not usable credits.
+- The prompt change is in the repository source. A successful live deployment and end-to-end Smart Recommendations answer are not yet verified.
+
 ## Important current limitations
 
 - Live AI answers are not verified as working until the Groq key is configured and a real request succeeds.
