@@ -9,6 +9,9 @@ const scope = "https://example.test/TRAPA/";
 const store = new Map();
 const handlers = new Map();
 const calls = { skipWaiting: 0, claim: 0 };
+const shownNotifications = [];
+const openedWindows = [];
+const windowClients = [];
 
 const cacheApi = {
   async open(name) {
@@ -114,4 +117,42 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   assert.ok(responsePromise);
   const response = await responsePromise;
   assert.equal(await response.text(), "shell");
+});
+
+
+test("push notifications sanitize content and keep navigation inside the app scope", async () => {
+  const event = {
+    data: { json: () => ({
+      title: "<script>bad</script> TRAPA sign-in",
+      body: "A sign-in was requested. Open TRAPA to continue.",
+      url: "https://attacker.example/phishing",
+      tag: "sign in!!"
+    }) }
+  };
+  await dispatch("push", event);
+  const notification = shownNotifications.at(-1);
+  assert.equal(notification.title.length <= 60, true);
+  assert.equal(notification.options.body.length <= 180, true);
+  assert.equal(notification.options.data.url, scope);
+  assert.equal(notification.options.tag, "signin");
+  assert.equal(notification.options.renotify, false);
+});
+
+test("push notifications use a safe default for malformed payloads", async () => {
+  await dispatch("push", { data: { json() { throw new Error("invalid payload"); } } });
+  const notification = shownNotifications.at(-1);
+  assert.equal(notification.title, "TRAPA notification");
+  assert.equal(notification.options.data.url, scope);
+});
+
+test("notification click opens only a same-origin URL within the app scope", async () => {
+  const event = {
+    notification: {
+      data: { url: "https://attacker.example/login" },
+      close() { this.closed = true; }
+    }
+  };
+  await dispatch("notificationclick", event);
+  assert.equal(event.notification.closed, true);
+  assert.equal(openedWindows.at(-1), scope);
 });
