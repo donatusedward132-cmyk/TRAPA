@@ -216,7 +216,21 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ service: "TRAPA API", status: "online", aiConfigured: Boolean((env.OPENAI_API_KEY && env.OPENAI_MODEL) || env.GEMINI_API_KEY) }, 200, origin);
+      let database = "not_configured";
+      if (env.TRAPA_DB_POOL) {
+        try {
+          await env.TRAPA_DB_POOL.query("SELECT 1");
+          database = "connected";
+        } catch {
+          database = "unavailable";
+        }
+      }
+      return json({
+        service: "TRAPA API",
+        status: "online",
+        aiConfigured: Boolean((env.OPENAI_API_KEY && env.OPENAI_MODEL) || env.GEMINI_API_KEY),
+        database
+      }, 200, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/solve") {
