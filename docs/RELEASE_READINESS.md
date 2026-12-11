@@ -100,13 +100,14 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 ## Latest automated verification — 11 December 2026
 
-The latest validation update (`46022191a37252e413aff27502c7279630668225`) passed the GitHub Actions **Validate TRAPA** workflow:
+The latest code and documentation commits passed GitHub Actions:
 
-- [Validate TRAPA](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48782174358) — success.
+- [Validate TRAPA](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48788467786) — success on commit `5dd1441d2d8449797a6efa5757c3bb384803a14e`.
+- [TRAPA API smoke test](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48788382574) — success.
+- Worker test suite — 46 tests passed; service-worker cache-boundary suite — 5 tests passed.
+- The Android workflow previously completed the debug APK and unsigned release AAB builds, uploaded the preview artifact, and passed archive, application-ID, and launcher checks. Emulator/physical-device runtime behaviour remains unverified.
 
-The workflow checks Worker syntax and tests, website JavaScript syntax, service-worker cache boundaries, and required PWA files. The website validator now also checks unique IDs, accessible form controls, explicit button types, image alternative text, reduced-motion support, and disabled-button styling.
-
-This confirms the automated checks passed for that commit. It does not verify a live AI provider response, real-user privacy journey, payment flow, or broad-launch readiness. Early-access registration remains disabled until the removal process is verified.
+These checks cover only the automated behaviours described by the workflows. They do not verify a live AI provider response, real-user privacy journey, payment flow, or broad-launch readiness. Early-access registration remains disabled until the removal process is verified.
 
 ## Important current limitations
 
