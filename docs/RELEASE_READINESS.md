@@ -118,7 +118,20 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 **Exit condition:** a test payment, refund, subscription status, and payout reconciliation work end-to-end. Never display money as TRAPA-held funds unless that is actually how the provider operates.
 
-### 7. End-to-end testing and controlled launch — preview deployed; full journey not tested
+### 7. Ethical advertising — specification only; no ads active
+
+- [x] Documented free-core/optional-advertising principles and prohibited hidden charges in [AD_MONETIZATION_SAFETY.md](AD_MONETIZATION_SAFETY.md).
+- [x] Prohibited ads from interrupting safety-critical advice or targeting users from private problem briefs and sensitive information.
+- [ ] Select an advertising provider only after checking South African/business eligibility, payout support, terms and policy requirements.
+- [ ] Complete privacy, SDK/data-flow, consent, disclosure and applicable-law reviews before integration.
+- [ ] Implement clearly labelled, non-disruptive placements with consent-aware loading and a no-ad fallback.
+- [ ] Verify provider reporting, invalid-traffic safeguards, payout thresholds, fees and reconciliation.
+- [ ] Test consent refusal/withdrawal, ad blockers, no-fill, network failures, accessibility and safety-critical journeys.
+- [ ] Obtain explicit owner approval before serving ads to real users.
+
+**Important:** No advertising provider or SDK is configured. App opens do not earn a guaranteed dollar; revenue, if any, is variable and depends on eligible ad delivery and provider rules. No TRAPA advertising earnings or payouts are verified.
+
+### 8. End-to-end testing and controlled launch — preview deployed; full journey not tested
 
 - [x] Automated GitHub validation and API smoke-test workflows are in place.
 - [x] The website is available as a preview and can be installed as a PWA from a supported browser.
