@@ -43,7 +43,7 @@ jobs:
           java-version: "21"
 
       - name: Install Capacitor dependencies
-        run: npm install
+        run: npm ci
 
       - name: Copy website into Android app
         run: npm run copy:web
@@ -76,7 +76,6 @@ jobs:
 
       - name: Install and launch app in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        continue-on-error: true
         timeout-minutes: 8
         with:
           api-level: 35
