@@ -604,3 +604,37 @@ test("AI route uses Groq server-side when a Groq key is configured", async () =>
   assert.match(providerRequest.body.messages[0].content, /Never invent statistics/);
   assert.ok(providerRequest.body.messages[1].content.includes("safer drinking water"));
 });
+
+
+test("Groq rate limits return a safe temporary-unavailable response", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { message: "private rate-limit details", type: "rate_limit_error" }
+  }), { status: 429, headers: { "Content-Type": "application/json" } });
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A community needs safer drinking water." })
+  }), { ...testEnv, GROQ_API_KEY: "server-only-groq-secret" });
+
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.match(body.error, /free or usage limit/);
+  assert.equal(JSON.stringify(body).includes("private rate-limit details"), false);
+  assert.equal(JSON.stringify(body).includes("server-only-groq-secret"), false);
+});
+
+test("Groq empty or malformed successful responses are rejected safely", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: "" } }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A community needs safer drinking water." })
+  }), { ...testEnv, GROQ_API_KEY: "server-only-groq-secret" });
+
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error, /empty response/);
+});
