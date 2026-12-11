@@ -97,6 +97,15 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 **Exit condition:** critical user journeys pass, high-severity defects are resolved, support and privacy processes are operational, and the owner approves the launch.
 
+## Latest automated verification — 11 December 2026
+
+The latest repository update (`458753da9cc50447ef02a9eb62ea4b643e344443`) passed both GitHub Actions checks:
+
+- [Validate TRAPA](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48780077482) — success.
+- [TRAPA API smoke test](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48780077538) — success.
+
+This confirms the automated checks passed for that commit. It does not verify a live AI provider response, real-user privacy journey, payment flow, or broad-launch readiness. Early-access registration remains disabled until the removal process is verified.
+
 ## Important current limitations
 
 - Live AI answers are not verified as working until the Groq key is configured and a real request succeeds.
