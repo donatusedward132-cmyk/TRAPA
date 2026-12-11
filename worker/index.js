@@ -8,6 +8,36 @@ const MAX_BODY_BYTES = 12000;
 const MAX_TEXT = 3000;
 const MAX_ANSWER_CHARS = 12000;
 
+async function readJsonLimited(response, maxBytes = 262144) {
+  const declaredLength = Number(response.headers.get("Content-Length") || 0);
+  if (declaredLength > maxBytes) throw new Error("Provider response too large");
+  const reader = response.body?.getReader();
+  if (!reader) return {};
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("Provider response too large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
@@ -401,7 +431,7 @@ export default {
             body: JSON.stringify(provider.body),
             signal: AbortSignal.timeout(20000)
           });
-          const data = await upstream.json().catch(() => ({}));
+          const data = await readJsonLimited(upstream).catch(() => ({}));
           if (!upstream.ok) {
             lastProviderFailure = upstream.status === 429 || upstream.status === 402 ? "limit" : "error";
             console.error(`TRAPA ${provider.name} provider rejected the request`, {
