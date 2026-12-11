@@ -10,6 +10,17 @@ This checklist separates implemented work from features that have been tested in
 
 The GitHub Pages website and Railway API are deployed. The website can create and export a problem brief and generate local planning worksheets. Those local templates are not live AI answers, web research, or verified recommendations.
 
+## User accounts and cloud project storage — design foundation only
+
+- [x] Drafted the account, one-time email challenge, hashed session and owner-scoped project schema in [migration 001](../worker/migrations/001_user_accounts_and_projects.sql).
+- [x] Documented mandatory tenant-isolation, account deletion, export, privacy and rollout gates in [ACCOUNT_STORAGE_SECURITY.md](ACCOUNT_STORAGE_SECURITY.md).
+- [ ] Select and configure a transactional email provider; none is configured.
+- [ ] Implement and test passwordless authentication, session revocation and owner-scoped project APIs.
+- [ ] Test cross-account isolation with two independent test accounts.
+- [ ] Review backups and apply the migration to staging, then production only with explicit owner approval.
+
+**Important:** the SQL file is a proposed migration only. It has not been run against the production database. Public user accounts and cloud project storage are not available yet.
+
 ## Seven workstreams
 
 ### 1. Live AI service — integration deployed; live service blocked
