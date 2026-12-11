@@ -39,7 +39,7 @@ It does **not** promise customer accounts, cross-device project sync, live web r
 - [ ] Confirm the early-access list can be managed and deletion requests can be honoured.
 - [ ] Test the complete website journey on Android Chrome and desktop, including slow and interrupted connections.
 - [ ] Check accessibility, form validation, install instructions, local saving, export, and recovery from AI errors.
-- [ ] Prepare a short feedback and issue-reporting process.
+- [x] Prepare a short feedback worksheet in [PILOT_FEEDBACK_TEMPLATE.md](PILOT_FEEDBACK_TEMPLATE.md); the owner still needs to arrange a safe feedback contact and review process.
 
 **Gate:** privacy and support information is understandable and the key preview journeys work on real devices.
 
