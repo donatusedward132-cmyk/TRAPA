@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS trapa_users (
 CREATE TABLE IF NOT EXISTS trapa_auth_challenges (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE CASCADE,
-  token_hash BYTEA NOT NULL,
+  token_hash BYTEA NOT NULL UNIQUE,
   purpose TEXT NOT NULL CHECK (purpose IN ('sign_in', 'verify_email')),
   expires_at TIMESTAMPTZ NOT NULL,
   consumed_at TIMESTAMPTZ,
