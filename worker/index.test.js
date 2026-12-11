@@ -310,6 +310,37 @@ test("AI route supports provider responses without the convenience output_text f
 });
 
 
+test("AI route falls back to the next configured provider when the first provider is rate limited", async () => {
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).includes("api.groq.com")) {
+      return new Response(JSON.stringify({ error: { code: "rate_limit_exceeded" } }), {
+        status: 429, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (String(url) === "https://api.openai.com/v1/responses") {
+      return new Response(JSON.stringify({ output_text: "Use a low-cost pilot and measure results." }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    throw new Error("Unexpected provider URL");
+  };
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample community water problem" })
+  }), { ...testEnv, GROQ_API_KEY: "groq-test-key" });
+
+  assert.equal(response.status, 200);
+  assert.match((await response.json()).answer, /low-cost pilot/);
+  assert.deepEqual(calls, [
+    "https://api.groq.com/openai/v1/chat/completions",
+    "https://api.openai.com/v1/responses"
+  ]);
+});
+
 test("unknown paths and unsupported methods are rejected", async () => {
   const unknownPath = await worker.fetch(new Request("https://trapa-api.example/private", {
     headers: { Origin: origin }
