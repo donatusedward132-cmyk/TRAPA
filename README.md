@@ -30,7 +30,9 @@ The website requires the visitor to actively consent before sending a brief to t
 
 ## Release readiness
 
-See [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) for the current seven-workstream checklist, verified capabilities, remaining blockers, and launch exit conditions. It distinguishes deployed code from features that have passed real end-to-end testing.
+See [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) for the current seven-workstream checklist, verified capabilities, remaining blockers, and launch exit conditions.
+
+See [docs/FEBRUARY_2027_LAUNCH_PLAN.md](docs/FEBRUARY_2027_LAUNCH_PLAN.md) for the dated, gated plan targeting a controlled release by 28 February 2027. It distinguishes deployed code from features that have passed real end-to-end testing.
 
 ## Current development milestones
 
