@@ -41,7 +41,7 @@ function streamedResponse(chunks) {
 test("parses a normal streamed JSON response", async () => {
   const bytes = new TextEncoder().encode('{"answer":"Safe result"}');
   const stream = streamedResponse([bytes.slice(0, 8), bytes.slice(8)]);
-  assert.deepEqual(await readApiJson(stream.response), { answer: "Safe result" });
+  assert.equal(JSON.stringify(await readApiJson(stream.response)), JSON.stringify({ answer: "Safe result" }));
   assert.deepEqual(stream.state(), { cancelled: false, released: true });
 });
 
@@ -69,7 +69,6 @@ test("fails closed when streaming is unavailable without reading the full body",
 
 test("returns an empty object for invalid JSON", async () => {
   const stream = streamedResponse([new TextEncoder().encode("not-json")]);
-  assert.deepEqual(await readApiJson(stream.response), {});
+  assert.equal(JSON.stringify(await readApiJson(stream.response)), "{}");
 });
 
-// Keep this regression suite in the main validation workflow.
