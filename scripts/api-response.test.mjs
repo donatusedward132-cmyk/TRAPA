@@ -72,3 +72,19 @@ test("returns an empty object for invalid JSON", async () => {
   assert.equal(JSON.stringify(await readApiJson(stream.response)), "{}");
 });
 
+test("releases the stream lock when reading fails", async () => {
+  let released = false;
+  const response = {
+    body: {
+      getReader() {
+        return {
+          async read() { throw new Error("stream interrupted"); },
+          async cancel() {},
+          releaseLock() { released = true; },
+        };
+      },
+    },
+  };
+  await assert.rejects(readApiJson(response), /stream interrupted/);
+  assert.equal(released, true);
+});
