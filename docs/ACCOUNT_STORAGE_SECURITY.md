@@ -61,3 +61,17 @@ Before enabling notification opt-in:
 - A notification is an alert, not authentication. Require a separate, expiring, single-use sign-in link or equivalent verification before creating a session.
 - Test permission denial, revoked permission, duplicate subscriptions, invalid payloads, external-link payloads, and delivery failure.
 
+
+
+## Push subscription storage design
+
+The follow-on migration [002_push_subscriptions.sql](../worker/migrations/002_push_subscriptions.sql) defines per-account browser subscriptions. It depends on the user table from migration 001 and is not applied automatically.
+
+- A subscription must be created only after the user has a verified, authenticated TRAPA session and explicitly opts in.
+- Store a SHA-256 endpoint hash for uniqueness/lookups, and encrypt the endpoint, P-256 public key and authentication secret with authenticated encryption (AES-256-GCM) before database insertion.
+- Keep the encryption key and VAPID private key only in Railway secrets. Use a versioned encryption-key format so key rotation can be planned; never put secrets in GitHub or logs.
+- Bind each subscription to the user ID taken from the validated server session. Never accept an owner/user ID from request JSON.
+- Support authenticated revocation and account-deletion cascade. Remove subscriptions when a push provider reports an expired/unregistered endpoint.
+- Before sending, decrypt only on the server, validate endpoint scheme/host against the Web Push endpoint rules to prevent SSRF, use strict outbound timeouts and rate limits, and never return endpoint/key material to the browser.
+- Do not store a subscription or send a notification until account authentication, key management, rate limiting and privacy controls are implemented and tested.
+
