@@ -191,3 +191,13 @@ The Android package build is useful progress, but it does not remove the live AI
 - The AAB is unsigned. A production signing configuration, secure signing-key custody, device testing, and Play Console review are still required before Play Store publication.
 - The successful Android build does not change the AI blocker: the last observed production solve request returned HTTP 503 because the provider account had no available API credits. A real Groq key and successful end-to-end AI test remain required.
 - These workflow checks are limited automated verification, not a full independent security audit or broad release approval.
+
+## Latest security and Android build verification — 11 December 2026
+
+- Commit [`bab3f160ab4c878bce86c62ae3aa8d9073c5a960`](https://github.com/donatusedward132-cmyk/TRAPA/commit/bab3f160ab4c878bce86c62ae3aa8d9073c5a960) makes the browser's bounded response reader preserve its safe size-limit error even if stream cancellation itself fails.
+- Commit [`38dce210f03616d96c5878e26daea13f0863c91a`](https://github.com/donatusedward132-cmyk/TRAPA/commit/38dce210f03616d96c5878e26daea13f0863c91a) adds a regression test for that cancellation-failure case.
+- [Validation run 48823202390](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48823202390) completed successfully: 56 Worker tests, 6 frontend API-response safety tests, and 5 service-worker tests passed (67 total; zero failures).
+- [Website deployment run 48823199185](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48823199185) completed successfully for the bounded-reader code change.
+- [Android preview run 48823198964](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48823198964) completed successfully. Both the debug APK and unsigned release AAB built successfully; the uploaded `trapa-android-preview-builds` artifact is about 5.2 MiB and expires 25 December 2026. APK archive integrity and application ID `com.trapa.app` were verified.
+- The Android workflow did not perform a physical-device or emulator install-and-launch test. The AAB remains unsigned and is not ready for Play Store submission.
+- These results verify the named automated checks and builds only. They do not prove live AI answers, payment readiness, account journeys, or completion of an independent security audit.
