@@ -99,10 +99,11 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 ## Latest automated verification — 11 December 2026
 
-The latest repository update (`458753da9cc50447ef02a9eb62ea4b643e344443`) passed both GitHub Actions checks:
+The latest validation update (`46022191a37252e413aff27502c7279630668225`) passed the GitHub Actions **Validate TRAPA** workflow:
 
-- [Validate TRAPA](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48780077482) — success.
-- [TRAPA API smoke test](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48780077538) — success.
+- [Validate TRAPA](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48782174358) — success.
+
+The workflow checks Worker syntax and tests, website JavaScript syntax, service-worker cache boundaries, and required PWA files. The website validator now also checks unique IDs, accessible form controls, explicit button types, image alternative text, reduced-motion support, and disabled-button styling.
 
 This confirms the automated checks passed for that commit. It does not verify a live AI provider response, real-user privacy journey, payment flow, or broad-launch readiness. Early-access registration remains disabled until the removal process is verified.
 
