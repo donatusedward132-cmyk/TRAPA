@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const source = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const scope = "https://example.test/TRAPA/";
+const store = new Map();
+const handlers = new Map();
+const calls = { skipWaiting: 0, claim: 0 };
+
+const cacheApi = {
+  async open(name) {
+    if (!store.has(name)) store.set(name, new Map());
+    const bucket = store.get(name);
+    return {
+      async addAll(paths) {
+        for (const path of paths) bucket.set(new URL(path, scope).href, new Response("shell"));
+      },
+      async put(request, response) {
+        bucket.set(typeof request === "string" ? new URL(request, scope).href : request.url, response);
+      },
+      async match(request) {
+        return bucket.get(typeof request === "string" ? new URL(request, scope).href : request.url);
+      }
+    };
+  },
+  async keys() { return [...store.keys()]; },
+  async delete(name) { return store.delete(name); },
+  async match(request) {
+    const url = typeof request === "string" ? new URL(request, scope).href : request.url;
+    for (const bucket of store.values()) if (bucket.has(url)) return bucket.get(url);
+    return undefined;
+  }
+};
+
+const self = {
+  location: new URL(scope),
+  registration: { scope },
+  clients: { async claim() { calls.claim += 1; } },
+  async skipWaiting() { calls.skipWaiting += 1; },
+  addEventListener(type, handler) { handlers.set(type, handler); }
+};
+
+vm.runInNewContext(source, {
+  self, caches: cacheApi, URL, Response, fetch: globalThis.fetch,
+  Promise, Set
+}, { filename: "sw.js" });
+
+async function dispatch(type, event) {
+  event.waits = [];
+  event.waitUntil = promise => event.waits.push(Promise.resolve(promise));
+  handlers.get(type)(event);
+  await Promise.all(event.waits);
+}
+
+test("install caches only the four public app-shell assets", async () => {
+  await dispatch("install", {});
+  assert.equal(store.has("trapa-shell-v4"), true);
+  const keys = [...store.get("trapa-shell-v4").keys()];
+  assert.deepEqual(keys.sort(), [
+    new URL("./", scope).href,
+    new URL("./index.html", scope).href,
+    new URL("./manifest.webmanifest", scope).href,
+    new URL("./icon.svg", scope).href
+  ].sort());
+  assert.equal(calls.skipWaiting, 1);
+});
+
+test("activation removes older TRAPA shell caches", async () => {
+  store.set("trapa-shell-v3", new Map());
+  store.set("unrelated-cache", new Map());
+  await dispatch("activate", {});
+  assert.equal(store.has("trapa-shell-v3"), false);
+  assert.equal(store.has("trapa-shell-v4"), true);
+  assert.equal(store.has("unrelated-cache"), true);
+  assert.equal(calls.claim, 1);
+});
+
+test("API and arbitrary same-origin requests are not intercepted", () => {
+  for (const url of [
+    "https://api.example.test/api/solve",
+    new URL("./private-user-data.json", scope).href
+  ]) {
+    let intercepted = false;
+    handlers.get("fetch")({
+      request: new Request(url),
+      respondWith() { intercepted = true; },
+      waitUntil() {}
+    });
+    assert.equal(intercepted, false, url);
+  }
+});
+
+test("non-GET requests are never intercepted", () => {
+  let intercepted = false;
+  handlers.get("fetch")({
+    request: new Request(new URL("./index.html", scope), { method: "POST" }),
+    respondWith() { intercepted = true; },
+    waitUntil() {}
+  });
+  assert.equal(intercepted, false);
+});
+
+test("only fixed app-shell assets use the cache-first asset handler", async () => {
+  const request = new Request(new URL("./icon.svg", scope));
+  let responsePromise;
+  handlers.get("fetch")({
+    request,
+    respondWith(promise) { responsePromise = Promise.resolve(promise); },
+    waitUntil(promise) { Promise.resolve(promise).catch(() => {}); }
+  });
+  assert.ok(responsePromise);
+  const response = await responsePromise;
+  assert.equal(await response.text(), "shell");
+});
