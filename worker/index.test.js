@@ -477,3 +477,50 @@ test("health route reports an unavailable database without exposing its error", 
   assert.equal(body.database, "unavailable");
   assert.equal(JSON.stringify(body).includes("private database detail"), false);
 });
+
+
+test("early-access registration safely reports an existing email without creating a duplicate", async () => {
+  const inserts = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com", consent: true })
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: {
+      query: async (sql, params) => {
+        if (sql.includes("INSERT INTO trapa_early_access")) {
+          inserts.push({ sql, params });
+          return { rowCount: 0, rows: [] };
+        }
+        return { rowCount: 0, rows: [] };
+      }
+    }
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { accepted: true, alreadyRegistered: true });
+  assert.equal(inserts.length, 1);
+  assert.match(inserts[0].sql, /ON CONFLICT \(email\) DO NOTHING/);
+});
+
+test("early-access registration returns a safe service error when database saving fails", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com", consent: true })
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: {
+      query: async (sql) => {
+        if (sql.includes("INSERT INTO trapa_early_access")) throw new Error("private database failure detail");
+        return { rowCount: 0, rows: [] };
+      }
+    }
+  });
+
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.match(body.error, /could not save your registration/);
+  assert.equal(JSON.stringify(body).includes("private database failure detail"), false);
+});
