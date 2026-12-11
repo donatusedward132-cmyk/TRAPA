@@ -2,6 +2,53 @@ const CACHE = 'trapa-shell-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const ASSET_URLS = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
+function safeNotificationTarget(value) {
+  try {
+    const target = new URL(typeof value === "string" ? value : "./", self.registration.scope);
+    const scope = new URL(self.registration.scope);
+    if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return scope.href;
+    if (target.username || target.password) return scope.href;
+    return target.href;
+  } catch {
+    return self.registration.scope;
+  }
+}
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = {};
+  }
+  const title = typeof payload.title === "string" ? payload.title.trim().slice(0, 60) : "";
+  const body = typeof payload.body === "string" ? payload.body.trim().slice(0, 180) : "";
+  const safeTitle = title || "TRAPA notification";
+  const target = safeNotificationTarget(payload.url);
+  const tag = typeof payload.tag === "string" ? payload.tag.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) : "trapa";
+  event.waitUntil(self.registration.showNotification(safeTitle, {
+    body,
+    icon: new URL("./icon.svg", self.registration.scope).href,
+    badge: new URL("./icon.svg", self.registration.scope).href,
+    tag: tag || "trapa",
+    data: { url: target },
+    renotify: false
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = safeNotificationTarget(event.notification.data?.url);
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url === target && "focus" in client) return client.focus();
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target);
+    return undefined;
+  })());
+});
+
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE).then(cache => cache.addAll(ASSETS))
