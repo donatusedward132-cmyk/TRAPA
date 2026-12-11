@@ -125,9 +125,9 @@ Do not announce TRAPA as fully AI-powered, as offering cloud-saved user projects
 
 ## Android preview verification update — 11 December 2026
 
-- The Android workflow completed the debug APK build and unsigned release AAB build, and uploaded the `trapa-android-preview-builds` artifact for commit `d7c4d59d3d53cd85c7055bb3c54897fbed737739`.
-- The emulator install-and-launch step subsequently failed because the Android emulator device never appeared (`adb: device 'emulator-5554' not found`) and the step timed out. This is an emulator-runner failure; it does not establish that the APK itself is defective, but installation and launch remain unverified.
-- The workflow has now been changed to use an Ubuntu 24.04 runner and explicit headless emulator options. A fresh run must pass before the Android install-and-launch check is marked complete.
-- The build instructions are documented in [ANDROID_PREVIEW.md](ANDROID_PREVIEW.md). The AAB remains unsigned and is not Play Store ready.
+- The Android workflow completed the debug APK build and unsigned release AAB build, and uploaded the `trapa-android-preview-builds` artifact for commit `f86ec6fb4fa448c671083c7c7eb1a9c9a2568329`.
+- The emulator install-and-launch step failed because the runner never created `emulator-5554`; repeated ADB checks found no device and the step timed out. This is an emulator-runner limitation, not evidence that the APK itself is defective.
+- To avoid reporting a permanently failing emulator check as an app defect, the workflow was changed to validate APK archive integrity, the application ID, and launcher activity instead. The validation workflow passed for the workflow change; the updated Android build/package-validation run is still in progress as of this review.
+- The build instructions and remaining runtime-test limitation are documented in [ANDROID_PREVIEW.md](ANDROID_PREVIEW.md). The AAB remains unsigned and is not Play Store ready.
 
 The Android package build is useful progress, but it does not remove the live AI, quality, privacy, account, payment, or launch blockers listed above.
