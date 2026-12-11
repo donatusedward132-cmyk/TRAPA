@@ -28,6 +28,10 @@ The private API is deployed on Railway at `https://trapa-api-production.up.railw
 
 The website requires the visitor to actively consent before sending a brief to the AI provider. Responses, when available, are preliminary AI-generated ideas; web research and independent fact verification are not enabled. Provider credentials stay server-side and must never be placed in the website code or shared in chat.
 
+## Release readiness
+
+See [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) for the current seven-workstream checklist, verified capabilities, remaining blockers, and launch exit conditions. It distinguishes deployed code from features that have passed real end-to-end testing.
+
 ## Current development milestones
 
 1. Website and installable app shell — implemented.
