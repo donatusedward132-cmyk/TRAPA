@@ -182,7 +182,7 @@ export default {
       let signup;
       try { signup = await request.json(); } catch { return json({ error: "Please submit valid form details." }, 400, origin); }
       const email = typeof signup?.email === "string" ? signup.email.trim().toLowerCase() : "";
-      if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin);
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin);
       if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin);
       try {
         await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_early_access (
