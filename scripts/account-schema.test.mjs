@@ -34,7 +34,7 @@ test("sessions store unique token hashes and support expiry and revocation", () 
 
 test("projects are owned by a user and have bounded payloads", () => {
   assert.match(sql, /user_id BIGINT NOT NULL REFERENCES trapa_users\(id\) ON DELETE CASCADE/);
-  assert.match(sql, /payload JSONB NOT NULL CHECK \\(jsonb_typeof\\(payload\\) = 'object'\\)/);
+  assert.match(sql, /payload JSONB NOT NULL CHECK \(jsonb_typeof\(payload\) = 'object'\)/);
   assert.match(sql, /octet_length\(payload::text\) <= 65536/);
   assert.match(sql, /trapa_projects_user_updated_idx/);
 });
