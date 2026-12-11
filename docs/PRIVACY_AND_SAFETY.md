@@ -6,7 +6,7 @@ The website builds a problem brief in the visitor's browser. Visitors can copy o
 
 The website also has an optional AI feature. It must not send a brief unless the visitor actively ticks the consent box and chooses the AI request button. When used, the brief is sent to the TRAPA API hosted on Railway, which forwards it to the configured AI provider to generate a response. TRAPA does not currently save submitted briefs in a TRAPA database. The AI provider may process request data under its own terms and policies.
 
-The live AI provider currently rejects requests because the API account has exhausted its available credits. Do not treat the AI feature as operational until an end-to-end test succeeds.
+The most recent live provider check found that the OpenAI API provider rejected requests because its available credit balance was exhausted. A Groq fallback is implemented but still requires its server-side key. A successful health check does not prove AI availability. Do not treat the AI feature as operational until a provider is configured and an end-to-end test succeeds.
 
 ## Information visitors should not submit
 
