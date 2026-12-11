@@ -572,3 +572,35 @@ test("Gemini usage limits return a safe unavailable response", async () => {
   assert.match(body.error, /free or usage limit/);
   assert.equal(JSON.stringify(body).includes("private quota details"), false);
 });
+
+
+test("health route reports AI configured when a Groq key is present", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", { headers: { Origin: origin } }), { GROQ_API_KEY: "private-groq-test-key" });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.aiConfigured, true);
+  assert.equal(JSON.stringify(body).includes("private-groq-test-key"), false);
+});
+
+test("AI route uses Groq server-side when a Groq key is configured", async () => {
+  let providerRequest;
+  globalThis.fetch = async (url, options) => {
+    providerRequest = { url, options, body: JSON.parse(options.body) };
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Compare the practical options before choosing a prototype." } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ area: "Clean water", problem: "A community needs safer drinking water." })
+  }), { ...testEnv, GROQ_API_KEY: "server-only-groq-secret", GROQ_MODEL: "openai/gpt-oss-20b" });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.match(body.answer, /practical options/);
+  assert.equal(body.researched, false);
+  assert.equal(providerRequest.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(providerRequest.options.headers.Authorization, "Bearer server-only-groq-secret");
+  assert.equal(providerRequest.body.model, "openai/gpt-oss-20b");
+  assert.equal(providerRequest.body.messages[0].role, "system");
+  assert.match(providerRequest.body.messages[0].content, /Never invent statistics/);
+  assert.ok(providerRequest.body.messages[1].content.includes("safer drinking water"));
+});
