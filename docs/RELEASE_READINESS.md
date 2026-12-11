@@ -127,7 +127,8 @@ Do not announce TRAPA as fully AI-powered, as offering cloud-saved user projects
 
 - The Android workflow completed the debug APK build and unsigned release AAB build, and uploaded the `trapa-android-preview-builds` artifact for commit `f86ec6fb4fa448c671083c7c7eb1a9c9a2568329`.
 - The emulator install-and-launch step failed because the runner never created `emulator-5554`; repeated ADB checks found no device and the step timed out. This is an emulator-runner limitation, not evidence that the APK itself is defective.
-- To avoid reporting a permanently failing emulator check as an app defect, the workflow was changed to validate APK archive integrity, the application ID, and launcher activity instead. The validation workflow passed for the workflow change; the updated Android build/package-validation run is still in progress as of this review.
+- To avoid reporting a permanently failing emulator check as an app defect, the workflow was changed to validate APK archive integrity, the application ID, and launcher activity instead. The validation workflow passed for the workflow change; the updated Android build/package-validation run subsequently completed successfully.
+- The updated Android workflow completed successfully for commit `a2dc1461f90c38accdbdf6aaa01dc8d2def5a9d3`: debug APK build, unsigned release AAB build, preview artifact upload, APK archive integrity, application ID, and launcher activity checks all passed. The artifact is `trapa-android-preview-builds` (about 5.2 MiB; expires 25 December 2026).
 - The build instructions and remaining runtime-test limitation are documented in [ANDROID_PREVIEW.md](ANDROID_PREVIEW.md). The AAB remains unsigned and is not Play Store ready.
 
 The Android package build is useful progress, but it does not remove the live AI, quality, privacy, account, payment, or launch blockers listed above.
