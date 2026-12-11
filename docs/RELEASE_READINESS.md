@@ -63,6 +63,7 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 - [x] The website discloses that an AI request sends the brief to the configured provider after explicit consent.
 - [x] The API uses origin checks, request validation, rate limiting, and safe provider error messages.
+- [x] Both AI solve requests and early-access registration enforce a 12 KB request-body limit, including streamed bodies without a trustworthy Content-Length header; an oversized-registration regression test passes.
 - [x] Privacy and safety development notes are published.
 - [ ] Complete a full privacy notice covering collected data, service providers, purposes, retention, user rights, and contact/deletion procedures.
 - [ ] Review provider terms, data retention, and applicable privacy laws in intended launch countries.
@@ -129,6 +130,7 @@ Do not announce TRAPA as fully AI-powered, as offering cloud-saved user projects
 - The emulator install-and-launch step failed because the runner never created `emulator-5554`; repeated ADB checks found no device and the step timed out. This is an emulator-runner limitation, not evidence that the APK itself is defective.
 - To avoid reporting a permanently failing emulator check as an app defect, the workflow was changed to validate APK archive integrity, the application ID, and launcher activity instead. The validation workflow passed for the workflow change; the updated Android build/package-validation run subsequently completed successfully.
 - The updated Android workflow completed successfully for commit `a2dc1461f90c38accdbdf6aaa01dc8d2def5a9d3`: debug APK build, unsigned release AAB build, preview artifact upload, APK archive integrity, application ID, and launcher activity checks all passed. The artifact is `trapa-android-preview-builds` (about 5.2 MiB; expires 25 December 2026).
+- Latest validation passed all 46 Worker tests and all 5 service-worker cache-boundary tests; website JavaScript syntax and required PWA files also passed. The API smoke-test workflow passed.
 - The build instructions and remaining runtime-test limitation are documented in [ANDROID_PREVIEW.md](ANDROID_PREVIEW.md). The AAB remains unsigned and is not Play Store ready.
 
 The Android package build is useful progress, but it does not remove the live AI, quality, privacy, account, payment, or launch blockers listed above.
