@@ -10,18 +10,24 @@ This checklist separates implemented work from features that have been tested in
 
 The GitHub Pages website and Railway API are deployed. The website can create and export a problem brief and generate local planning worksheets. Those local templates are not live AI answers, web research, or verified recommendations.
 
-## Phone push notifications — service-worker groundwork only
+## Phone push notifications — groundwork only
 
 - [x] Added a service-worker push event handler with bounded notification text.
 - [x] Restricted notification click navigation to the TRAPA app scope.
 - [x] Added automated tests for malformed payloads and external-link rejection.
-- [ ] Confirm the push-handler regression tests pass in GitHub Actions after the test harness correction.
+- [x] Added a separate, unapplied database migration for per-account push subscriptions.
+- [x] Subscription schema stores encrypted endpoint and key fields, a unique SHA-256 endpoint hash, revocation state and account ownership.
+- [x] Added a dedicated schema test and CI step; latest CI confirmation is pending.
+- [ ] Confirm the new push-schema CI step passes.
+- [ ] Implement verified account sessions before allowing subscription registration.
+- [ ] Implement authenticated encryption/decryption and key rotation for subscription material.
 - [ ] Configure VAPID keys and a secure server-side Web Push sender.
-- [ ] Implement authenticated browser subscription storage, opt-in, opt-out and endpoint cleanup.
+- [ ] Implement authenticated opt-in, opt-out and expired-endpoint cleanup.
 - [ ] Connect sign-in/security events to generic push alerts without treating notifications as authentication.
 - [ ] Test delivery on supported Android browsers and installed PWA.
 
-**Important:** TRAPA cannot send real phone notifications yet. Push subscription registration, server-side delivery and VAPID configuration are not implemented. Android native push for a future Play Store app will require a separate Firebase Cloud Messaging integration.
+**Important:** TRAPA cannot send real phone notifications yet. The migration is not applied; there is no subscription API, VAPID configuration or push-sending service. Android native push for a future Play Store app will require a separate Firebase Cloud Messaging integration.
+
 
 ## User accounts and cloud project storage — design foundation only
 
