@@ -24,9 +24,9 @@ You can use TRAPA as a website without creating an account or paying a Play Stor
 
 The private API is deployed on Railway at `https://trapa-api-production.up.railway.app`. Its health endpoint responds successfully and reports that the required AI settings are present. Browser preflight/CORS checks also pass.
 
-**The live AI answer test is currently blocked by the OpenAI API account's exhausted credit balance** (provider error: `insufficient_quota / credit_balance_exhausted`). The AI service cannot return answers until API billing/credits are available. A ChatGPT subscription does not automatically include API credits.
+**The live AI answer test is not yet available.** The OpenAI API account has an exhausted credit balance (`insufficient_quota / credit_balance_exhausted`). A Groq provider integration has also been deployed as an alternative, but its server-side `GROQ_API_KEY` has not yet been configured. Until a provider key with available free-tier or paid usage is configured and an end-to-end request succeeds, TRAPA cannot return live AI answers. A ChatGPT subscription does not automatically include API credits.
 
-The website requires the visitor to actively consent before sending a brief to the AI provider. Responses, when available, are preliminary AI-generated ideas; web research and independent fact verification are not enabled.
+The website requires the visitor to actively consent before sending a brief to the AI provider. Responses, when available, are preliminary AI-generated ideas; web research and independent fact verification are not enabled. Provider credentials stay server-side and must never be placed in the website code or shared in chat.
 
 ## Current development milestones
 
@@ -34,7 +34,7 @@ The website requires the visitor to actively consent before sending a brief to t
 2. Local problem brief builder and save/copy functions — implemented.
 3. Railway API service and server-side credential handling — deployed.
 4. Browser origin checks, request validation, rate limiting and safety tests — implemented.
-5. Live provider response — pending available OpenAI API credits and a successful end-to-end test.
+5. Live provider response — Groq fallback code deployed; provider key configuration and a successful end-to-end test are still pending.
 6. Research retrieval with reliable source citations — not yet implemented.
 7. Accounts, saved projects, builder connections and sustainable paid features — later milestones, after privacy and security review.
 
