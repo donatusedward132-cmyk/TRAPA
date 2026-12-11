@@ -178,11 +178,7 @@ document.getElementById('output').style.display='block';
 });
 async function readApiJson(response,maxBytes=20000){
 const reader=response.body?.getReader();
-if(!reader){
-const raw=await response.text();
-if(new TextEncoder().encode(raw).byteLength>maxBytes)throw new Error('The server response was too large to process safely.');
-try{return JSON.parse(raw);}catch{return {};}
-}
+if(!reader)throw new Error('The server response could not be safely processed.');
 const chunks=[];
 let total=0;
 try{
