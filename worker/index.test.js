@@ -246,7 +246,7 @@ test("AI route returns a safe error when the provider request fails", async () =
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ problem: "A sample problem" })
   }), testEnv);
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 502);
   const body = await response.json();
   assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
 });
@@ -272,7 +272,7 @@ test("AI route returns a safe error when the provider rejects the request", asyn
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ problem: "A sample problem" })
   }), testEnv);
-  assert.equal(response.status, 502);
+  assert.equal(response.status, 503);
   const body = await response.json();
   assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
   assert.equal(JSON.stringify(body).includes("private provider detail"), false);
