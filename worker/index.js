@@ -396,7 +396,7 @@ export default {
 
       if (!answer) {
         if (lastProviderFailure === "limit") {
-          return json({ error: "TRAPA AI has reached the available providers' current usage limits. Please try again later." }, 503, origin);
+          return json({ error: "TRAPA AI is temporarily unavailable because no configured AI provider has available API credits or capacity. Please try again later." }, 503, origin);
         }
         if (lastProviderFailure === "empty") {
           return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin);
