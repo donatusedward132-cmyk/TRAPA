@@ -30,3 +30,8 @@ Do not test prototypes on people, public infrastructure or the environment witho
 - Review applicable privacy laws in the countries where TRAPA operates.
 
 This document describes the current design and its limitations. It is not legal advice or a guarantee about third-party provider retention.
+
+
+## Early-access registration status
+
+The public early-access signup form is temporarily closed. The API also rejects registrations unless the owner explicitly enables the `TRAPA_EARLY_ACCESS_ENABLED=true` server setting. This safeguard remains in place until TRAPA has a verified way for subscribers to request removal and have that request completed. Do not enable registration before that process is implemented and tested.
