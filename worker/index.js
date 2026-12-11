@@ -228,7 +228,7 @@ export default {
       return json({
         service: "TRAPA API",
         status: "online",
-        aiConfigured: Boolean((env.OPENAI_API_KEY && env.OPENAI_MODEL) || env.GEMINI_API_KEY),
+        aiConfigured: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL)),
         database
       }, 200, origin);
     }
@@ -251,7 +251,7 @@ export default {
       return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin);
     }
 
-    if (!(env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL))) {
+    if (!(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL))) {
       return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
     }
 
@@ -323,7 +323,38 @@ export default {
 
     try {
       let answer = "";
-      if (env.GEMINI_API_KEY) {
+      if (env.GROQ_API_KEY) {
+        const model = String(env.GROQ_MODEL || "openai/gpt-oss-20b").trim();
+        const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: instructions },
+              { role: "user", content: input }
+            ],
+            max_tokens: 1200
+          }),
+          signal: AbortSignal.timeout(20000)
+        });
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          console.error("TRAPA Groq provider rejected the request", {
+            status: upstream.status,
+            code: data.error?.code || null,
+            type: data.error?.type || null
+          });
+          if (upstream.status === 429 || upstream.status === 402) {
+            return json({ error: "TRAPA AI has reached the provider's current free or usage limit. Please try again later." }, 503, origin);
+          }
+          return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
+        }
+        const message = data.choices?.[0]?.message?.content;
+        answer = typeof message === "string" ? message : Array.isArray(message)
+          ? message.map(part => typeof part.text === "string" ? part.text : "").filter(Boolean).join("\n")
+          : "";
+      } else if (env.GEMINI_API_KEY) {
         const model = String(env.GEMINI_MODEL || "gemini-2.5-flash-lite").trim();
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
         const upstream = await fetch(endpoint, {
