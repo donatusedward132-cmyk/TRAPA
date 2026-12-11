@@ -10,6 +10,19 @@ This checklist separates implemented work from features that have been tested in
 
 The GitHub Pages website and Railway API are deployed. The website can create and export a problem brief and generate local planning worksheets. Those local templates are not live AI answers, web research, or verified recommendations.
 
+## Phone push notifications — service-worker groundwork only
+
+- [x] Added a service-worker push event handler with bounded notification text.
+- [x] Restricted notification click navigation to the TRAPA app scope.
+- [x] Added automated tests for malformed payloads and external-link rejection.
+- [ ] Confirm the push-handler regression tests pass in GitHub Actions after the test harness correction.
+- [ ] Configure VAPID keys and a secure server-side Web Push sender.
+- [ ] Implement authenticated browser subscription storage, opt-in, opt-out and endpoint cleanup.
+- [ ] Connect sign-in/security events to generic push alerts without treating notifications as authentication.
+- [ ] Test delivery on supported Android browsers and installed PWA.
+
+**Important:** TRAPA cannot send real phone notifications yet. Push subscription registration, server-side delivery and VAPID configuration are not implemented. Android native push for a future Play Store app will require a separate Firebase Cloud Messaging integration.
+
 ## User accounts and cloud project storage — design foundation only
 
 - [x] Drafted the account, one-time email challenge, hashed session and owner-scoped project schema in [migration 001](../worker/migrations/001_user_accounts_and_projects.sql).
