@@ -43,11 +43,15 @@ if (duplicateIds.length) {
 }
 
 const controls = [...html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi)];
-for (const [, tag, attributes] of controls) {
+for (const control of controls) {
+  const tag = control[1];
+  const attributes = control[2];
   const id = attributes.match(/\bid="([^"]+)"/);
   const hasAccessibleName = /\baria-(?:label|labelledby)="/i.test(attributes);
-  const hasLabel = id && labelIds.includes(id[1]);
-  if (!hasAccessibleName && !hasLabel) {
+  const hasExplicitLabel = id && labelIds.includes(id[1]);
+  const beforeControl = html.slice(0, control.index);
+  const hasWrappingLabel = beforeControl.lastIndexOf("<label") > beforeControl.lastIndexOf("</label>");
+  if (!hasAccessibleName && !hasExplicitLabel && !hasWrappingLabel) {
     throw new Error("Form control is missing an associated label: <" + tag + ">");
   }
 }
