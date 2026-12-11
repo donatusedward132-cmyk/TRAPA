@@ -29,6 +29,8 @@ jobs:
         run: node --test scripts/api-response.test.mjs
       - name: Run saved-project storage validation tests
         run: node --test scripts/project-storage.test.mjs
+      - name: Validate account migration security contract
+        run: node --test scripts/account-schema.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Check required app files
