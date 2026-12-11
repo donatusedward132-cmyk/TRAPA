@@ -440,6 +440,7 @@ test("early-access registration stays closed until a verified removal process is
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "person@example.com", consent: true })
   }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: { query: async () => { throw new Error("Database must not be called while signup is closed"); } }
   });
@@ -476,6 +477,7 @@ test("early-access registration rejects malformed email addresses", async () => 
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "not-an-email", consent: true })
   }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: { query: async () => { throw new Error("Database should not be called"); } }
   });
@@ -490,6 +492,7 @@ test("early-access registration requires explicit consent", async () => {
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "person@example.com", consent: false })
   }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: { query: async () => { throw new Error("Database should not be called"); } }
   });
@@ -531,6 +534,7 @@ test("early-access registration safely reports an existing email without creatin
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "person@example.com", consent: true })
   }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: {
       query: async (sql, params) => {
@@ -555,6 +559,7 @@ test("early-access registration returns a safe service error when database savin
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "person@example.com", consent: true })
   }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: {
       query: async (sql) => {
