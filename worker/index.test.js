@@ -447,6 +447,21 @@ test("early-access registration stays closed until a verified removal process is
   assert.match((await response.json()).error, /temporarily closed/);
 });
 
+test("early-access registration rejects oversized request bodies before parsing", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com", consent: true, extra: "x".repeat(13000) })
+  }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Database must not be called for oversized input"); } }
+  });
+
+  assert.equal(response.status, 413);
+  assert.match((await response.json()).error, /too large/);
+});
+
 test("early-access registration accepts a valid email with explicit consent", async () => {
   const queries = [];
   const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
