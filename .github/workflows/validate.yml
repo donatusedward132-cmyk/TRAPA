@@ -35,6 +35,8 @@ jobs:
         run: node --test scripts/push-schema.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
+      - name: Test advertising privacy and approval boundaries
+        run: node --test scripts/ad-safety.test.mjs
       - name: Check required app files
         run: |
           test -s index.html
