@@ -898,3 +898,63 @@ test("AI route rejects oversized provider response bodies before JSON parsing", 
   assert.equal(body.error, "TRAPA received an empty response. Please try again.");
   assert.equal(JSON.stringify(body).includes("x".repeat(100)), false);
 });
+
+
+test("founder OAuth token exchange timeout fails closed and clears OAuth state", async () => {
+  const env = {
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough"
+  };
+  const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
+  const authorizeUrl = new URL(login.headers.get("Location"));
+  const stateCookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  globalThis.fetch = async (_url, options) => {
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(options.signal.aborted, false);
+    throw new DOMException("The operation timed out", "TimeoutError");
+  };
+
+  const callbackUrl = new URL("https://trapa-api.example/api/founder/callback");
+  callbackUrl.searchParams.set("code", "test-code");
+  callbackUrl.searchParams.set("state", authorizeUrl.searchParams.get("state"));
+  const callback = await worker.fetch(new Request(callbackUrl, { headers: { Cookie: stateCookie } }), env);
+
+  assert.equal(callback.status, 502);
+  assert.match(await callback.text(), /temporarily unavailable/);
+  assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
+  assert.equal(callback.headers.get("Set-Cookie").includes("__Host-trapa_founder="), false);
+});
+
+test("founder OAuth profile timeout fails closed and clears OAuth state", async () => {
+  const env = {
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough"
+  };
+  const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
+  const authorizeUrl = new URL(login.headers.get("Location"));
+  const stateCookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  globalThis.fetch = async (url, options) => {
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(options.signal.aborted, false);
+    if (String(url).includes("/login/oauth/access_token")) {
+      return new Response(JSON.stringify({ access_token: "short-lived-test-token" }), { status: 200 });
+    }
+    throw new DOMException("The operation timed out", "TimeoutError");
+  };
+
+  const callbackUrl = new URL("https://trapa-api.example/api/founder/callback");
+  callbackUrl.searchParams.set("code", "test-code");
+  callbackUrl.searchParams.set("state", authorizeUrl.searchParams.get("state"));
+  const callback = await worker.fetch(new Request(callbackUrl, { headers: { Cookie: stateCookie } }), env);
+
+  assert.equal(callback.status, 502);
+  assert.match(await callback.text(), /temporarily unavailable/);
+  assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
+  assert.equal(callback.headers.get("Set-Cookie").includes("__Host-trapa_founder="), false);
+});
