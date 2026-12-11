@@ -180,8 +180,32 @@ export default {
       } catch { return json({ error: "Registration protection is temporarily unavailable." }, 503, origin); }
       const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
       if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin);
+      const signupLength = Number(request.headers.get("Content-Length") || 0);
+      if (signupLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
       let signup;
-      try { signup = await request.json(); } catch { return json({ error: "Please submit valid form details." }, 400, origin); }
+      try {
+        const reader = request.body?.getReader();
+        if (!reader) return json({ error: "Please submit registration details." }, 400, origin);
+        const chunks = [];
+        let totalBytes = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_BODY_BYTES) {
+            await reader.cancel();
+            return json({ error: "Request is too large." }, 413, origin);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        signup = JSON.parse(new TextDecoder().decode(bytes));
+      } catch { return json({ error: "Please submit valid form details." }, 400, origin); }
       const email = typeof signup?.email === "string" ? signup.email.trim().toLowerCase() : "";
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin);
       if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin);
