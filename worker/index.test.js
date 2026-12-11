@@ -440,7 +440,6 @@ test("early-access registration stays closed until a verified removal process is
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "person@example.com", consent: true })
   }), {
-    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: { query: async () => { throw new Error("Database must not be called while signup is closed"); } }
   });
