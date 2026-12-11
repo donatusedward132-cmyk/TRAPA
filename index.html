@@ -337,13 +337,26 @@ downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
   document.getElementById('try-trapa').insertAdjacentElement('afterend',panel);
   const list=panel.querySelector('#trapa-saved-list');
 
+  const MAX_SAVED_PROJECTS=20;
+  const MAX_SAVED_PROJECT_CHARS=50000;
   const readProjects=()=>{
     try {
       const value=JSON.parse(localStorage.getItem(storageKey)||'[]');
-      return Array.isArray(value)?value:[];
+      if(!Array.isArray(value))return [];
+      return value
+        .filter(item=>item&&typeof item==='object'&&!Array.isArray(item)
+          &&typeof item.content==='string'&&item.content.length<=MAX_SAVED_PROJECT_CHARS
+          &&typeof item.savedAt==='string'&&Number.isFinite(Date.parse(item.savedAt)))
+        .slice(0,MAX_SAVED_PROJECTS)
+        .map(item=>({
+          id:typeof item.id==='string'?item.id.slice(0,100):'',
+          title:typeof item.title==='string'?item.title.slice(0,72):'TRAPA project',
+          savedAt:item.savedAt,
+          content:item.content
+        }));
     } catch { return []; }
   };
-  const writeProjects=(items)=>localStorage.setItem(storageKey,JSON.stringify(items));
+  const writeProjects=(items)=>localStorage.setItem(storageKey,JSON.stringify(items.slice(0,MAX_SAVED_PROJECTS)));
   const download=(name,content)=>{
     const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
     const url=URL.createObjectURL(blob);
@@ -412,6 +425,10 @@ downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
       '',
       'Note: Planning content only. It has not been independently researched or professionally validated.'
     ].join('\n');
+    if(content.length>MAX_SAVED_PROJECT_CHARS){
+      document.getElementById('copy-status').textContent='This project is too large for the on-device library. Download the brief as a text file instead.';
+      return;
+    }
     try {
       const items=readProjects();
       items.unshift({
@@ -420,7 +437,7 @@ downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
         savedAt:new Date().toISOString(),
         content
       });
-      writeProjects(items.slice(0,20));
+      writeProjects(items);
       render();
       document.getElementById('copy-status').textContent='Project saved on this device. It is not stored online.';
     } catch {
