@@ -9,9 +9,11 @@ This is a delivery target, not a promise. A website being online is not the same
 The first release should be a clearly labelled problem-solving preview that people can use to:
 - describe a real-world challenge;
 - create and export a structured problem brief;
-- explore preliminary AI-generated solution directions when the AI service is available;
+- explore preliminary AI-generated solution directions only if the AI service has passed its live end-to-end and quality gates;
 - understand what is and is not verified;
-- submit feedback and optionally join the free early-access list.
+- use the published feedback route once a monitored contact and review process is in place.
+
+The public early-access registration form is currently closed. It is not part of the release scope unless a working removal process, privacy notice and support process are implemented and tested first. Do not advertise sign-ups while registration is disabled.
 
 It does **not** promise customer accounts, cross-device project sync, live web research, professional certification, paid subscriptions, withdrawals, or a Play Store listing. Those features remain separate milestones.
 
