@@ -27,6 +27,8 @@ jobs:
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
+      - name: Run saved-project storage validation tests
+        run: node --test scripts/project-storage.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Check required app files
