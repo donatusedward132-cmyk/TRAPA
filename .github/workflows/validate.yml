@@ -31,6 +31,8 @@ jobs:
         run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
+      - name: Test account token and email security primitives
+        run: node --test worker/account-security.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Test service worker cache boundaries
