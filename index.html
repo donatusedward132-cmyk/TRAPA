@@ -176,10 +176,31 @@ document.getElementById('brief').innerHTML='<h3>Problem understood</h3><p>Your a
 document.querySelector('#brief pre').textContent=savedBrief;
 document.getElementById('output').style.display='block';
 });
-async function readApiJson(response,maxChars=20000){
+async function readApiJson(response,maxBytes=20000){
+const reader=response.body?.getReader();
+if(!reader){
 const raw=await response.text();
-if(raw.length>maxChars)throw new Error('The server response was too large to process safely.');
+if(new TextEncoder().encode(raw).byteLength>maxBytes)throw new Error('The server response was too large to process safely.');
 try{return JSON.parse(raw);}catch{return {};}
+}
+const chunks=[];
+let total=0;
+try{
+while(true){
+const {done,value}=await reader.read();
+if(done)break;
+total+=value.byteLength;
+if(total>maxBytes){
+await reader.cancel();
+throw new Error('The server response was too large to process safely.');
+}
+chunks.push(value);
+}
+}finally{reader.releaseLock();}
+const bytes=new Uint8Array(total);
+let offset=0;
+for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+try{return JSON.parse(new TextDecoder().decode(bytes));}catch{return {};}
 }
 askAiButton.addEventListener('click',async()=>{
 if(!TRAPA_API_URL||!latestBrief||!aiConsent.checked)return;
