@@ -334,7 +334,7 @@ export default {
               { role: "system", content: instructions },
               { role: "user", content: input }
             ],
-            max_tokens: 1200
+            max_completion_tokens: 1200
           }),
           signal: AbortSignal.timeout(20000)
         });
