@@ -43,3 +43,21 @@ Deleting a user cascades to their challenges, sessions and projects. A productio
 ## Explicit non-goals
 
 This milestone does not configure payments, subscriptions, payouts, public registration, or expose the founder dashboard. It does not authorize any production database change. The existing local browser project library remains device-only.
+
+
+## Phone notifications and sign-in alerts
+
+The service worker now has a limited push-notification display and click handler for the installed PWA. It truncates untrusted title/body text, rejects navigation outside the TRAPA app scope, and never treats a push notification as proof of identity.
+
+**This is not end-to-end push delivery yet.** No browser push subscription is collected or stored, no VAPID keys are configured, and no push-sending service is connected. Android native push (for a future Play Store app) would need its own Firebase Cloud Messaging integration.
+
+Before enabling notification opt-in:
+- Ask permission only after a clear user action and explain what alerts are sent.
+- Create and store each browser push subscription against the authenticated user account; never trust a user ID supplied by the browser.
+- Encrypt or tightly restrict subscription endpoint/key storage and provide an easy opt-out and subscription deletion.
+- Configure VAPID public/private keys as server secrets; never expose the private key.
+- Send only generic sign-in/security alerts; never include sign-in codes, passwords, private project content or sensitive personal details in notification text.
+- Rate-limit sends, handle expired subscriptions, and prevent notification endpoints from becoming an SSRF path.
+- A notification is an alert, not authentication. Require a separate, expiring, single-use sign-in link or equivalent verification before creating a session.
+- Test permission denial, revoked permission, duplicate subscriptions, invalid payloads, external-link payloads, and delivery failure.
+
