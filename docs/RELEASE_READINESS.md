@@ -165,3 +165,11 @@ The Android package build is useful progress, but it does not remove the live AI
 - [Validation run 48798327286](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798327286) passed: 52 Worker tests, 5 service-worker tests, JavaScript syntax checks, HTML/accessibility checks, and required app-file checks.
 - [API smoke test 48798327249](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798327249) passed health and browser CORS checks. The live solve request returned HTTP 503 because the configured provider has no available API credits; the workflow passed only because it verified this safe failure response.
 - These are automated repository validation and production endpoint smoke checks, not a full independent security audit or proof of a successful AI answer.
+
+## Founder OAuth response-size hardening — 11 December 2026
+
+- Commit `9c27dcca9418f86386fa231fff98020f3623517a` applies the bounded streaming JSON reader to GitHub's OAuth token and user-profile responses, limiting each to 64 KiB. Oversized or malformed upstream responses fail closed through the existing generic sign-in error path.
+- Commit `817cfe3d60d4b7b9338ef5d547b94e6391b36678` adds a regression test proving an oversized OAuth token response does not create a founder session and clears the temporary OAuth state cookie.
+- [Validation run 48798980110](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798980110) completed successfully: 53 Worker tests passed, 5 service-worker tests passed, and JavaScript, HTML/accessibility, and required-file checks passed.
+- [API smoke test 48798980160](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798980160) passed the live API health and CORS checks. The live AI request still returned HTTP 503 because the provider account has no available API credits; the smoke test passed only by verifying this safe failure.
+- This code change is validated in GitHub CI. Do not assume it is deployed until the hosting deployment is independently confirmed. These checks are not a full independent security audit.
