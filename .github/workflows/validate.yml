@@ -25,6 +25,8 @@ jobs:
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
+      - name: Test service worker cache boundaries
+        run: node --test scripts/sw.test.mjs
       - name: Check required app files
         run: |
           test -s index.html
