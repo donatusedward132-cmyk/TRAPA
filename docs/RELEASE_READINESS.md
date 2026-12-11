@@ -149,3 +149,10 @@ Do not announce TRAPA as fully AI-powered, as offering cloud-saved user projects
 - The build instructions and remaining runtime-test limitation are documented in [ANDROID_PREVIEW.md](ANDROID_PREVIEW.md). The AAB remains unsigned and is not Play Store ready.
 
 The Android package build is useful progress, but it does not remove the live AI, quality, privacy, account, payment, or launch blockers listed above.
+
+
+## Latest repository validation — 11 December 2026
+
+- GitHub validation run [48791865798](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48791865798) completed successfully.
+- This confirms the automated validation workflow passed. It does not change the live AI status: the latest observed `/api/solve` request returned HTTP 503 because the configured provider had no available API credits.
+- Railway project inspection remains unavailable through the connected account due to insufficient project role permissions; do not infer current service variables or deployment state from that limitation.
