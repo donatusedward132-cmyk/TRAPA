@@ -36,40 +36,40 @@ for (const id of labelIds) {
 }
 
 
-const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicateIds.length) {
   throw new Error("Duplicate HTML id(s): " + [...new Set(duplicateIds)].join(", "));
 }
 
-const controls = [...html.matchAll(/<(input|textarea|select)\\b([^>]*)>/gi)];
+const controls = [...html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi)];
 for (const [, tag, attributes] of controls) {
-  const id = attributes.match(/\\bid="([^"]+)"/);
-  const hasAccessibleName = /\\baria-(?:label|labelledby)="/i.test(attributes);
+  const id = attributes.match(/\bid="([^"]+)"/);
+  const hasAccessibleName = /\baria-(?:label|labelledby)="/i.test(attributes);
   const hasLabel = id && labelIds.includes(id[1]);
   if (!hasAccessibleName && !hasLabel) {
     throw new Error("Form control is missing an associated label: <" + tag + ">");
   }
 }
 
-const buttons = [...html.matchAll(/<button\\b([^>]*)>/gi)];
+const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
 for (const [, attributes] of buttons) {
-  if (!/\\btype="(?:button|submit|reset)"/i.test(attributes)) {
+  if (!/\btype="(?:button|submit|reset)"/i.test(attributes)) {
     throw new Error("Button is missing an explicit type attribute.");
   }
 }
 
-const images = [...html.matchAll(/<img\\b([^>]*)>/gi)];
+const images = [...html.matchAll(/<img\b([^>]*)>/gi)];
 for (const [, attributes] of images) {
-  if (!/\\balt="/i.test(attributes)) {
+  if (!/\balt="/i.test(attributes)) {
     throw new Error("Image is missing alternative text.");
   }
 }
 
-if (!/@media\\s*\\(prefers-reduced-motion:\\s*reduce\\)/i.test(html)) {
+if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/i.test(html)) {
   throw new Error("Reduced-motion preference support is missing.");
 }
-if (!/button:disabled\\s*\\{[^}]*cursor:\\s*not-allowed/i.test(html)) {
+if (!/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
   throw new Error("Disabled buttons need a visible, non-interactive state.");
 }
 
