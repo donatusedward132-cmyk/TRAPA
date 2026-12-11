@@ -807,3 +807,20 @@ test("early-access registration enforces the streamed body limit without Content
   assert.match((await response.json()).error, /too large/);
 });
 
+test("AI route bounds unusually large provider answers before returning them", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    choices: [{ message: { content: "A".repeat(20000) } }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ area: "Home safety", problem: "How can a home reduce avoidable safety risks?" })
+  }), { ...testEnv, GROQ_API_KEY: "private-test-key" });
+
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.answer.length, 12000);
+  assert.equal(body.answer.includes("private-test-key"), false);
+});
+
