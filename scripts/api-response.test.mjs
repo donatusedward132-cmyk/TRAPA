@@ -71,3 +71,5 @@ test("returns an empty object for invalid JSON", async () => {
   const stream = streamedResponse([new TextEncoder().encode("not-json")]);
   assert.deepEqual(await readApiJson(stream.response), {});
 });
+
+// Keep this regression suite in the main validation workflow.
