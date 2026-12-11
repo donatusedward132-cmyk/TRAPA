@@ -524,3 +524,51 @@ test("early-access registration returns a safe service error when database savin
   assert.match(body.error, /could not save your registration/);
   assert.equal(JSON.stringify(body).includes("private database failure detail"), false);
 });
+
+test("AI route uses Gemini when a Gemini API key is configured", async () => {
+  let providerRequest;
+  globalThis.fetch = async (url, options) => {
+    providerRequest = { url: String(url), options, body: JSON.parse(options.body) };
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: "First, consult residents and map the problem safely." }] } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A community needs safer walking routes after dark." })
+  }), {
+    GEMINI_API_KEY: "server-only-gemini-test-key",
+    GEMINI_MODEL: "gemini-test-model",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.match(body.answer, /consult residents/);
+  assert.equal(body.researched, false);
+  assert.equal(providerRequest.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent");
+  assert.equal(providerRequest.options.headers["x-goog-api-key"], "server-only-gemini-test-key");
+  assert.ok(providerRequest.body.systemInstruction.parts[0].text.includes("Never invent statistics"));
+});
+
+test("Gemini usage limits return a safe unavailable response", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { status: "RESOURCE_EXHAUSTED", message: "private quota details" }
+  }), { status: 429, headers: { "Content-Type": "application/json" } });
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), {
+    GEMINI_API_KEY: "server-only-gemini-test-key",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.match(body.error, /free or usage limit/);
+  assert.equal(JSON.stringify(body).includes("private quota details"), false);
+});
