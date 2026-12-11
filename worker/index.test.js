@@ -706,3 +706,61 @@ test("Groq empty or malformed successful responses are rejected safely", async (
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /empty response/);
 });
+
+
+test("AI provider fallback continues from Groq failure to Gemini success", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push(String(url));
+    if (String(url).includes("api.groq.com")) {
+      return new Response(JSON.stringify({ error: { message: "private Groq quota detail" } }), {
+        status: 429,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "Start by consulting affected residents and checking official local guidance." }] } }]
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("Unexpected provider request");
+  };
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A community wants safer public spaces." })
+  }), {
+    GROQ_API_KEY: "private-groq-test-key",
+    GEMINI_API_KEY: "private-gemini-test-key",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.match(body.answer, /consulting affected residents/);
+  assert.equal(body.researched, false);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /api.groq.com/);
+  assert.match(calls[1], /generativelanguage.googleapis.com/);
+  assert.equal(JSON.stringify(body).includes("private Groq quota detail"), false);
+  assert.equal(JSON.stringify(body).includes("private-groq-test-key"), false);
+});
+
+test("AI route rejects an empty problem before calling any provider", async () => {
+  let providerCalled = false;
+  globalThis.fetch = async () => {
+    providerCalled = true;
+    throw new Error("Provider must not be called for an invalid brief");
+  };
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "   " })
+  }), { ...testEnv, GROQ_API_KEY: "private-groq-test-key" });
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Describe the problem/);
+  assert.equal(providerCalled, false);
+});
