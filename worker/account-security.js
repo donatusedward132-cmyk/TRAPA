@@ -8,14 +8,14 @@ function toHex(bytes) {
 function toBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 export function normalizeEmail(value) {
   if (typeof value !== "string") return null;
   const email = value.trim().toLowerCase();
   if (email.length < 3 || email.length > EMAIL_MAX_LENGTH) return null;
-  if (/[\\s\\u0000-\\u001f\\u007f]/.test(email)) return null;
+  if (/[\s\u0000-\u001f\u007f]/.test(email)) return null;
   const parts = email.split("@");
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
   if (parts[0].length > 64 || !parts[1].includes(".") || parts[1].startsWith(".") || parts[1].endsWith(".")) return null;
