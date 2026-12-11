@@ -14,6 +14,8 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 ### 1. Live AI service — integration deployed; live service blocked
 
+- [x] Secure, owner-operated provider setup steps are documented in [AI_PROVIDER_SETUP.md](AI_PROVIDER_SETUP.md).
+
 - [x] Groq provider integration is in the API code and deployed.
 - [x] Provider credentials are read only by the server, not the browser.
 - [x] Automated tests cover provider success, provider errors, rate limits, and empty responses.
