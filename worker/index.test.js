@@ -452,3 +452,28 @@ test("early-access registration requires explicit consent", async () => {
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /Consent is required/);
 });
+
+
+test("health route confirms the database can answer a read-only query", async () => {
+  let query;
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: origin }
+  }), {
+    TRAPA_DB_POOL: { query: async (sql) => { query = sql; return { rows: [{ "?column?": 1 }] }; } }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(query, "SELECT 1");
+  assert.equal((await response.json()).database, "connected");
+});
+
+test("health route reports an unavailable database without exposing its error", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: origin }
+  }), {
+    TRAPA_DB_POOL: { query: async () => { throw new Error("private database detail"); } }
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.database, "unavailable");
+  assert.equal(JSON.stringify(body).includes("private database detail"), false);
+});
