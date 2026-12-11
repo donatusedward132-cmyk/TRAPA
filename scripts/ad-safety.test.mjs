@@ -6,9 +6,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const policy = readFileSync(new URL("../docs/AD_MONETIZATION_SAFETY.md", import.meta.url), "utf8");
 
 test("public preview does not load third-party scripts before advertising approval", () => {
-  assert.doesNotMatch(html, /<script\\b[^>]*\\bsrc\\s*=/i,
+  assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i,
     "The public preview must not load remote scripts without a reviewed integration.");
-  assert.doesNotMatch(html, /googlesyndication|doubleclick\\.net|googletagservices|adsbygoogle|adservice\\.google|facebook\\.net\\/.*(pixel|fbevents)/i,
+  assert.doesNotMatch(html, /googlesyndication|doubleclick\.net|googletagservices|adsbygoogle|adservice\.google|facebook\.net\/.*(pixel|fbevents)/i,
     "A known advertising or tracking SDK appeared without an explicit review.");
 });
 
