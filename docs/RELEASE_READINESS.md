@@ -1,6 +1,6 @@
 # TRAPA release readiness
 
-Last reviewed: 11 December 2026.
+Last reviewed: 11 December 2026 (latest production configuration review).
 
 This checklist separates implemented work from features that have been tested in the live service. A code change or a green automated workflow is not, by itself, proof that a feature works for real users.
 
@@ -201,3 +201,19 @@ The Android package build is useful progress, but it does not remove the live AI
 - [Android preview run 48823198964](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48823198964) completed successfully. Both the debug APK and unsigned release AAB built successfully; the uploaded `trapa-android-preview-builds` artifact is about 5.2 MiB and expires 25 December 2026. APK archive integrity and application ID `com.trapa.app` were verified.
 - The Android workflow did not perform a physical-device or emulator install-and-launch test. The AAB remains unsigned and is not ready for Play Store submission.
 - These results verify the named automated checks and builds only. They do not prove live AI answers, payment readiness, account journeys, or completion of an independent security audit.
+
+
+## Latest production configuration review — 11 December 2026
+
+A read-only inspection of the active Railway backend project and production environment confirmed:
+
+- The `trapa-api` service and PostgreSQL service are live; the environment reported no service issues at the time of inspection.
+- The API deployment reported a successful deployment status. The public health endpoint had returned HTTP 200 in the latest observed logs, and the database connection was healthy.
+- The deployed backend source already contains the Groq provider integration, with server-side key handling and a default model. No new Groq integration code is required.
+- The production API service does **not** currently have a `GROQ_API_KEY` or `GEMINI_API_KEY` variable configured. The configured OpenAI provider has repeatedly returned HTTP 429 `insufficient_quota`; real `/api/solve` requests consequently return HTTP 503 with a safe temporary-unavailability message.
+- The health flag `aiConfigured` must not be treated as proof that a provider has usable credits or that live AI answers work.
+- No payment provider, subscription flow, or payout method has been verified as configured. TRAPA has not been verified to receive or hold customer funds.
+
+**Next activation gate:** the owner must create a provider key and add it directly to Railway as `GROQ_API_KEY`. Never send the key through chat, commit it to GitHub, or expose it in logs. Do not enable paid billing without explicit owner approval. After the key is configured, run a real public solve request and review the answer, recommendation quality, and safe-failure behaviour before describing live AI as operational.
+
+This is a read-only configuration check, not a full security audit. It does not change the release status or remove the account, project-storage, privacy, payment, device-testing, and controlled-launch blockers above.
