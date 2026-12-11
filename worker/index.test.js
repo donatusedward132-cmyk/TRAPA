@@ -180,6 +180,10 @@ test("AI route calls the provider server-side and returns preliminary answer", a
   assert.match(providerRequest.body.instructions, /Never invent statistics, studies, experts, links, quotations, or citations/);
   assert.match(providerRequest.body.instructions, /no external sources were checked/);
   assert.match(providerRequest.body.instructions, /decision matrix/);
+  assert.match(providerRequest.body.instructions, /Recommended next steps/);
+  assert.match(providerRequest.body.instructions, /lower-cost or lower-complexity option/);
+  assert.match(providerRequest.body.instructions, /Never rank an option because it benefits TRAPA/);
+  assert.match(providerRequest.body.instructions, /Name a specific organisation, expert, product, or provider only if/);
   assert.equal(providerRequest.body.instructions.includes("\\n\\n"), false);
   assert.ok(providerRequest.body.input.includes("busy road"));
   assert.ok(providerRequest.body.input.includes("City transport report, 2025"));
