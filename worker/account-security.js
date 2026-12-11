@@ -39,3 +39,45 @@ export async function hashOpaqueToken(token, cryptoProvider = globalThis.crypto)
   const digest = await cryptoProvider.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return toHex(new Uint8Array(digest));
 }
+
+export const SESSION_COOKIE_NAME = "__Host-trapa_session";
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+
+function isValidSessionToken(token) {
+  return typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
+}
+
+// __Host- cookies must be Secure, have Path=/, and omit Domain.
+export function formatSessionCookie(token, maxAgeSeconds = SESSION_TTL_SECONDS) {
+  if (!isValidSessionToken(token)) throw new TypeError("Invalid session token");
+  if (!Number.isSafeInteger(maxAgeSeconds) || maxAgeSeconds < 0 || maxAgeSeconds > SESSION_TTL_SECONDS) {
+    throw new RangeError("Invalid session cookie lifetime");
+  }
+  return `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAgeSeconds}; Secure; HttpOnly; SameSite=Lax`;
+}
+
+export function formatExpiredSessionCookie() {
+  return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
+}
+
+// Reject duplicate cookie names rather than choosing an attacker-controlled value.
+export function readSessionCookie(cookieHeader) {
+  if (typeof cookieHeader !== "string" || cookieHeader.length > 8192) return null;
+  const matches = cookieHeader.split(";").map(part => part.trim())
+    .filter(part => part.startsWith(`${SESSION_COOKIE_NAME}=`));
+  if (matches.length !== 1) return null;
+  const token = matches[0].slice(SESSION_COOKIE_NAME.length + 1);
+  return isValidSessionToken(token) ? token : null;
+}
+
+// Accept database timestamps as ISO strings, Date objects, or epoch milliseconds.
+export function isSessionActive(session, now = Date.now()) {
+  if (!session || session.revokedAt != null) return false;
+  const expiry = session.expiresAt instanceof Date
+    ? session.expiresAt.getTime()
+    : typeof session.expiresAt === "number"
+      ? session.expiresAt
+      : Date.parse(session.expiresAt);
+  return Number.isFinite(expiry) && Number.isFinite(now) && expiry > now;
+}
+
