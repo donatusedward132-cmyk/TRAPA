@@ -88,3 +88,23 @@ test("releases the stream lock when reading fails", async () => {
   await assert.rejects(readApiJson(response), /stream interrupted/);
   assert.equal(released, true);
 });
+
+test("keeps the size-limit error safe when stream cancellation fails", async () => {
+  let released = false;
+  const response = {
+    body: {
+      getReader() {
+        return {
+          async read() { return { done: false, value: new Uint8Array(9) }; },
+          async cancel() { throw new Error("cancel failed"); },
+          releaseLock() { released = true; },
+        };
+      },
+    },
+  };
+  await assert.rejects(
+    readApiJson(response, 8),
+    /too large to process safely/,
+  );
+  assert.equal(released, true);
+});
