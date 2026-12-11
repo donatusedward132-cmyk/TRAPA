@@ -764,3 +764,46 @@ test("AI route rejects an empty problem before calling any provider", async () =
   assert.match((await response.json()).error, /Describe the problem/);
   assert.equal(providerCalled, false);
 });
+
+test("AI route enforces the body limit when Content-Length is absent", async () => {
+  const oversized = JSON.stringify({ problem: "x".repeat(13000) });
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: stream,
+    duplex: "half"
+  }), { ...testEnv, GROQ_API_KEY: "private-test-key" });
+
+  assert.equal(response.status, 413);
+  assert.match((await response.json()).error, /too large/);
+});
+
+test("early-access registration enforces the streamed body limit without Content-Length", async () => {
+  const oversized = JSON.stringify({ email: "person@example.com", consent: true, extra: "x".repeat(13000) });
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: stream,
+    duplex: "half"
+  }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Database must not be called for oversized input"); } }
+  });
+
+  assert.equal(response.status, 413);
+  assert.match((await response.json()).error, /too large/);
+});
+
