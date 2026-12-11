@@ -401,3 +401,54 @@ test("allows the Capacitor custom-scheme origin", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "capacitor://localhost");
 });
+
+
+test("early-access registration accepts a valid email with explicit consent", async () => {
+  const queries = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com", consent: true })
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: {
+      query: async (sql, params) => {
+        queries.push({ sql, params });
+        if (sql.includes("INSERT INTO trapa_early_access")) return { rowCount: 1, rows: [{ id: 1 }] };
+        return { rowCount: 0, rows: [] };
+      }
+    }
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { accepted: true, alreadyRegistered: false });
+  assert.deepEqual(queries.find(item => item.params)?.params, ["person@example.com"]);
+});
+
+test("early-access registration rejects malformed email addresses", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "not-an-email", consent: true })
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Database should not be called"); } }
+  });
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /valid email address/);
+});
+
+test("early-access registration requires explicit consent", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com", consent: false })
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Database should not be called"); } }
+  });
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Consent is required/);
+});
