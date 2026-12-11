@@ -40,8 +40,15 @@ const cacheApi = {
 
 const self = {
   location: new URL(scope),
-  registration: { scope },
-  clients: { async claim() { calls.claim += 1; } },
+  registration: {
+    scope,
+    async showNotification(title, options) { shownNotifications.push({ title, options }); }
+  },
+  clients: {
+    async claim() { calls.claim += 1; },
+    async matchAll() { return windowClients; },
+    async openWindow(url) { openedWindows.push(url); return { url }; }
+  },
   async skipWaiting() { calls.skipWaiting += 1; },
   addEventListener(type, handler) { handlers.set(type, handler); }
 };
