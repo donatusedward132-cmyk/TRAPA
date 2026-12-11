@@ -14,7 +14,7 @@ The APK is intended for direct testing on an Android device. Android may ask you
 ## Important limitations
 
 - A successful APK build proves that the package compiled; it does not by itself prove that every app feature works.
-- The workflow also attempts to install and launch the APK in an Android emulator. The workflow is considered successful only if that check passes.
+- The workflow checks APK archive integrity, the Android application ID, and the presence of a launcher activity. It does not currently run the app in an emulator, so runtime behavior on a physical Android device remains unverified.
 - The release AAB is unsigned. It is not ready for Play Store submission. A properly protected signing key and a separate release process are required.
 - The preview app still depends on TRAPA's live API for AI solving. A working Android package does not mean the AI provider is configured or available.
 - The Android preview is separate from Play Store publication and does not create a Play Store listing.
