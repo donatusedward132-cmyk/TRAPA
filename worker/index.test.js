@@ -434,6 +434,19 @@ test("allows the Capacitor custom-scheme origin", async () => {
 });
 
 
+test("early-access registration stays closed until a verified removal process is ready", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com", consent: true })
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Database must not be called while signup is closed"); } }
+  });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /temporarily closed/);
+});
+
 test("early-access registration accepts a valid email with explicit consent", async () => {
   const queries = [];
   const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
@@ -441,6 +454,7 @@ test("early-access registration accepts a valid email with explicit consent", as
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ email: "person@example.com", consent: true })
   }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
     TRAPA_DB_POOL: {
       query: async (sql, params) => {
