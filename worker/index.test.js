@@ -274,7 +274,7 @@ test("AI route returns a safe error when the provider rejects the request", asyn
   }), testEnv);
   assert.equal(response.status, 503);
   const body = await response.json();
-  assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
+  assert.equal(body.error, "TRAPA AI is temporarily unavailable because no configured AI provider has available API credits or capacity. Please try again later.");
   assert.equal(JSON.stringify(body).includes("private provider detail"), false);
 });
 
