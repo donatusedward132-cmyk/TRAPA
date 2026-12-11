@@ -156,3 +156,12 @@ The Android package build is useful progress, but it does not remove the live AI
 - GitHub validation run [48791865798](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48791865798) completed successfully.
 - This confirms the automated validation workflow passed. It does not change the live AI status: the latest observed `/api/solve` request returned HTTP 503 because the configured provider had no available API credits.
 - Railway project inspection remains unavailable through the connected account due to insufficient project role permissions; do not infer current service variables or deployment state from that limitation.
+
+
+## Latest provider-response hardening verification — 11 December 2026
+
+- Commit `a72c832dee63f85325838d46a44dda62c604407e` adds a bounded streaming reader for AI provider responses. It rejects responses larger than 256 KiB before JSON parsing, including when the upstream response omits Content-Length.
+- Commit `fc232898ee08eac121aab63a7a32d566a1a90fde` adds a regression test for oversized provider response bodies.
+- [Validation run 48798327286](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798327286) passed: 52 Worker tests, 5 service-worker tests, JavaScript syntax checks, HTML/accessibility checks, and required app-file checks.
+- [API smoke test 48798327249](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798327249) passed health and browser CORS checks. The live solve request returned HTTP 503 because the configured provider has no available API credits; the workflow passed only because it verified this safe failure response.
+- These are automated repository validation and production endpoint smoke checks, not a full independent security audit or proof of a successful AI answer.
