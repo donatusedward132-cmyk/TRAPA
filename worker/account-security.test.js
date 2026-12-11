@@ -26,3 +26,52 @@ test("stores a fixed-length SHA-256 digest rather than a raw token", async () =>
   assert.equal(await hashOpaqueToken(token), digest);
   await assert.rejects(() => hashOpaqueToken("short"), /Invalid opaque token/);
 });
+
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_SECONDS,
+  formatExpiredSessionCookie,
+  formatSessionCookie,
+  isSessionActive,
+  readSessionCookie
+} from "./account-security.js";
+
+test("formats session cookies with secure __Host- attributes", () => {
+  const token = createOpaqueToken();
+  const cookie = formatSessionCookie(token);
+  assert.ok(cookie.startsWith(`${SESSION_COOKIE_NAME}=${token};`));
+  assert.match(cookie, /Path=\//);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.doesNotMatch(cookie, /Domain=/i);
+  assert.throws(() => formatSessionCookie("bad"), /Invalid session token/);
+  assert.throws(() => formatSessionCookie(token, SESSION_TTL_SECONDS + 1), /Invalid session cookie lifetime/);
+});
+
+test("clears the session cookie using matching security attributes", () => {
+  const cookie = formatExpiredSessionCookie();
+  assert.match(cookie, /Max-Age=0/);
+  assert.match(cookie, /Path=\//);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /SameSite=Lax/);
+});
+
+test("reads exactly one well-formed session cookie", () => {
+  const token = createOpaqueToken();
+  assert.equal(readSessionCookie(`theme=dark; ${SESSION_COOKIE_NAME}=${token}`), token);
+  assert.equal(readSessionCookie(`${SESSION_COOKIE_NAME}=bad`), null);
+  assert.equal(readSessionCookie(`${SESSION_COOKIE_NAME}=${token}; ${SESSION_COOKIE_NAME}=${token}`), null);
+  assert.equal(readSessionCookie("theme=dark"), null);
+  assert.equal(readSessionCookie("x".repeat(9000)), null);
+});
+
+test("rejects revoked, expired, and malformed sessions", () => {
+  const now = Date.UTC(2026, 11, 11);
+  assert.equal(isSessionActive({ expiresAt: now + 1000, revokedAt: null }, now), true);
+  assert.equal(isSessionActive({ expiresAt: now, revokedAt: null }, now), false);
+  assert.equal(isSessionActive({ expiresAt: now + 1000, revokedAt: now - 1 }, now), false);
+  assert.equal(isSessionActive({ expiresAt: "not-a-date", revokedAt: null }, now), false);
+  assert.equal(isSessionActive(null, now), false);
+});
