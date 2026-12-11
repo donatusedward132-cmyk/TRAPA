@@ -28,6 +28,10 @@ Deleting a user cascades to their challenges, sessions and projects. A productio
 9. Provide session revocation, sign-out, account export and verified account deletion before broad launch.
 10. Keep local-only projects local until the user deliberately chooses to upload them and accepts a clear cloud-storage notice.
 
+## Session cookie and lifecycle helpers
+
+The shared security module now provides tested helpers for a seven-day maximum session-cookie lifetime, a `__Host-` cookie with Secure/HttpOnly/SameSite=Lax attributes, strict single-cookie parsing, cookie clearing, and expiry/revocation checks. These are reusable primitives only: they do not create database sessions, authenticate requests, revoke rows, or activate customer sign-in. Route integration must hash the token before storage, look up only non-revoked unexpired sessions, rotate tokens after verification, and revoke the current session on sign-out.
+
 ## Migration and rollout gates
 
 - Confirm PostgreSQL version, backup/restore procedure and migration permissions.
