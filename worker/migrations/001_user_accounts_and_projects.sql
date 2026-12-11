@@ -1,0 +1,64 @@
+-- TRAPA account and private-project storage foundation.
+-- This migration is intentionally NOT applied by application startup.
+-- Review, backup, and a controlled migration process are required before use.
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS trapa_users (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  email_verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_users_email_normalized CHECK (email = lower(btrim(email))),
+  CONSTRAINT trapa_users_email_length CHECK (char_length(email) BETWEEN 3 AND 254)
+);
+
+CREATE TABLE IF NOT EXISTS trapa_auth_challenges (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE CASCADE,
+  token_hash BYTEA NOT NULL,
+  purpose TEXT NOT NULL CHECK (purpose IN ('sign_in', 'verify_email')),
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed_at TIMESTAMPTZ,
+  failed_attempts SMALLINT NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 10),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_auth_challenge_hash_length CHECK (octet_length(token_hash) = 32),
+  CONSTRAINT trapa_auth_challenge_expiry CHECK (expires_at > created_at)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_auth_challenges_user_created_idx
+  ON trapa_auth_challenges (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS trapa_auth_challenges_expiry_idx
+  ON trapa_auth_challenges (expires_at)
+  WHERE consumed_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS trapa_sessions (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE CASCADE,
+  token_hash BYTEA NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_session_hash_length CHECK (octet_length(token_hash) = 32),
+  CONSTRAINT trapa_session_expiry CHECK (expires_at > created_at)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_sessions_user_active_idx
+  ON trapa_sessions (user_id, expires_at)
+  WHERE revoked_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS trapa_projects (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
+  payload JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_project_payload_size CHECK (octet_length(payload::text) <= 65536)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_projects_user_updated_idx
+  ON trapa_projects (user_id, updated_at DESC, id DESC);
+
+COMMIT;
