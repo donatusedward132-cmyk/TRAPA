@@ -32,6 +32,9 @@ CREATE INDEX IF NOT EXISTS trapa_auth_challenges_user_created_idx
 CREATE INDEX IF NOT EXISTS trapa_auth_challenges_expiry_idx
   ON trapa_auth_challenges (expires_at)
   WHERE consumed_at IS NULL;
+CREATE INDEX IF NOT EXISTS trapa_auth_challenges_user_active_idx
+  ON trapa_auth_challenges (user_id, purpose, expires_at DESC)
+  WHERE consumed_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS trapa_sessions (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -52,7 +55,7 @@ CREATE TABLE IF NOT EXISTS trapa_projects (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE CASCADE,
   title TEXT NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
-  payload JSONB NOT NULL,
+  payload JSONB NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT trapa_project_payload_size CHECK (octet_length(payload::text) <= 65536)
