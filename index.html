@@ -319,6 +319,21 @@ document.getElementById('download').addEventListener('click',()=>{
 downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
 });
 
+function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
+  if(!Array.isArray(value))return [];
+  return value
+    .filter(item=>item&&typeof item==='object'&&!Array.isArray(item)
+      &&typeof item.content==='string'&&item.content.length<=maxChars
+      &&typeof item.savedAt==='string'&&Number.isFinite(Date.parse(item.savedAt)))
+    .slice(0,maxProjects)
+    .map(item=>({
+      id:typeof item.id==='string'?item.id.slice(0,100):'',
+      title:typeof item.title==='string'?item.title.slice(0,72):'TRAPA project',
+      savedAt:item.savedAt,
+      content:item.content
+    }));
+}
+
 /* Local project library: saves stay in this browser on this device. */
 (()=>{
   const storageKey='trapa_saved_projects_v1';
@@ -341,19 +356,11 @@ downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
   const MAX_SAVED_PROJECT_CHARS=50000;
   const readProjects=()=>{
     try {
-      const value=JSON.parse(localStorage.getItem(storageKey)||'[]');
-      if(!Array.isArray(value))return [];
-      return value
-        .filter(item=>item&&typeof item==='object'&&!Array.isArray(item)
-          &&typeof item.content==='string'&&item.content.length<=MAX_SAVED_PROJECT_CHARS
-          &&typeof item.savedAt==='string'&&Number.isFinite(Date.parse(item.savedAt)))
-        .slice(0,MAX_SAVED_PROJECTS)
-        .map(item=>({
-          id:typeof item.id==='string'?item.id.slice(0,100):'',
-          title:typeof item.title==='string'?item.title.slice(0,72):'TRAPA project',
-          savedAt:item.savedAt,
-          content:item.content
-        }));
+      return sanitizeTrapaSavedProjects(
+        JSON.parse(localStorage.getItem(storageKey)||'[]'),
+        MAX_SAVED_PROJECTS,
+        MAX_SAVED_PROJECT_CHARS
+      );
     } catch { return []; }
   };
   const writeProjects=(items)=>localStorage.setItem(storageKey,JSON.stringify(items.slice(0,MAX_SAVED_PROJECTS)));
