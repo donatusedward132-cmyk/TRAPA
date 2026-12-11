@@ -6,6 +6,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 const MAX_BODY_BYTES = 12000;
 const MAX_TEXT = 3000;
+const MAX_ANSWER_CHARS = 12000;
 
 function corsHeaders(origin) {
   return {
@@ -410,8 +411,9 @@ export default {
             continue;
           }
           const candidate = provider.parse(data);
-          if (candidate) {
-            answer = candidate;
+          if (typeof candidate === "string" && candidate.trim()) {
+            // Bound upstream output before returning it to browsers or logs.
+            answer = candidate.trim().slice(0, MAX_ANSWER_CHARS);
             break;
           }
           lastProviderFailure = "empty";
