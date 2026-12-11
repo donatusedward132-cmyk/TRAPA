@@ -29,7 +29,7 @@ jobs:
           echo "--- response body ---"
           cat /tmp/trapa-body
           test "$status" = "200"
-          jq -e '.status == "online" and .aiConfigured == true' /tmp/trapa-body >/dev/null
+          jq -e '.status == "online" and .aiConfigured == true and .database == "connected"' /tmp/trapa-body >/dev/null
       - name: Check browser preflight for the TRAPA website
         shell: bash
         run: |
