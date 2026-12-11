@@ -173,3 +173,10 @@ The Android package build is useful progress, but it does not remove the live AI
 - [Validation run 48798980110](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798980110) completed successfully: 53 Worker tests passed, 5 service-worker tests passed, and JavaScript, HTML/accessibility, and required-file checks passed.
 - [API smoke test 48798980160](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48798980160) passed the live API health and CORS checks. The live AI request still returned HTTP 503 because the provider account has no available API credits; the smoke test passed only by verifying this safe failure.
 - This code change is validated in GitHub CI. Do not assume it is deployed until the hosting deployment is independently confirmed. These checks are not a full independent security audit.
+
+## Additional founder OAuth profile-response test — 11 December 2026
+
+- Commit `fe17b3db5c3bb396151cc35a56f805a2c5f711ae` adds a second regression test for an oversized GitHub user-profile response, complementing the oversized token-response test. Both paths must fail safely and clear the temporary OAuth state cookie without issuing a founder session.
+- [Validation run 48799404904](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48799404904) completed successfully: 54 Worker tests passed, 5 service-worker tests passed, and the website syntax, HTML/accessibility, and required-file checks passed.
+- [API smoke test 48799404694](https://github.com/donatusedward132-cmyk/TRAPA/actions/runs/48799404694) completed successfully as a service health/CORS/safe-failure check. It does not demonstrate a working live AI answer; the provider-credit limitation remains.
+- These results verify automated tests against repository code. Deployment of the latest code and a full independent security audit remain unverified.
