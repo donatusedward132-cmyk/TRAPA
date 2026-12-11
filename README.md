@@ -48,7 +48,7 @@ See [docs/FEBRUARY_2027_LAUNCH_PLAN.md](docs/FEBRUARY_2027_LAUNCH_PLAN.md) for t
 
 The online website is TRAPA's main first release. People can open it directly in a browser, and Android users can optionally install it from Chrome as a Progressive Web App (PWA). This avoids requiring a Play Store account or store fee to start using the preview. We will focus on improving and testing the website before considering a separate Play Store release.
 
-Android preview builds are retained for technical testing only. The debug APK is not a public release, and the unsigned release bundle is not ready for Google Play. A signed release, store materials, owner verification and Play Console submission would be separate later steps, only if the owner chooses to pursue them. See [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md).
+Android preview builds are retained for technical testing only. The debug APK is not a public release, and the unsigned release bundle is not ready for Google Play. A signed release, store materials, owner verification and Play Console submission would be separate later steps, only if the owner chooses to pursue them. See [docs/ANDROID_PREVIEW.md](docs/ANDROID_PREVIEW.md).
 
 ## Problem-solving standard
 
