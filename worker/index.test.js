@@ -840,6 +840,6 @@ test("AI route rejects oversized provider response bodies before JSON parsing", 
   }), testEnv);
   assert.equal(response.status, 502);
   const body = await response.json();
-  assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
+  assert.equal(body.error, "TRAPA received an empty response. Please try again.");
   assert.equal(JSON.stringify(body).includes("x".repeat(100)), false);
 });
