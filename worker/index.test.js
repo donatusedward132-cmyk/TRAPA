@@ -958,3 +958,18 @@ test("founder OAuth profile timeout fails closed and clears OAuth state", async 
   assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
   assert.equal(callback.headers.get("Set-Cookie").includes("__Host-trapa_founder="), false);
 });
+
+test("founder subscriber records require an authenticated founder before database access", async () => {
+  let queryCount = 0;
+  const env = {
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_SESSION_SECRET: "x".repeat(40),
+    TRAPA_DB_POOL: { query: async () => { queryCount += 1; throw new Error("must not query"); } }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/founder/subscribers"), env);
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /Founder sign-in required/);
+  assert.equal(queryCount, 0);
+});
