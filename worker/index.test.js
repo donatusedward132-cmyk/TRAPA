@@ -824,3 +824,22 @@ test("AI route bounds unusually large provider answers before returning them", a
   assert.equal(body.answer.includes("private-test-key"), false);
 });
 
+
+
+test("AI route rejects oversized provider response bodies before JSON parsing", async () => {
+  let cancelled = false;
+  const payload = JSON.stringify({ output_text: "x".repeat(300000) });
+  globalThis.fetch = async () => new Response(payload, {
+    status: 200,
+    headers: { "Content-Type": "application/json" }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
+  assert.equal(JSON.stringify(body).includes("x".repeat(100)), false);
+});
