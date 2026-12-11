@@ -122,3 +122,12 @@ Routine code checks and documentation updates do not require action from the own
 ## Release rule
 
 Do not announce TRAPA as fully AI-powered, as offering cloud-saved user projects, as collecting customer payments, or as Play Store-published until each relevant feature has been implemented and independently tested end-to-end. Update this checklist only when a milestone is actually verified.
+
+## Android preview verification update — 11 December 2026
+
+- The Android workflow completed the debug APK build and unsigned release AAB build, and uploaded the `trapa-android-preview-builds` artifact for commit `d7c4d59d3d53cd85c7055bb3c54897fbed737739`.
+- The emulator install-and-launch step was still running at the time of this review. Do not treat the emulator test or full Android workflow as passed until GitHub Actions reports a successful conclusion.
+- The build instructions are documented in [ANDROID_PREVIEW.md](ANDROID_PREVIEW.md). The AAB remains unsigned and is not Play Store ready.
+- A separate documentation-only update added the Android instructions and corrected the README link. Validation passed for the instructions commit; validation for the latest README link update was queued at the time of review.
+
+The Android package build is useful progress, but it does not remove the live AI, quality, privacy, account, payment, or launch blockers listed above.
