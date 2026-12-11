@@ -73,7 +73,7 @@ The owner must personally complete secure account actions such as adding provide
 As of 11 December 2026:
 - GitHub Pages website and PWA shell are deployed.
 - Railway API health endpoint responds.
-- Automated validation has passed 44/44 tests and the API smoke test.
+- The latest GitHub validation run passed all 45 Worker tests and all 5 website JavaScript checks; service-worker cache-boundary and required-file checks also passed. The API smoke-test workflow passed.
 - The latest observed live AI attempt failed because the configured OpenAI API account returned `429 insufficient_quota / credit_balance_exhausted`; Groq and Gemini keys were not configured at that check.
 - Live AI success, research retrieval, customer accounts, cloud project storage, payments, and payouts remain unverified or not implemented.
 
