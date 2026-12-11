@@ -246,9 +246,9 @@ test("AI route returns a safe error when the provider request fails", async () =
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ problem: "A sample problem" })
   }), testEnv);
-  assert.equal(response.status, 502);
+  assert.equal(response.status, 503);
   const body = await response.json();
-  assert.equal(body.error, "TRAPA could not reach the AI service. Please try again later.");
+  assert.equal(body.error, "The AI service could not complete this request. Please try again later.");
 });
 
 
@@ -291,7 +291,7 @@ test("AI route explains exhausted provider credits without exposing private deta
 
   assert.equal(response.status, 503);
   const body = await response.json();
-  assert.match(body.error, /no available API credits/);
+  assert.match(body.error, /available API credits or capacity/);
   assert.equal(JSON.stringify(body).includes("private billing detail"), false);
 });
 
