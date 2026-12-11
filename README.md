@@ -22,9 +22,9 @@ You can use TRAPA as a website without creating an account or paying a Play Stor
 
 ## AI service status
 
-The private API is deployed on Railway at `https://trapa-api-production.up.railway.app`. Its health endpoint responds successfully and reports that the required AI settings are present. Browser preflight/CORS checks also pass.
+The private API is deployed on Railway at `https://trapa-api-production.up.railway.app`. Its health endpoint and browser preflight/CORS checks respond successfully. A healthy API response only confirms that the service is reachable; it does not prove that an AI provider can complete a request.
 
-**The live AI answer test is not yet available.** The OpenAI API account has an exhausted credit balance (`insufficient_quota / credit_balance_exhausted`). A Groq provider integration has also been deployed as an alternative, but its server-side `GROQ_API_KEY` has not yet been configured. Until a provider key with available free-tier or paid usage is configured and an end-to-end request succeeds, TRAPA cannot return live AI answers. A ChatGPT subscription does not automatically include API credits.
+**Live AI answers are not yet operational.** The OpenAI API provider has returned an exhausted-credit error (`insufficient_quota / credit_balance_exhausted`). The Groq fallback integration is deployed, but its server-side `GROQ_API_KEY` has not yet been configured. A live AI answer will only be considered ready after a provider with available capacity is configured and a real end-to-end request succeeds. A ChatGPT subscription does not automatically include API credits.
 
 The website requires the visitor to actively consent before sending a brief to the AI provider. Responses, when available, are preliminary AI-generated ideas; web research and independent fact verification are not enabled. Provider credentials stay server-side and must never be placed in the website code or shared in chat.
 
