@@ -95,6 +95,36 @@ test("founder OAuth rejects oversized GitHub token responses safely", async () =
   assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
 });
 
+test("founder OAuth rejects oversized GitHub user-profile responses safely", async () => {
+  const env = {
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough"
+  };
+  const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
+  const authorizeUrl = new URL(login.headers.get("Location"));
+  const stateCookie = login.headers.get("Set-Cookie").split(";")[0];
+
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/login/oauth/access_token")) {
+      return new Response(JSON.stringify({ access_token: "short-lived-test-token" }), { status: 200 });
+    }
+    if (String(url) === "https://api.github.com/user") {
+      return new Response(JSON.stringify({ login: "x".repeat(70000) }), { status: 200 });
+    }
+    throw new Error("Unexpected OAuth request");
+  };
+
+  const callbackUrl = new URL("https://trapa-api.example/api/founder/callback");
+  callbackUrl.searchParams.set("code", "test-code");
+  callbackUrl.searchParams.set("state", authorizeUrl.searchParams.get("state"));
+  const callback = await worker.fetch(new Request(callbackUrl, { headers: { Cookie: stateCookie } }), env);
+  assert.equal(callback.status, 502);
+  assert.match(await callback.text(), /temporarily unavailable/);
+  assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
+});
+
 test("health route reports configuration without exposing secrets", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: origin }
