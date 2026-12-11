@@ -600,7 +600,7 @@ test("Gemini usage limits return a safe unavailable response", async () => {
 
   assert.equal(response.status, 503);
   const body = await response.json();
-  assert.match(body.error, /free or usage limit/);
+  assert.match(body.error, /available API credits or capacity/);
   assert.equal(JSON.stringify(body).includes("private quota details"), false);
 });
 
@@ -650,7 +650,7 @@ test("Groq rate limits return a safe temporary-unavailable response", async () =
 
   assert.equal(response.status, 503);
   const body = await response.json();
-  assert.match(body.error, /free or usage limit/);
+  assert.match(body.error, /available API credits or capacity/);
   assert.equal(JSON.stringify(body).includes("private rate-limit details"), false);
   assert.equal(JSON.stringify(body).includes("server-only-groq-secret"), false);
 });
