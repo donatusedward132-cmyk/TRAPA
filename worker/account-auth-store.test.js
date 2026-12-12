@@ -84,3 +84,49 @@ test("invalid challenge inputs are rejected before database access", async () =>
   await assert.rejects(consumeAccountChallenge(pool, new Uint8Array(8), "sign_in"), /32 bytes/);
   assert.equal(pool.calls.length, 0);
 });
+
+
+import { consumeSignInChallengeAndCreateSession } from "./account-auth-store.js";
+
+test("valid sign-in challenge and session are committed atomically", async () => {
+  const sessionHash = new Uint8Array(32).fill(9);
+  const sessionExpiry = new Date(Date.now() + 60 * 60 * 1000);
+  const pool = makePool((sql, params) => {
+    if (sql.includes("UPDATE trapa_auth_challenges")) {
+      assert.deepEqual(params[0], Buffer.from(hash));
+      return { rows: [{ user_id: "4" }] };
+    }
+    if (sql.includes("INSERT INTO trapa_sessions")) {
+      assert.equal(params[0], "4");
+      assert.deepEqual(params[1], Buffer.from(sessionHash));
+      assert.equal(params[2].getTime(), sessionExpiry.getTime());
+      return { rows: [{ id: "31", user_id: "4", expires_at: sessionExpiry }] };
+    }
+    return { rows: [] };
+  });
+  const result = await consumeSignInChallengeAndCreateSession(pool, hash, sessionHash, sessionExpiry);
+  assert.deepEqual(result, { session_id: "31", user_id: "4", expires_at: sessionExpiry });
+  assert.equal(pool.calls[0].sql, "BEGIN");
+  assert.equal(pool.calls.at(-2).sql, "COMMIT");
+});
+
+test("invalid or replayed sign-in challenge creates no session", async () => {
+  const pool = makePool(sql => sql.includes("UPDATE trapa_auth_challenges") ? { rows: [] } : { rows: [] });
+  const result = await consumeSignInChallengeAndCreateSession(
+    pool, hash, new Uint8Array(32).fill(9), new Date(Date.now() + 60_000)
+  );
+  assert.equal(result, null);
+  assert.equal(pool.calls.some(call => call.sql.includes("INSERT INTO trapa_sessions")), false);
+  assert.ok(pool.calls.some(call => call.sql === "ROLLBACK"));
+});
+
+test("sign-in session lifetime cannot exceed seven days", async () => {
+  const pool = makePool(() => ({ rows: [] }));
+  await assert.rejects(
+    consumeSignInChallengeAndCreateSession(
+      pool, hash, new Uint8Array(32).fill(9), new Date(Date.now() + 8 * 24 * 60 * 60 * 1000)
+    ),
+    /seven-day limit/
+  );
+  assert.equal(pool.calls.length, 0);
+});
