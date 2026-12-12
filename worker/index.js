@@ -275,6 +275,123 @@ export default {
       }
     }
 
+    // Customer project APIs are dormant until a verified session exists.
+    // Account ownership always comes from the database-backed session, never request JSON.
+    if (url.pathname === "/api/projects" || url.pathname.startsWith("/api/projects/")) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(request.method)) {
+        return json({ error: "Method not allowed." }, 405, origin);
+      }
+      if (!env.TRAPA_DB_POOL) return json({ error: "Account storage is not available yet." }, 503, origin);
+      if (request.method !== "GET" && (!origin || !ALLOWED_ORIGINS.has(origin))) {
+        return json({ error: "A trusted app origin is required." }, 403, origin);
+      }
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Account protection is unavailable." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-projects:" + clientIp });
+        if (!rate.success) return json({ error: "Too many account requests. Please wait and try again." }, 429, origin);
+      } catch {
+        return json({ error: "Account protection is temporarily unavailable." }, 503, origin);
+      }
+
+      const { readSessionCookie, hashOpaqueToken } = await import("./account-security.js");
+      const {
+        findActiveAccountSession,
+        createAccountProject,
+        listAccountProjects,
+        getAccountProject,
+        updateAccountProject,
+        deleteAccountProject
+      } = await import("./account-store.js");
+      const rawToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!rawToken) return json({ error: "Please sign in to access saved projects." }, 401, origin);
+
+      let account;
+      try {
+        const digestHex = await hashOpaqueToken(rawToken);
+        const digest = Uint8Array.from(digestHex.match(/.{2}/g), byte => parseInt(byte, 16));
+        account = await findActiveAccountSession(env.TRAPA_DB_POOL, digest);
+      } catch {
+        return json({ error: "Your account session could not be verified." }, 503, origin);
+      }
+      if (!account?.user_id) return json({ error: "Please sign in to access saved projects." }, 401, origin);
+
+      const projectId = url.pathname === "/api/projects" ? null : url.pathname.slice("/api/projects/".length);
+      if (projectId !== null && (!projectId || projectId.includes("/"))) {
+        return json({ error: "Project not found." }, 404, origin);
+      }
+
+      if (request.method === "GET" && projectId === null) {
+        try {
+          const projects = await listAccountProjects(env.TRAPA_DB_POOL, String(account.user_id));
+          return json({ projects }, 200, origin);
+        } catch {
+          return json({ error: "Saved projects could not be loaded." }, 503, origin);
+        }
+      }
+
+      if (request.method === "GET") {
+        try {
+          const project = await getAccountProject(env.TRAPA_DB_POOL, String(account.user_id), projectId);
+          return project ? json({ project }, 200, origin) : json({ error: "Project not found." }, 404, origin);
+        } catch {
+          return json({ error: "Saved project could not be loaded." }, 503, origin);
+        }
+      }
+
+      if (request.method === "DELETE") {
+        try {
+          const deleted = await deleteAccountProject(env.TRAPA_DB_POOL, String(account.user_id), projectId);
+          return deleted ? json({ deleted: true }, 200, origin) : json({ error: "Project not found." }, 404, origin);
+        } catch {
+          return json({ error: "Saved project could not be deleted." }, 503, origin);
+        }
+      }
+
+      const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (mediaType !== "application/json") return json({ error: "Please submit project data as JSON." }, 415, origin);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      let body;
+      try {
+        const reader = request.body?.getReader();
+        if (!reader) return json({ error: "Please submit project data." }, 400, origin);
+        const chunks = [];
+        let totalBytes = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_BODY_BYTES) {
+            await reader.cancel();
+            return json({ error: "Request is too large." }, 413, origin);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        body = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return json({ error: "Please submit valid project JSON." }, 400, origin);
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.title !== "string" ||
+          !body.payload || typeof body.payload !== "object" || Array.isArray(body.payload)) {
+        return json({ error: "A project title and object payload are required." }, 400, origin);
+      }
+      try {
+        if (request.method === "POST") {
+          const project = await createAccountProject(env.TRAPA_DB_POOL, String(account.user_id), body.title, body.payload);
+          return json({ project }, 201, origin);
+        }
+        const project = await updateAccountProject(env.TRAPA_DB_POOL, String(account.user_id), projectId, body.title, body.payload);
+        return project ? json({ project }, 200, origin) : json({ error: "Project not found." }, 404, origin);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return json({ error: "Please check the project title and data size." }, 400, origin);
+        return json({ error: "Saved project could not be stored." }, 503, origin);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       let database = "not_configured";
       if (env.TRAPA_DB_POOL) {
