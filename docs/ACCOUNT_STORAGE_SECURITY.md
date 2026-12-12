@@ -93,3 +93,8 @@ The current adapter change is a safeguard for public-edge traffic, not a complet
 ## Challenge-attempt counter status
 
 The `failed_attempts` column is currently a schema placeholder: the storage helpers check that it is below the threshold, but no helper increments it. It must not be represented as an active lockout or brute-force control. High-entropy 256-bit challenge tokens make online guessing impractical, but public challenge-creation and consumption routes still require shared per-IP and per-email rate limits, resend cooldowns, enumeration-safe responses, and monitoring before activation. Either implement and test a meaningful attempt-accounting design or remove the unused counter before the public authentication milestone.
+
+
+## Project quota status
+
+The current storage helpers cap each project payload at 7,000 UTF-8 bytes and limit a list response to 100 rows, but they do **not** yet enforce a maximum number of projects per account. The migration-level JSONB size constraint now matches the 7,000-byte helper ceiling, so alternate database writers cannot silently store larger project documents. A per-account project-count quota still needs a concurrency-safe database implementation and tests before cloud projects are enabled. Do not treat the list limit as an account storage quota.
