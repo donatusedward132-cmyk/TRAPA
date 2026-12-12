@@ -10,7 +10,7 @@ const certificate = [
 
 test("enables strict TLS verification when the Railway CA certificate is configured", () => {
   const result = railwayDatabaseTls(certificate);
-  assert.equal(result.verified, true);
+  assert.equal(result.configured, true);
   assert.equal(result.ssl.rejectUnauthorized, true);
   assert.equal(result.ssl.ca, certificate);
 });
@@ -18,7 +18,7 @@ test("enables strict TLS verification when the Railway CA certificate is configu
 test("keeps legacy TLS mode explicit when the CA certificate is absent or malformed", () => {
   for (const value of [undefined, "", "not a certificate", "-----BEGIN CERTIFICATE-----broken"]) {
     const result = railwayDatabaseTls(value);
-    assert.equal(result.verified, false);
+    assert.equal(result.configured, false);
     assert.equal(result.ssl.rejectUnauthorized, false);
     assert.equal("ca" in result.ssl, false);
   }
