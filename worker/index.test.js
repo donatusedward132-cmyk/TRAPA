@@ -168,6 +168,9 @@ test("preflight request returns CORS policy for the TRAPA website", async () => 
   }), {});
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.match(response.headers.get("Access-Control-Allow-Methods"), /PUT/);
+  assert.match(response.headers.get("Access-Control-Allow-Methods"), /DELETE/);
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
 });
@@ -294,8 +297,7 @@ test("AI route rejects non-JSON content types", async () => {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "text/plain" },
     body: "problem"
-  }), testEnv);
-  assert.equal(response.status, 415);
+  }), testEnv);  assert.equal(response.status, 415);
 });
 
 test("AI route returns a safe error when the provider request fails", async () => {
@@ -594,8 +596,7 @@ test("health route reports an unavailable database without exposing its error", 
     TRAPA_DB_POOL: { query: async () => { throw new Error("private database detail"); } }
   });
   assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.database, "unavailable");
+  const body = await response.json();  assert.equal(body.database, "unavailable");
   assert.equal(JSON.stringify(body).includes("private database detail"), false);
 });
 
@@ -894,8 +895,7 @@ test("AI route rejects oversized provider response bodies before JSON parsing", 
     body: JSON.stringify({ problem: "A sample problem" })
   }), testEnv);
   assert.equal(response.status, 502);
-  const body = await response.json();
-  assert.equal(body.error, "TRAPA received an empty response. Please try again.");
+  const body = await response.json();  assert.equal(body.error, "TRAPA received an empty response. Please try again.");
   assert.equal(JSON.stringify(body).includes("x".repeat(100)), false);
 });
 
@@ -972,4 +972,148 @@ test("founder subscriber records require an authenticated founder before databas
   assert.equal(response.status, 401);
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
+});
+
+
+import { createOpaqueToken, hashOpaqueToken, SESSION_COOKIE_NAME } from "./account-security.js";
+
+test("customer project API derives ownership from a verified database session", async () => {
+  const token = createOpaqueToken();
+  const digest = Buffer.from(await hashOpaqueToken(token), "hex");
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) {
+        return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+      }
+      if (sql.includes("FROM trapa_projects")) {
+        return { rows: [{ id: "9", title: "Flood plan", payload: { steps: [] } }] };
+      }
+      throw new Error("Unexpected database query");
+    }
+  };
+  const env = {
+    TRAPA_DB_POOL: pool,
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const url = "https://trapa-api.example/api/projects";
+  const unauthenticated = await worker.fetch(new Request(url, {
+    headers: { Origin: origin }
+  }), env);
+  assert.equal(unauthenticated.status, 401);
+
+  const response = await worker.fetch(new Request(url, {
+    headers: {
+      Origin: origin,
+      Cookie: `${SESSION_COOKIE_NAME}=${token}`
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.projects[0].title, "Flood plan");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params[0].toString("hex"), digest.toString("hex"));
+  assert.equal(calls[1].params[0], "12");
+});
+
+
+test("project create, update and delete routes always use the authenticated account owner", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const execute = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes("FROM trapa_sessions")) return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+    if (sql.startsWith("SELECT COUNT(*)")) return { rows: [{ project_count: "0" }] };
+    if (sql.includes("INSERT INTO trapa_projects")) return { rows: [{ id: "9", title: params[1], payload: JSON.parse(params[2]) }] };
+    if (sql.includes("UPDATE trapa_projects")) return { rows: [{ id: "9", title: params[2], payload: JSON.parse(params[3]) }] };
+    if (sql.includes("DELETE FROM trapa_projects")) return { rows: [{ id: "9" }], rowCount: 1 };
+    return { rows: [] };
+  };
+  const pool = {
+    query: execute,
+    async connect() {
+      return { query: execute, release() { calls.push({ sql: "RELEASE", params: [] }); } };
+    }
+  };
+  const env = { TRAPA_DB_POOL: pool, TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } };
+  const headers = { Origin: origin, Cookie: `${SESSION_COOKIE_NAME}=${token}`, "Content-Type": "application/json" };
+  const payload = { plan: "safe route" };
+
+  const created = await worker.fetch(new Request("https://trapa-api.example/api/projects", {
+    method: "POST", headers, body: JSON.stringify({ title: "Flood safety", payload, user_id: "999" })
+  }), env);
+  assert.equal(created.status, 201);
+  assert.equal((await created.json()).project.title, "Flood safety");
+
+  const updated = await worker.fetch(new Request("https://trapa-api.example/api/projects/9", {
+    method: "PUT", headers, body: JSON.stringify({ title: "Updated plan", payload, user_id: "999" })
+  }), env);
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json()).project.title, "Updated plan");
+
+  const deleted = await worker.fetch(new Request("https://trapa-api.example/api/projects/9", {
+    method: "DELETE", headers
+  }), env);
+  assert.equal(deleted.status, 200);
+  assert.equal((await deleted.json()).deleted, true);
+
+  const projectCalls = calls.filter(call => /(?:INSERT INTO trapa_projects|UPDATE trapa_projects|DELETE FROM trapa_projects)/.test(call.sql));
+  assert.equal(projectCalls.length, 3);
+  assert.equal(projectCalls[0].params[0], "12");
+  assert.equal(projectCalls[1].params[1], "12");
+  assert.equal(projectCalls[2].params[1], "12");
+  assert.equal(projectCalls.some(call => call.params.includes("999")), false);
+});
+
+
+test("one account cannot read, update or delete another account's project", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) {
+        return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+      }
+      if (sql.includes("FROM trapa_projects")) return { rows: [] };
+      if (sql.includes("UPDATE trapa_projects")) return { rows: [] };
+      if (sql.includes("DELETE FROM trapa_projects")) return { rows: [], rowCount: 0 };
+      throw new Error("Unexpected database query");
+    }
+  };
+  const env = {
+    TRAPA_DB_POOL: pool,
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const headers = {
+    Origin: origin,
+    Cookie: `${SESSION_COOKIE_NAME}=${token}`,
+    "Content-Type": "application/json"
+  };
+
+  const read = await worker.fetch(new Request("https://trapa-api.example/api/projects/77", {
+    headers
+  }), env);
+  assert.equal(read.status, 404);
+
+  const update = await worker.fetch(new Request("https://trapa-api.example/api/projects/77", {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ title: "Attempted change", payload: { private: true } })
+  }), env);
+  assert.equal(update.status, 404);
+
+  const remove = await worker.fetch(new Request("https://trapa-api.example/api/projects/77", {
+    method: "DELETE",
+    headers
+  }), env);
+  assert.equal(remove.status, 404);
+
+  const projectCalls = calls.filter(call => /(?:FROM trapa_projects|UPDATE trapa_projects|DELETE FROM trapa_projects)/.test(call.sql));
+  assert.equal(projectCalls.length, 3);
+  for (const call of projectCalls) {
+    const ownerParam = call.sql.includes("UPDATE trapa_projects") ? call.params[1] : call.params.at(-1);
+    assert.equal(ownerParam, "12");
+  }
 });

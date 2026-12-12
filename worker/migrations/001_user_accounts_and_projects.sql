@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS trapa_auth_challenges (
   purpose TEXT NOT NULL CHECK (purpose IN ('sign_in', 'verify_email')),
   expires_at TIMESTAMPTZ NOT NULL,
   consumed_at TIMESTAMPTZ,
-  failed_attempts SMALLINT NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 10),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT trapa_auth_challenge_hash_length CHECK (octet_length(token_hash) = 32),
   CONSTRAINT trapa_auth_challenge_expiry CHECK (expires_at > created_at)
@@ -58,10 +57,24 @@ CREATE TABLE IF NOT EXISTS trapa_projects (
   payload JSONB NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT trapa_project_payload_size CHECK (octet_length(payload::text) <= 65536)
+  CONSTRAINT trapa_project_payload_size CHECK (octet_length(payload::text) <= 7000)
 );
 
 CREATE INDEX IF NOT EXISTS trapa_projects_user_updated_idx
   ON trapa_projects (user_id, updated_at DESC, id DESC);
+
+
+-- Shared abuse-control counters. Keys are HMAC digests, never raw IP/email values.
+CREATE TABLE IF NOT EXISTS trapa_rate_limits (
+  key_hash BYTEA PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL,
+  window_expires_at TIMESTAMPTZ NOT NULL,
+  request_count INTEGER NOT NULL CHECK (request_count >= 1),
+  CONSTRAINT trapa_rate_limit_hash_length CHECK (octet_length(key_hash) = 32),
+  CONSTRAINT trapa_rate_limit_window CHECK (window_expires_at > window_started_at)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_rate_limits_expiry_idx
+  ON trapa_rate_limits (window_expires_at);
 
 COMMIT;
