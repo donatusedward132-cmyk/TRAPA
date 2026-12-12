@@ -8,16 +8,21 @@ const origin = "https://donatusedward132-cmyk.github.io";
 async function submitProject(payload) {
   const token = createOpaqueToken();
   const calls = [];
+  const execute = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes("FROM trapa_sessions")) {
+      return { rows: [{ user_id: "12", expires_at: "2027-01-01T00:00:00Z", revoked_at: null }] };
+    }
+    if (sql.startsWith("SELECT COUNT(*)")) return { rows: [{ project_count: "0" }] };
+    if (sql.includes("INSERT INTO trapa_projects")) {
+      return { rows: [{ id: "9", title: params[1], payload: JSON.parse(params[2]) }] };
+    }
+    return { rows: [] };
+  };
   const pool = {
-    async query(sql, params) {
-      calls.push({ sql, params });
-      if (sql.includes("FROM trapa_sessions")) {
-        return { rows: [{ user_id: "12", expires_at: "2027-01-01T00:00:00Z", revoked_at: null }] };
-      }
-      if (sql.includes("INSERT INTO trapa_projects")) {
-        return { rows: [{ id: "9", title: params[1], payload: JSON.parse(params[2]) }] };
-      }
-      throw new Error("Unexpected database query");
+    query: execute,
+    async connect() {
+      return { query: execute, release() { calls.push({ sql: "RELEASE", params: [] }); } };
     }
   };
   const response = await worker.fetch(new Request("https://trapa-api.example/api/projects", {
