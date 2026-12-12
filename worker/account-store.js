@@ -1,4 +1,5 @@
 const MAX_PROJECT_BYTES = 7_000; // Leave room for title/envelope within Railway's 12 KB request limit.
+const MAX_PROJECTS_PER_ACCOUNT = 100;
 const MAX_PROJECT_TITLE = 120;
 const MAX_POSTGRES_BIGINT = 9_223_372_036_854_775_807n;
 const PROJECT_COLUMNS = "id, title, payload, created_at, updated_at";
@@ -78,13 +79,38 @@ export async function revokeAccountSession(pool, tokenHash) {
 
 export async function createAccountProject(pool, userId, title, payload) {
   requirePool(pool);
+  if (typeof pool.connect !== "function") throw new TypeError("Database transaction support is required");
   const id = validUserId(userId);
   const project = validProjectInput(title, payload);
-  const result = await pool.query(
-    `INSERT INTO trapa_projects (user_id, title, payload) VALUES ($1, $2, $3::jsonb) RETURNING ${PROJECT_COLUMNS}`,
-    [id, project.title, project.serialized]
-  );
-  return result.rows[0] ?? null;
+  const client = await pool.connect();
+  let transactionOpen = false;
+  try {
+    await client.query("BEGIN");
+    transactionOpen = true;
+    // Serialize project creation per account; the lock is held through COMMIT.
+    await client.query("SELECT pg_advisory_xact_lock($1::bigint)", [id]);
+    const count = await client.query(
+      "SELECT COUNT(*)::text AS project_count FROM trapa_projects WHERE user_id = $1",
+      [id]
+    );
+    if (Number(count.rows[0]?.project_count ?? 0) >= MAX_PROJECTS_PER_ACCOUNT) {
+      throw new RangeError("This account has reached its project limit");
+    }
+    const result = await client.query(
+      `INSERT INTO trapa_projects (user_id, title, payload) VALUES ($1, $2, $3::jsonb) RETURNING ${PROJECT_COLUMNS}`,
+      [id, project.title, project.serialized]
+    );
+    await client.query("COMMIT");
+    transactionOpen = false;
+    return result.rows[0] ?? null;
+  } catch (error) {
+    if (transactionOpen) {
+      try { await client.query("ROLLBACK"); } catch { /* Preserve the original error. */ }
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function listAccountProjects(pool, userId, limit = 50) {
