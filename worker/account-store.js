@@ -1,4 +1,4 @@
-const MAX_PROJECT_BYTES = 65_536;
+const MAX_PROJECT_BYTES = 8_192; // Keep stored payloads below Railway's 12 KB request-body ceiling.
 const MAX_PROJECT_TITLE = 120;
 const PROJECT_COLUMNS = "id, title, payload, created_at, updated_at";
 
