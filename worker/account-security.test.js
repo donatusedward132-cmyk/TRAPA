@@ -90,11 +90,15 @@ import {
 
 function mockPool(handler) {
   const calls = [];
+  const execute = async (sql, params = []) => {
+    calls.push({ sql, params });
+    return handler(sql, params);
+  };
   return {
     calls,
-    async query(sql, params) {
-      calls.push({ sql, params });
-      return handler(sql, params);
+    query: execute,
+    async connect() {
+      return { query: execute, release() { calls.push({ sql: "RELEASE", params: [] }); } };
     }
   };
 }
@@ -118,11 +122,12 @@ test("account sessions persist only a 32-byte digest and support lookup/revocati
 
 test("every project operation is scoped to the authenticated account", async () => {
   const pool = mockPool((sql) => {
+    if (sql.startsWith("SELECT COUNT(*)")) return { rows: [{ project_count: "0" }] };
     if (sql.startsWith("SELECT")) return { rows: [{ id: "9", title: "Flood plan", payload: { steps: [] } }] };
     if (sql.startsWith("INSERT")) return { rows: [{ id: "9", title: "Flood plan", payload: { steps: [] } }] };
     if (sql.startsWith("UPDATE")) return { rows: [{ id: "9", title: "Updated", payload: { steps: [] } }], rowCount: 1 };
     if (sql.startsWith("DELETE")) return { rows: [{ id: "9" }], rowCount: 1 };
-    throw new Error("Unexpected query");
+    return { rows: [] };
   });
   await createAccountProject(pool, "12", "Flood plan", { steps: [] });
   await listAccountProjects(pool, "12");
@@ -138,10 +143,17 @@ test("every project operation is scoped to the authenticated account", async () 
       assert.ok(call.sql.includes("user_id = $1") || call.sql.includes("user_id = $2"));
     }
   }
-  assert.deepEqual(pool.calls[0].params.slice(0, 2), ["12", "Flood plan"]);
-  assert.equal(pool.calls[2].params[1], "12");
-  assert.equal(pool.calls[3].params[1], "12");
-  assert.equal(pool.calls[4].params[1], "12");
+  const projectCalls = pool.calls.filter(call => call.sql.includes("trapa_projects"));
+  const insertCall = projectCalls.find(call => call.sql.startsWith("INSERT"));
+  const listCall = projectCalls.find(call => call.sql.includes("ORDER BY"));
+  const getCall = projectCalls.find(call => call.sql.includes("id = $2") && call.sql.startsWith("SELECT"));
+  const updateCall = projectCalls.find(call => call.sql.startsWith("UPDATE"));
+  const deleteCall = projectCalls.find(call => call.sql.startsWith("DELETE"));
+  assert.deepEqual(insertCall.params.slice(0, 2), ["12", "Flood plan"]);
+  assert.equal(listCall.params[0], "12");
+  assert.equal(getCall.params[0], "12");
+  assert.equal(updateCall.params[0], "12");
+  assert.equal(deleteCall.params[0], "12");
 });
 
 test("project storage rejects invalid owners, titles, payloads and oversized data", async () => {
