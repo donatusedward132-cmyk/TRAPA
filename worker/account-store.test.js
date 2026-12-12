@@ -52,7 +52,8 @@ test("accepts project payloads within the 7,000-byte request budget", async () =
   const payload = { note: "x".repeat(6_980) };
   const result = await createAccountProject(pool, "12", "Safety project", payload);
   assert.equal(result.title, "Safety project");
-  assert.equal(pool.calls.length, 1);
+  assert.ok(pool.calls.some(call => call.sql.startsWith("INSERT INTO trapa_projects")));
+  assert.equal(pool.calls.some(call => call.sql === "COMMIT"), true);
 });
 
 test("rejects project payloads above 7,000 bytes before database access", async () => {
