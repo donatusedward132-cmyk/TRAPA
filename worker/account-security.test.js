@@ -151,9 +151,9 @@ test("every project operation is scoped to the authenticated account", async () 
   const deleteCall = projectCalls.find(call => call.sql.startsWith("DELETE"));
   assert.deepEqual(insertCall.params.slice(0, 2), ["12", "Flood plan"]);
   assert.equal(listCall.params[0], "12");
-  assert.equal(getCall.params[0], "12");
-  assert.equal(updateCall.params[0], "12");
-  assert.equal(deleteCall.params[0], "12");
+  assert.equal(getCall.params[1], "12");
+  assert.equal(updateCall.params[1], "12");
+  assert.equal(deleteCall.params[1], "12");
 });
 
 test("project storage rejects invalid owners, titles, payloads and oversized data", async () => {
