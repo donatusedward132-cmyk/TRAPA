@@ -317,6 +317,9 @@ export default {
       if (!account?.user_id) return json({ error: "Please sign in to access saved projects." }, 401, origin);
 
       const projectId = url.pathname === "/api/projects" ? null : url.pathname.slice("/api/projects/".length);
+      if ((request.method === "POST" && projectId !== null) || ((request.method === "PUT" || request.method === "DELETE") && projectId === null)) {
+        return json({ error: "Project not found." }, 404, origin);
+      }
       if (projectId !== null && (!projectId || projectId.includes("/"))) {
         return json({ error: "Project not found." }, 404, origin);
       }
