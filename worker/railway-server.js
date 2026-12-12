@@ -2,9 +2,11 @@ import { createServer } from "node:http";
 import app from "./index.js";
 import { responseHeadersForNode } from "./railway-response-headers.js";
 import { applyRailwayClientIp } from "./railway-client-ip.js";
+import { railwayDatabaseTls } from "./railway-db-tls.js";
 import pg from "pg";
 const { Pool } = pg;
-const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
+const databaseTls = railwayDatabaseTls(process.env.TRAPA_DB_CA_CERT);
+const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: databaseTls.ssl, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
 
 // This in-process limiter is a lightweight single-replica safeguard, not a
 // substitute for a shared production rate-limit service.
@@ -107,6 +109,7 @@ const port = Number(process.env.PORT || 3000);
 server.listen(port, "0.0.0.0", () => {
   // Log only presence flags; never print credential values.
   console.log("TRAPA AI environment check", {
+    databaseCaConfigured: databaseTls.verified,
     openaiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
     openaiModelPresent: Boolean(process.env.OPENAI_MODEL),
     geminiKeyPresent: Boolean(process.env.GEMINI_API_KEY),
