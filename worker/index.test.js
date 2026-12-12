@@ -1111,6 +1111,7 @@ test("one account cannot read, update or delete another account's project", asyn
   const projectCalls = calls.filter(call => /(?:FROM trapa_projects|UPDATE trapa_projects|DELETE FROM trapa_projects)/.test(call.sql));
   assert.equal(projectCalls.length, 3);
   for (const call of projectCalls) {
-    assert.equal(call.params.at(-1), "12");
+    const ownerParam = call.sql.includes("UPDATE trapa_projects") ? call.params[1] : call.params.at(-1);
+    assert.equal(ownerParam, "12");
   }
 });
