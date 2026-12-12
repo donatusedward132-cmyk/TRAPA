@@ -8,7 +8,7 @@ This document describes a storage primitive only. It does not enable browser not
 - Use AES-256-GCM with a fresh 12-byte random nonce per value and a 16-byte authentication tag.
 - Store the binary envelope as `nonce || authentication-tag || ciphertext`, matching the minimum and maximum sizes in migration 002.
 - Authenticate the account's database ID and field name as additional authenticated data. A value cannot be moved to another account or another subscription column and still decrypt.
-- Keep the 32-byte encryption key in a server-side secret named `TRAPA_PUSH_ENCRYPTION_KEY`, encoded as unpadded base64url. Never put it in Git, browser code, a URL, logs, or a message to ChatGPT.
+- Keep the 32-byte encryption key in a server-side secret named `TRAPA_PUSH_ENCRYPTION_KEY`, encoded as unpadded base64url. Keep a separate 32-byte HMAC key in `TRAPA_PUSH_ENDPOINT_HASH_KEY` for endpoint digests. Never put either key in Git, browser code, a URL, logs, or a message to ChatGPT.
 - Do not reuse the session-signing secret, database password, provider API key, or any other key for push encryption.
 
 Generate a key locally with Node.js 22:
