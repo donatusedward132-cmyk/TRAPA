@@ -2,16 +2,50 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAccountProject, getAccountProject, updateAccountProject, deleteAccountProject } from "./account-store.js";
 
-function makePool() {
+function makePool(projectCount = "0") {
   const calls = [];
-  return {
-    calls,
+  const client = {
     async query(sql, params) {
       calls.push({ sql, params });
-      return { rows: [{ id: "1", title: params[1], payload: JSON.parse(params[2]) }] };
-    }
+      if (sql.startsWith("SELECT COUNT(*)")) return { rows: [{ project_count: projectCount }] };
+      if (sql.startsWith("INSERT INTO trapa_projects")) {
+        return { rows: [{ id: "1", title: params[1], payload: JSON.parse(params[2]) }] };
+      }
+      return { rows: [] };
+    },
+    release() { calls.push({ sql: "RELEASE" }); }
   };
+  return { calls, async connect() { return client; } };
 }
+
+
+test("serializes project creation and checks the per-account quota inside one transaction", async () => {
+  const pool = makePool();
+  await createAccountProject(pool, "12", "Safety project", { safe: true });
+  const sql = pool.calls.map(call => call.sql);
+  assert.deepEqual(sql.slice(0, 5), [
+    "BEGIN",
+    "SELECT pg_advisory_xact_lock($1::bigint)",
+    "SELECT COUNT(*)::text AS project_count FROM trapa_projects WHERE user_id = $1",
+    "INSERT INTO trapa_projects (user_id, title, payload) VALUES ($1, $2, $3::jsonb) RETURNING id, title, payload, created_at, updated_at",
+    "COMMIT"
+  ]);
+  assert.equal(pool.calls[1].params[0], "12");
+  assert.equal(pool.calls[2].params[0], "12");
+  assert.equal(pool.calls.at(-1).sql, "RELEASE");
+});
+
+test("rejects project creation at 100 projects and rolls back without inserting", async () => {
+  const pool = makePool("100");
+  await assert.rejects(
+    createAccountProject(pool, "12", "Over quota", { safe: true }),
+    /project limit/
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.ok(sql.includes("ROLLBACK"));
+  assert.equal(sql.some(statement => statement.startsWith("INSERT INTO trapa_projects")), false);
+  assert.equal(sql.at(-1), "RELEASE");
+});
 
 test("accepts project payloads within the 7,000-byte request budget", async () => {
   const pool = makePool();
