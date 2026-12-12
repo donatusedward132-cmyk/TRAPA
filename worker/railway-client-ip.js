@@ -11,3 +11,12 @@ export function railwayClientIp(headers) {
   if (!candidate || candidate.includes(",") || isIP(candidate) === 0) return null;
   return candidate;
 }
+
+// The adapter must discard a caller-provided CF-Connecting-IP and populate it
+// only from the validated Railway edge header.
+export function applyRailwayClientIp(targetHeaders, incomingHeaders) {
+  targetHeaders.delete("CF-Connecting-IP");
+  const clientIp = railwayClientIp(incomingHeaders);
+  if (clientIp) targetHeaders.set("CF-Connecting-IP", clientIp);
+  return clientIp;
+}
