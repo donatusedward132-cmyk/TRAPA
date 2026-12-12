@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS trapa_projects (
   payload JSONB NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT trapa_project_payload_size CHECK (octet_length(payload::text) <= 65536)
+  CONSTRAINT trapa_project_payload_size CHECK (octet_length(payload::text) <= 7000)
 );
 
 CREATE INDEX IF NOT EXISTS trapa_projects_user_updated_idx
