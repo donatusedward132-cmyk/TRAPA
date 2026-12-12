@@ -8,11 +8,11 @@ export function railwayDatabaseTls(caCertificate) {
   if (!validPem) {
     return {
       ssl: { rejectUnauthorized: false },
-      verified: false
+      configured: false
     };
   }
   return {
     ssl: { ca, rejectUnauthorized: true },
-    verified: true
+    configured: true
   };
 }
