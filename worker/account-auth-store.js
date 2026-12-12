@@ -92,7 +92,6 @@ export async function consumeAccountChallenge(pool, tokenHash, purposeInput) {
          AND purpose = $2
          AND consumed_at IS NULL
          AND expires_at > NOW()
-         AND failed_attempts < 10
        RETURNING user_id`,
       [hash, purpose]
     );
@@ -155,7 +154,6 @@ export async function consumeSignInChallengeAndCreateSession(pool, challengeHash
          AND purpose = 'sign_in'
          AND consumed_at IS NULL
          AND expires_at > NOW()
-         AND failed_attempts < 10
        RETURNING user_id`,
       [challengeDigest]
     );
