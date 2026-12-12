@@ -63,4 +63,18 @@ CREATE TABLE IF NOT EXISTS trapa_projects (
 CREATE INDEX IF NOT EXISTS trapa_projects_user_updated_idx
   ON trapa_projects (user_id, updated_at DESC, id DESC);
 
+
+-- Shared abuse-control counters. Keys are HMAC digests, never raw IP/email values.
+CREATE TABLE IF NOT EXISTS trapa_rate_limits (
+  key_hash BYTEA PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL,
+  window_expires_at TIMESTAMPTZ NOT NULL,
+  request_count INTEGER NOT NULL CHECK (request_count >= 1),
+  CONSTRAINT trapa_rate_limit_hash_length CHECK (octet_length(key_hash) = 32),
+  CONSTRAINT trapa_rate_limit_window CHECK (window_expires_at > window_started_at)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_rate_limits_expiry_idx
+  ON trapa_rate_limits (window_expires_at);
+
 COMMIT;
