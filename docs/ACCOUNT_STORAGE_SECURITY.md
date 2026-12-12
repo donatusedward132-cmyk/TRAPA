@@ -98,9 +98,9 @@ The API adapter now supports a Railway variable named `TRAPA_DB_CA_CERT`. When i
 
 If `TRAPA_DB_CA_CERT` is absent or malformed, the adapter retains the previous `rejectUnauthorized: false` compatibility mode and logs only that CA verification is not configured. This is an interim compatibility path, **not verified server identity**. Do not enable public accounts or store private user projects until the verified CA is configured and a real connection test succeeds. The helper has CI coverage for both strict and compatibility configurations; no production variable or database setting has been changed by this code update.
 
-## Challenge-attempt counter status
+## Authentication attempt controls
 
-The `failed_attempts` column is currently a schema placeholder: the storage helpers check that it is below the threshold, but no helper increments it. It must not be represented as an active lockout or brute-force control. High-entropy 256-bit challenge tokens make online guessing impractical, but public challenge-creation and consumption routes still require shared per-IP and per-email rate limits, resend cooldowns, enumeration-safe responses, and monitoring before activation. Either implement and test a meaningful attempt-accounting design or remove the unused counter before the public authentication milestone.
+The unused `failed_attempts` column has been removed from the initial schema and challenge-consumption SQL; TRAPA does not claim to have a per-challenge failed-attempt lockout. Challenge tokens are 256-bit random values whose SHA-256 digests are stored, making blind guessing impractical, but this does not replace abuse controls. No public challenge-creation or consumption routes are active. Before any such routes are enabled, implement and test shared, concurrency-safe per-IP and per-email rate limits, resend cooldowns, enumeration-safe responses, monitoring, and a clear recovery path.
 
 
 ## Project quota status
