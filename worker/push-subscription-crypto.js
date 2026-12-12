@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_BYTES = 12;
@@ -58,7 +58,7 @@ export function encryptPushSubscriptionValue(value, keyInput, userIdInput, field
   const key = decodeEncryptionKey(keyInput);
   const { userId, field } = validateContext(userIdInput, fieldInput);
   const plaintext = validatePlaintext(value, field);
-  const iv = Buffer.from(crypto.getRandomValues(new Uint8Array(IV_BYTES)));
+  const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(ALGORITHM, key, iv);
   cipher.setAAD(associatedData(userId, field));
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
