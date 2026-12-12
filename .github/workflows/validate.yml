@@ -23,6 +23,8 @@ jobs:
         run: node --check worker/index.js
       - name: Check Railway adapter JavaScript syntax
         run: node --check worker/railway-server.js
+      - name: Test Railway database TLS configuration
+        run: node --test worker/railway-db-tls.test.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Test account project API payload boundaries
