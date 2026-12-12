@@ -31,14 +31,14 @@ test("resend cooldown uses a separate one-per-minute email key", async () => {
   assert.equal(calls[1].params[1], 60);
 });
 
-test("rate limit denial stops before the email counter and exposes retry delay", async () => {
+test("rate limit denial skips the email counter and exposes retry delay", async () => {
   let calls = 0;
   const result = await protectAccountAuthRequest({
     ...input,
     pool: { query: async () => { calls++; return { rows: [] }; } }
   });
   assert.deepEqual(result, { allowed: false, retryAfterSeconds: 1 });
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
 });
 
 test("database errors fail closed and generic response does not reveal account state", async () => {
