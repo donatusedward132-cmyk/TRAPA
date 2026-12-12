@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import app from "./index.js";
+import { responseHeadersForNode } from "./railway-response-headers.js";
 import pg from "pg";
 const { Pool } = pg;
 const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
@@ -91,7 +92,7 @@ const server = createServer(async (incoming, outgoing) => {
       body: ["GET", "HEAD"].includes(incoming.method || "GET") ? undefined : body
     });
     const response = await app.fetch(request, env);
-    const responseHeaders = Object.fromEntries(response.headers.entries());
+    const responseHeaders = responseHeadersForNode(response);
     outgoing.writeHead(response.status, responseHeaders);
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch {
