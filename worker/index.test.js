@@ -973,3 +973,46 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+import { createOpaqueToken, hashOpaqueToken, SESSION_COOKIE_NAME } from "./account-security.js";
+
+test("customer project API derives ownership from a verified database session", async () => {
+  const token = createOpaqueToken();
+  const digest = Buffer.from(await hashOpaqueToken(token), "hex");
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) {
+        return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+      }
+      if (sql.includes("FROM trapa_projects")) {
+        return { rows: [{ id: "9", title: "Flood plan", payload: { steps: [] } }] };
+      }
+      throw new Error("Unexpected database query");
+    }
+  };
+  const env = {
+    TRAPA_DB_POOL: pool,
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const url = "https://trapa-api.example/api/projects";
+  const unauthenticated = await worker.fetch(new Request(url, {
+    headers: { Origin: origin }
+  }), env);
+  assert.equal(unauthenticated.status, 401);
+
+  const response = await worker.fetch(new Request(url, {
+    headers: {
+      Origin: origin,
+      Cookie: `${SESSION_COOKIE_NAME}=${token}`
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.projects[0].title, "Flood plan");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].params[0].toString("hex"), digest.toString("hex"));
+  assert.equal(calls[1].params[0], "12");
+});
