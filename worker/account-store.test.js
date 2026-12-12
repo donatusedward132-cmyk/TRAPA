@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAccountProject, updateAccountProject } from "./account-store.js";
+import { createAccountProject, getAccountProject, updateAccountProject, deleteAccountProject } from "./account-store.js";
 
 function makePool() {
   const calls = [];
@@ -37,4 +37,25 @@ test("applies the same payload ceiling to project updates", async () => {
     /Project data is too large/
   );
   assert.equal(pool.calls.length, 0);
+});
+
+test("project reads, updates and deletes are always scoped to the authenticated account", async () => {
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      return { rows: [], rowCount: 0 };
+    }
+  };
+
+  assert.equal(await getAccountProject(pool, "22", "91"), null);
+  assert.equal(await updateAccountProject(pool, "22", "91", "Updated", { safe: true }), null);
+  assert.equal(await deleteAccountProject(pool, "22", "91"), false);
+
+  assert.equal(calls.length, 3);
+  for (const call of calls) {
+    assert.match(call.sql, /WHERE id = \$1 AND user_id = \$2/);
+    assert.equal(call.params[0], "91");
+    assert.equal(call.params[1], "22");
+  }
 });
