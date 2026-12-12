@@ -130,7 +130,13 @@ test("every project operation is scoped to the authenticated account", async () 
   await updateAccountProject(pool, "12", "9", "Updated", { steps: [] });
   await deleteAccountProject(pool, "12", "9");
   for (const call of pool.calls) {
-    if (/trapa_projects/.test(call.sql)) assert.match(call.sql, /user_id = \$1|user_id = \$2/);
+    if (!/trapa_projects/.test(call.sql)) continue;
+    if (call.sql.startsWith("INSERT")) {
+      assert.match(call.sql, /INSERT INTO trapa_projects \\(user_id,/);
+      assert.equal(call.params[0], "12");
+    } else {
+      assert.match(call.sql, /user_id = \\$[12]/);
+    }
   }
   assert.deepEqual(pool.calls[0].params.slice(0, 2), ["12", "Flood plan"]);
   assert.equal(pool.calls[2].params[1], "12");
