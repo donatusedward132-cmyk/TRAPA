@@ -59,7 +59,7 @@ test("key, owner ID, field, and ciphertext inputs are strictly validated", () =>
 });
 
 test("field byte limits are enforced before encryption", () => {
-  assert.throws(() => encryptPushSubscriptionValue("x".repeat(8193), key, "42", "endpoint"));
-  assert.throws(() => encryptPushSubscriptionValue("x".repeat(1025), key, "42", "p256dh"));
-  assert.throws(() => encryptPushSubscriptionValue("x".repeat(1025), key, "42", "auth"));
+  assert.throws(() => encryptPushSubscriptionValue("x".repeat(8165), key, "42", "endpoint"));
+  assert.throws(() => encryptPushSubscriptionValue("x".repeat(997), key, "42", "p256dh"));
+  assert.throws(() => encryptPushSubscriptionValue("x".repeat(997), key, "42", "auth"));
 });
