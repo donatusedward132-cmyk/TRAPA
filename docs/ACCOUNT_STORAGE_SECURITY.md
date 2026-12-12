@@ -9,7 +9,7 @@ TRAPA must not collect passwords or pretend accounts work before a complete auth
 ## Data model
 
 - `trapa_users`: normalized unique email and verification timestamp.
-- `trapa_auth_challenges`: one-time sign-in or email-verification challenge hashes, expiry, consumption and bounded failed-attempt count. Store only a cryptographic hash of a high-entropy random token, never the raw token.
+- `trapa_auth_challenges`: one-time sign-in or email-verification challenge hashes, expiry and consumption. Store only a cryptographic hash of a high-entropy random token, never the raw token.
 - `trapa_sessions`: hashed opaque session tokens, expiry and revocation. Browser cookies must be Secure, HttpOnly and SameSite; raw session tokens must never be stored in the database.
 - `trapa_projects`: project payloads owned by a user, with size limits and a user/update index.
 
@@ -37,7 +37,7 @@ The shared security module now provides tested helpers for a seven-day maximum s
 - Confirm PostgreSQL version, backup/restore procedure and migration permissions.
 - Review this schema and add migration rollback/restore instructions.
 - Choose and configure an email delivery provider; keep its key in Railway only.
-- Implement challenge creation, email delivery, verification, session rotation/revocation and rate limiting.
+- Integrate the tested fail-closed route guard into challenge creation and consumption; add enumeration-safe response handling, delivery queuing, email provider integration, verification, session rotation/revocation, and end-to-end abuse tests.
 - Implement owner-scoped project APIs and tests for cross-account access denial.
 - Add privacy notice, export, deletion and support processes.
 - Apply migration to a staging database first; test restore and deletion.
@@ -89,7 +89,7 @@ This trust has an explicit boundary: Railway says its public edge overwrites `X-
 
 The current adapter change is a safeguard for public-edge traffic, not a complete distributed abuse-control system. The in-memory limiter remains per-process and must not be treated as sufficient protection for public authentication.
 
-A shared PostgreSQL rate-limit storage helper and a purpose-separated HMAC key helper are now included in the account-storage draft. Keys are derived separately for each authentication purpose and each dimension (trusted IP or normalized email), using a server secret of at least 32 bytes. The IP helper accepts only a single valid IP string; callers must pass the Railway adapter's trusted edge IP, never a browser-supplied forwarded header. The store uses a single atomic upsert per key and a database-clock fixed window, so raw IP/email identifiers are not stored in the counter table. Authentication routes must derive purpose-separated HMAC keys from a server secret, apply independent per-IP and normalized-per-email limits, and fail closed if the shared store is unavailable. The helper is not wired to public routes, and the migration remains unapplied. A bounded expired-key pruning helper is provided for a scheduled maintenance task; retention and monitoring must be configured before launch. Do not mistake this storage primitive for a complete abuse policy: resend cooldowns, enumeration-safe responses, recovery, alerting, and end-to-end tests remain required.
+A shared PostgreSQL rate-limit storage helper, purpose-separated HMAC key helper, and authentication route guard are now included in the account-storage draft. Keys are derived separately for each authentication purpose and each dimension (trusted IP or normalized email), using a server secret of at least 32 bytes. The IP helper accepts only a single valid IP string; callers must pass the Railway adapter's trusted edge IP, never a browser-supplied forwarded header. The store uses a single atomic upsert per key and a database-clock fixed window, so raw IP/email identifiers are not stored in the counter table. The route guard applies independent per-IP and normalized-per-email limits, uses separate attempt and resend scopes, limits resend to one per email per minute, and fails closed if the shared store is unavailable. The current helper defaults are 20 attempts per IP per 15 minutes, 5 attempts per email per hour, and 30 resend requests per IP per 15 minutes; these are provisional policy values and must be tuned with monitoring before public launch. Routes must return the same outward acceptance response for eligible known and unknown email addresses, and must not expose account existence, verification status, or provider/storage errors. The helper is not wired to public routes, and the migration remains unapplied. A bounded expired-key pruning helper is provided for a scheduled maintenance task; retention and monitoring must be configured before launch. Do not mistake this storage primitive for a complete abuse policy: resend cooldowns, enumeration-safe responses, recovery, alerting, and end-to-end tests remain required.
 
 
 ## Railway PostgreSQL TLS verification
