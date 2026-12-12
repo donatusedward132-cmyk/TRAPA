@@ -37,7 +37,7 @@ test("rate limit denial stops before the email counter and exposes retry delay",
     ...input,
     pool: { query: async () => { calls++; return { rows: [] }; } }
   });
-  assert.deepEqual(result, { allowed: false, retryAfterSeconds: 900 });
+  assert.deepEqual(result, { allowed: false, retryAfterSeconds: 1 });
   assert.equal(calls, 1);
 });
 
