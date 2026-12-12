@@ -43,3 +43,12 @@ test("user-owned records cascade on account deletion", () => {
   const ownedTables = sql.match(/REFERENCES trapa_users\(id\) ON DELETE CASCADE/g) || [];
   assert.equal(ownedTables.length, 3);
 });
+
+
+test("shared rate-limit counters store only bounded HMAC keys and support expiry cleanup", () => {
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS trapa_rate_limits/);
+  assert.match(sql, /key_hash BYTEA PRIMARY KEY/);
+  assert.match(sql, /octet_length\(key_hash\) = 32/);
+  assert.match(sql, /request_count INTEGER NOT NULL CHECK \(request_count >= 1\)/);
+  assert.match(sql, /trapa_rate_limits_expiry_idx/);
+});
