@@ -1,6 +1,6 @@
 # TRAPA release readiness
 
-Last reviewed: 11 December 2026 (latest production configuration review).
+Last reviewed: 12 December 2026 (production smoke test and release review).
 
 This checklist separates implemented work from features that have been tested in the live service. A code change or a green automated workflow is not, by itself, proof that a feature works for real users.
 
@@ -42,17 +42,22 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 ## Seven workstreams
 
-### 1. Live AI service — integration deployed; live service blocked
+### 1. Live AI service — integration deployed; provider quota currently blocks live answers
 
 - [x] Secure, owner-operated provider setup steps are documented in [AI_PROVIDER_SETUP.md](AI_PROVIDER_SETUP.md).
 
 - [x] Groq provider integration is in the API code and deployed.
 - [x] Provider credentials are read only by the server, not the browser.
 - [x] Automated tests cover provider success, provider errors, rate limits, and empty responses.
-- [ ] Add a Groq API key securely to Railway as `GROQ_API_KEY`.
+- [x] Production health check confirms at least one AI provider credential is configured (`aiConfigured: true`).
+- [x] Production health check confirms PostgreSQL is connected.
+- [x] Automated real-request smoke test confirms the API safely reports exhausted provider credits (HTTP 503); this is a pass-with-limitation, not a successful AI answer.
+- [ ] Restore or obtain usable provider API capacity without enabling paid billing unless the owner explicitly approves it.
 - [ ] Send a real request through the public website and confirm a successful answer.
 - [ ] Confirm free-tier limits and spending controls before wider use.
 - [ ] Keep the UI clear that answers are preliminary and not independently researched.
+
+**Current blocker:** the latest production test returned `TRAPA AI is temporarily unavailable because the AI provider account has no available API credits.` The credential is configured, so adding another key is not the current known requirement. Check the configured provider account's quota/capacity first.
 
 **Exit condition:** a real end-to-end request returns a useful answer, with no secret exposed and safe failure behaviour verified.
 
