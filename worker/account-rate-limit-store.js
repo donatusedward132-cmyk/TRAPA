@@ -54,7 +54,21 @@ export async function consumeRateLimit(pool, keyHash, limitInput, windowSecondsI
     [hash, windowSeconds, limit]
   );
   const row = result.rows[0];
-  if (!row) return { allowed: false, retry_after_seconds: windowSeconds };
+  if (!row) {
+    // Read the active window in a fresh statement snapshot. The failed upsert
+    // deliberately does not update a saturated counter; report its actual
+    // remaining duration rather than the full configured window.
+    const denied = await pool.query(
+      `SELECT GREATEST(1, CEIL(EXTRACT(EPOCH FROM (window_expires_at - NOW()))))::int AS retry_after_seconds
+       FROM trapa_rate_limits
+       WHERE key_hash = $1 AND window_expires_at > NOW() AND request_count >= $2`,
+      [hash, limit]
+    );
+    return {
+      allowed: false,
+      retry_after_seconds: Number(denied.rows[0]?.retry_after_seconds ?? 1)
+    };
+  }
   return {
     allowed: true,
     request_count: Number(row.request_count),
