@@ -11,12 +11,14 @@ test("email keys normalize case and whitespace before HMAC", () => {
   assert.equal(a.byteLength, 32);
 });
 
-test("purpose and dimension are cryptographically separated", () => {
-  const email = createAccountRateLimitKey(secret, "sign_in", "email", "person@example.com");
+test("purpose, scope and dimension are cryptographically separated", () => {
+  const base = createAccountRateLimitKey(secret, "sign_in", "email", "person@example.com");
   const verify = createAccountRateLimitKey(secret, "verify_email", "email", "person@example.com");
+  const resend = createAccountRateLimitKey(secret, "sign_in", "email", "person@example.com", "resend");
   const ip = createAccountRateLimitKey(secret, "sign_in", "ip", "203.0.113.8");
-  assert.notDeepEqual(email, verify);
-  assert.notDeepEqual(email, ip);
+  assert.notDeepEqual(base, verify);
+  assert.notDeepEqual(base, resend);
+  assert.notDeepEqual(base, ip);
 });
 
 test("only valid trusted IP values are accepted", () => {
@@ -24,9 +26,10 @@ test("only valid trusted IP values are accepted", () => {
   assert.throws(() => createAccountRateLimitKey(secret, "sign_in", "ip", "203.0.113.1, 10.0.0.1"), /trusted client IP/);
 });
 
-test("invalid secrets, purposes, dimensions and emails are rejected", () => {
+test("invalid secrets, purposes, scopes, dimensions and emails are rejected", () => {
   assert.throws(() => createAccountRateLimitKey("short", "sign_in", "ip", "203.0.113.8"), /at least 32 bytes/);
   assert.throws(() => createAccountRateLimitKey(secret, "other", "email", "person@example.com"), /purpose/);
   assert.throws(() => createAccountRateLimitKey(secret, "sign_in", "other", "person@example.com"), /dimension/);
+  assert.throws(() => createAccountRateLimitKey(secret, "sign_in", "email", "person@example.com", "other"), /scope/);
   assert.throws(() => createAccountRateLimitKey(secret, "sign_in", "email", "not-an-email"), /email/);
 });
