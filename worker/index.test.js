@@ -297,8 +297,7 @@ test("AI route rejects non-JSON content types", async () => {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "text/plain" },
     body: "problem"
-  }), testEnv);
-  assert.equal(response.status, 415);
+  }), testEnv);  assert.equal(response.status, 415);
 });
 
 test("AI route returns a safe error when the provider request fails", async () => {
@@ -597,8 +596,7 @@ test("health route reports an unavailable database without exposing its error", 
     TRAPA_DB_POOL: { query: async () => { throw new Error("private database detail"); } }
   });
   assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.database, "unavailable");
+  const body = await response.json();  assert.equal(body.database, "unavailable");
   assert.equal(JSON.stringify(body).includes("private database detail"), false);
 });
 
@@ -897,8 +895,7 @@ test("AI route rejects oversized provider response bodies before JSON parsing", 
     body: JSON.stringify({ problem: "A sample problem" })
   }), testEnv);
   assert.equal(response.status, 502);
-  const body = await response.json();
-  assert.equal(body.error, "TRAPA received an empty response. Please try again.");
+  const body = await response.json();  assert.equal(body.error, "TRAPA received an empty response. Please try again.");
   assert.equal(JSON.stringify(body).includes("x".repeat(100)), false);
 });
 
@@ -1024,14 +1021,19 @@ test("customer project API derives ownership from a verified database session", 
 test("project create, update and delete routes always use the authenticated account owner", async () => {
   const token = createOpaqueToken();
   const calls = [];
+  const execute = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes("FROM trapa_sessions")) return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+    if (sql.startsWith("SELECT COUNT(*)")) return { rows: [{ project_count: "0" }] };
+    if (sql.includes("INSERT INTO trapa_projects")) return { rows: [{ id: "9", title: params[1], payload: JSON.parse(params[2]) }] };
+    if (sql.includes("UPDATE trapa_projects")) return { rows: [{ id: "9", title: params[2], payload: JSON.parse(params[3]) }] };
+    if (sql.includes("DELETE FROM trapa_projects")) return { rows: [{ id: "9" }], rowCount: 1 };
+    return { rows: [] };
+  };
   const pool = {
-    async query(sql, params) {
-      calls.push({ sql, params });
-      if (sql.includes("FROM trapa_sessions")) return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
-      if (sql.includes("INSERT INTO trapa_projects")) return { rows: [{ id: "9", title: params[1], payload: JSON.parse(params[2]) }] };
-      if (sql.includes("UPDATE trapa_projects")) return { rows: [{ id: "9", title: params[2], payload: JSON.parse(params[3]) }] };
-      if (sql.includes("DELETE FROM trapa_projects")) return { rows: [{ id: "9" }], rowCount: 1 };
-      throw new Error("Unexpected database query");
+    query: execute,
+    async connect() {
+      return { query: execute, release() { calls.push({ sql: "RELEASE", params: [] }); } };
     }
   };
   const env = { TRAPA_DB_POOL: pool, TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } };
