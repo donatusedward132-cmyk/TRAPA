@@ -47,6 +47,8 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Test transactional account challenge storage
         run: node --test worker/account-auth-store.test.js
+      - name: Test shared account rate-limit storage
+        run: node --test worker/account-rate-limit-store.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Test service worker cache boundaries
