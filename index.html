@@ -36,7 +36,7 @@ html{color-scheme:dark}*{box-sizing:border-box}.skip-link{position:absolute;left
 <label for="goal">What would a better outcome look like?</label><input id="goal" maxlength="300" placeholder="Describe the change you want to see">
 <label for="sources">Sources or evidence you already have (optional)</label><textarea id="sources" maxlength="3000" placeholder="Paste source titles, links, dates or notes. TRAPA will treat these as user-provided and will not claim to have independently checked them."></textarea>
 <label for="limits">Important limits (optional)</label><textarea id="limits" maxlength="500" placeholder="Budget, available materials, electricity, skills, safety concerns..."></textarea>
-<button type="button" id="clear-brief" class="secondary">Clear answers and brief</button><button type="submit">Build my problem brief →</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="copy-brief" class="secondary">Copy brief</button><p id="copy-status" class="muted" role="status" aria-live="polite"></p><button type="button" id="make-solution-plan" class="secondary">Create a first solution plan (preview)</button><div id="solution-plan" class="output" aria-live="polite"></div><button type="button" id="make-prototype-plan" class="secondary">Design a prototype (preview)</button><div id="prototype-plan" class="output" aria-live="polite"></div><div id="ai-consent-wrap" hidden style="margin-top:14px;padding:12px;border:1px solid #38536d;border-radius:9px"><label style="display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500"><input type="checkbox" id="ai-consent" style="width:auto;margin-top:6px"><span>I understand that if I choose to ask TRAPA AI, my problem brief will be sent to the AI provider to generate a response. I have removed sensitive personal information.</span></label><p class="muted" style="font-size:.82rem;margin:8px 0 0">The provider may process the information under its own terms. TRAPA does not intend to store submitted briefs in a TRAPA database.</p></div><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your brief has been cleared. The AI connection will be checked again when you create a new brief.</p><div id="ai-answer" class="output" aria-live="polite"></div></div>
+<button type="button" id="clear-brief" class="secondary">Clear answers and brief</button><button type="submit">Build my problem brief →</button><div id="output" class="output" aria-live="polite"><div class="tag">Your TRAPA brief</div><div id="brief"></div><button type="button" id="download" class="secondary">Save brief as a text file</button><button type="button" id="copy-brief" class="secondary">Copy brief</button><p id="copy-status" class="muted" role="status" aria-live="polite"></p><button type="button" id="make-solution-plan" class="secondary">Create a first solution plan (preview)</button><div id="solution-plan" class="output" aria-live="polite"></div><button type="button" id="make-prototype-plan" class="secondary">Design a prototype (preview)</button><div id="prototype-plan" class="output" aria-live="polite"></div><div id="ai-consent-wrap" hidden style="margin-top:14px;padding:12px;border:1px solid #38536d;border-radius:9px"><label style="display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:500"><input type="checkbox" id="ai-consent" style="width:auto;margin-top:6px"><span>I understand that if I choose to ask TRAPA AI, my problem brief will be sent to the AI provider to generate a response. I have removed sensitive personal information.</span></label><p class="muted" style="font-size:.82rem;margin:8px 0 0">The provider may process the information under its own terms. TRAPA does not intend to store submitted briefs in a TRAPA database.</p></div><button type="button" id="ask-ai" class="secondary" disabled>Live AI connection is being prepared</button><p id="ai-status" class="muted" aria-live="polite">Your brief has been cleared. The AI connection will be checked when this page opens.</p><button type="button" id="retry-ai-connection" class="secondary" hidden>Check AI connection again</button><div id="ai-answer" class="output" aria-live="polite"></div></div>
 </form><aside class="steps"><div class="tag">The TRAPA method</div><h2>From challenge to action</h2><p><b>1. Understand</b><br><span class="muted">Define the problem and who it affects.</span></p><p><b>2. Research (planned)</b><br><span class="muted">Prepare research questions and identify evidence to check. Live web research and source verification are not available in this preview yet.</span></p><p><b>3. Explore</b><br><span class="muted">Compare possible solutions for cost, safety and usefulness.</span></p><p><b>4. Plan</b><br><span class="muted">Outline materials, skills, risks and a small test.</span></p><p><b>5. Validate</b><br><span class="muted">Ask affected people and qualified experts before building or testing.</span></p></aside></div></section>
 <section id="early-access"><div class="tag">Stay informed</div><h2>Early-access registration is temporarily closed</h2><p class="muted">TRAPA is preparing a clear, verified process for managing and removing email registrations. No email addresses are being collected through this form yet. Please check back for updates.</p></section>
 <div class="notice"><b>Privacy and safety:</b> Creating and saving a problem brief happens on your device in this preview. If you choose to ask TRAPA AI and give consent, the brief is sent through the TRAPA API to the configured AI provider for processing; it is not saved in a TRAPA user account or TRAPA database. The provider may process it under its own terms. Live AI availability depends on provider access and available API credits. Live web research and source verification are not yet enabled, so AI suggestions are preliminary and must be checked independently. Do not enter passwords, identity numbers, payment details or sensitive personal information. For medical, emergency or other high-risk issues, seek qualified local help. <a href="https://github.com/donatusedward132-cmyk/TRAPA/blob/main/docs/PRIVACY_AND_SAFETY.md" target="_blank" rel="noopener noreferrer" style="color:#55d9e8">Read TRAPA’s privacy and safety details</a>.</div>
@@ -99,25 +99,43 @@ const askAiButton=document.getElementById('ask-ai');
 const aiConsent=document.getElementById('ai-consent');
 const aiConsentWrap=document.getElementById('ai-consent-wrap');
 let aiReady=false;
+const aiStatus=document.getElementById('ai-status');
+const retryAiButton=document.getElementById('retry-ai-connection');
+async function checkAiConnection(){
+  if(!TRAPA_API_URL)return;
+  aiReady=false;
+  askAiButton.disabled=true;
+  retryAiButton.disabled=true;
+  retryAiButton.textContent='Checking connection...';
+  aiStatus.textContent='Checking the secure TRAPA AI connection...';
+  try{
+    const response=await fetch(TRAPA_API_URL+'/health',{signal:AbortSignal.timeout(8000)});
+    if(!response.ok)throw new Error('API health check failed');
+    const data=await response.json();
+    if(data.aiConfigured){
+      aiReady=true;
+      aiStatus.textContent='An AI provider key is configured. Live answers still require available provider credits and service capacity. Review the disclosure and tick the consent box before sending your brief.';
+      retryAiButton.hidden=true;
+    }else{
+      aiStatus.textContent='TRAPA API is online, but no AI provider key is configured yet. After the key is added securely in Railway, tap Check AI connection again.';
+      retryAiButton.hidden=false;
+    }
+  }catch{
+    aiStatus.textContent='TRAPA AI connection could not be checked. Your local problem brief still works. You can try again.';
+    retryAiButton.hidden=false;
+  }finally{
+    retryAiButton.disabled=false;
+    retryAiButton.textContent='Check AI connection again';
+    askAiButton.disabled=!aiReady||!aiConsent.checked;
+  }
+}
 if(TRAPA_API_URL){
   aiConsentWrap.hidden=false;
   askAiButton.textContent='Ask TRAPA AI to explore solutions';
   askAiButton.disabled=true;
-  const aiStatus=document.getElementById('ai-status');
-  aiStatus.textContent='Checking the secure TRAPA AI connection...';
   aiConsent.addEventListener('change',()=>{askAiButton.disabled=!aiReady||!aiConsent.checked;});
-  fetch(TRAPA_API_URL+'/health')
-    .then(response=>{if(!response.ok)throw new Error('API health check failed');return response.json();})
-    .then(data=>{
-      if(data.aiConfigured){
-        aiReady=true;
-        aiStatus.textContent='An AI provider key is configured. Live answers also require available provider credits and service availability. Review the disclosure and tick the consent box before sending your brief.';
-        askAiButton.disabled=!aiConsent.checked;
-      }else{
-        aiStatus.textContent='TRAPA API is online. AI setup is waiting for its secure API key in the TRAPA Railway service.';
-      }
-    })
-    .catch(()=>{aiStatus.textContent='TRAPA AI connection is not reachable yet. Your local problem brief still works.';});
+  retryAiButton.addEventListener('click',checkAiConnection);
+  checkAiConnection();
 }
 document.getElementById('load-night-test').addEventListener('click',()=>{
   document.getElementById('area').value='Night Safety';
