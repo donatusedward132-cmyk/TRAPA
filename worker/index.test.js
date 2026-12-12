@@ -1063,3 +1063,54 @@ test("project create, update and delete routes always use the authenticated acco
   assert.equal(projectCalls[2].params[1], "12");
   assert.equal(projectCalls.some(call => call.params.includes("999")), false);
 });
+
+
+test("one account cannot read, update or delete another account's project", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) {
+        return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+      }
+      if (sql.includes("FROM trapa_projects")) return { rows: [] };
+      if (sql.includes("UPDATE trapa_projects")) return { rows: [] };
+      if (sql.includes("DELETE FROM trapa_projects")) return { rows: [], rowCount: 0 };
+      throw new Error("Unexpected database query");
+    }
+  };
+  const env = {
+    TRAPA_DB_POOL: pool,
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const headers = {
+    Origin: origin,
+    Cookie: `${SESSION_COOKIE_NAME}=${token}`,
+    "Content-Type": "application/json"
+  };
+
+  const read = await worker.fetch(new Request("https://trapa-api.example/api/projects/77", {
+    headers
+  }), env);
+  assert.equal(read.status, 404);
+
+  const update = await worker.fetch(new Request("https://trapa-api.example/api/projects/77", {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ title: "Attempted change", payload: { private: true } })
+  }), env);
+  assert.equal(update.status, 404);
+
+  const remove = await worker.fetch(new Request("https://trapa-api.example/api/projects/77", {
+    method: "DELETE",
+    headers
+  }), env);
+  assert.equal(remove.status, 404);
+
+  const projectCalls = calls.filter(call => /(?:FROM trapa_projects|UPDATE trapa_projects|DELETE FROM trapa_projects)/.test(call.sql));
+  assert.equal(projectCalls.length, 3);
+  for (const call of projectCalls) {
+    assert.equal(call.params.at(-1), "12");
+  }
+});
