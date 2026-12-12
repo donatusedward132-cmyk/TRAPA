@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import app from "./index.js";
 import { responseHeadersForNode } from "./railway-response-headers.js";
-import { railwayClientIp } from "./railway-client-ip.js";
+import { applyRailwayClientIp } from "./railway-client-ip.js";
 import pg from "pg";
 const { Pool } = pg;
 const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
@@ -77,9 +77,7 @@ const server = createServer(async (incoming, outgoing) => {
     // Railway's public edge overwrites X-Real-IP. Do not derive client identity
     // from X-Forwarded-For, whose hop count/ordering is not a stable contract.
     // Replace any caller-supplied CF-Connecting-IP rather than trusting it.
-    headers.delete("CF-Connecting-IP");
-    const clientIp = railwayClientIp(incoming.headers);
-    if (clientIp) headers.set("CF-Connecting-IP", clientIp);
+    applyRailwayClientIp(headers, incoming.headers);
 
     // Railway supplies the original public host and protocol through forwarded headers.
     // Preserve them so OAuth redirect_uri points to the deployed HTTPS callback,
