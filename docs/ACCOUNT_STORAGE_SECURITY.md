@@ -90,6 +90,14 @@ This trust has an explicit boundary: Railway says its public edge overwrites `X-
 The current adapter change is a safeguard for public-edge traffic, not a complete distributed abuse-control system. The in-memory limiter remains per-process and should be replaced with a shared, concurrency-safe limiter before public signup or sign-in routes are enabled.
 
 
+## Railway PostgreSQL TLS verification
+
+The Railway `postgres-ssl` image stores its public CA certificate at `/var/lib/postgresql/data/certs/root.crt` and logs its SHA-256 fingerprint on each boot. The CA private key is `root.key`; it must never leave the database service. The public certificate can be read from a Railway shell with `cat /var/lib/postgresql/data/certs/root.crt`. Before trusting a copy, compare its SHA-256 fingerprint with the fingerprint printed in the database deployment logs. Do not trust a certificate fetched over an unverified network without this comparison.
+
+The API adapter now supports a Railway variable named `TRAPA_DB_CA_CERT`. When it contains the verified PEM CA certificate, the Node PostgreSQL client uses that CA and `rejectUnauthorized: true`, which verifies both the certificate chain and the server hostname. The certificate SAN must include the hostname used by `DATABASE_URL`; prefer the Railway private hostname when the API and database are in the same environment. Never copy `root.key` or `server.key` into the API service.
+
+If `TRAPA_DB_CA_CERT` is absent or malformed, the adapter retains the previous `rejectUnauthorized: false` compatibility mode and logs only that CA verification is not configured. This is an interim compatibility path, **not verified server identity**. Do not enable public accounts or store private user projects until the verified CA is configured and a real connection test succeeds. The helper has CI coverage for both strict and compatibility configurations; no production variable or database setting has been changed by this code update.
+
 ## Challenge-attempt counter status
 
 The `failed_attempts` column is currently a schema placeholder: the storage helpers check that it is below the threshold, but no helper increments it. It must not be represented as an active lockout or brute-force control. High-entropy 256-bit challenge tokens make online guessing impractical, but public challenge-creation and consumption routes still require shared per-IP and per-email rate limits, resend cooldowns, enumeration-safe responses, and monitoring before activation. Either implement and test a meaningful attempt-accounting design or remove the unused counter before the public authentication milestone.
