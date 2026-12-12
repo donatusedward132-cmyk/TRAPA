@@ -21,8 +21,14 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: node --check worker/index.js
+      - name: Check Railway adapter JavaScript syntax
+        run: node --check worker/railway-server.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
+      - name: Test Railway response header handling
+        run: node --test worker/railway-response-headers.test.js
+      - name: Test account project storage limits
+        run: node --test worker/account-store.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
