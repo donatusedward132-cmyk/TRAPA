@@ -3,12 +3,14 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 const ALGORITHM = "aes-256-gcm";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
-const MAX_CIPHERTEXT_BYTES = 8192;
-const FIELD_LIMITS = Object.freeze({
+const ENVELOPE_LIMITS = Object.freeze({
   endpoint: 8192,
   p256dh: 1024,
   auth: 1024
 });
+const FIELD_LIMITS = Object.freeze(Object.fromEntries(
+  Object.entries(ENVELOPE_LIMITS).map(([field, maximum]) => [field, maximum - IV_BYTES - TAG_BYTES])
+));
 
 function decodeEncryptionKey(value) {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value)) {
@@ -64,7 +66,7 @@ export function encryptPushSubscriptionValue(value, keyInput, userIdInput, field
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   const tag = cipher.getAuthTag();
   const envelope = Buffer.concat([iv, tag, ciphertext]);
-  if (envelope.length < 29 || envelope.length > MAX_CIPHERTEXT_BYTES) {
+  if (envelope.length < 29 || envelope.length > ENVELOPE_LIMITS[field]) {
     throw new RangeError("Encrypted push subscription value exceeds its storage limit");
   }
   return envelope;
@@ -79,7 +81,7 @@ export function decryptPushSubscriptionValue(envelopeInput, keyInput, userIdInpu
     throw new TypeError("Encrypted push subscription value must be binary");
   }
   const envelope = Buffer.from(envelopeInput);
-  if (envelope.length < 29 || envelope.length > MAX_CIPHERTEXT_BYTES) {
+  if (envelope.length < 29 || envelope.length > ENVELOPE_LIMITS[field]) {
     throw new RangeError("Encrypted push subscription value has an invalid size");
   }
   const iv = envelope.subarray(0, IV_BYTES);
