@@ -179,7 +179,7 @@ The Smart Recommendations backend prompt and its regression assertions were comm
 
 ## Important current limitations
 
-- Live AI answers are not verified as working until the Groq key is configured and a real request succeeds.
+- Live AI answers are not verified as working until the configured OpenAI account has usable API capacity and a real end-to-end request succeeds.
 - The current local brief and planning worksheets are templates, not researched or expert-approved designs.
 - Normal customer accounts and cross-device project storage are not available.
 - Payments, subscriptions, earnings, and withdrawals are not connected.
@@ -271,3 +271,11 @@ A read-only inspection of the active Railway backend project and production envi
 **Next activation gate:** the owner must create a provider key and add it directly to Railway as `GROQ_API_KEY`. Never send the key through chat, commit it to GitHub, or expose it in logs. Do not enable paid billing without explicit owner approval. After the key is configured, run a real public solve request and review the answer, recommendation quality, and safe-failure behaviour before describing live AI as operational.
 
 This is a read-only configuration check, not a full security audit. It does not change the release status or remove the account, project-storage, privacy, payment, device-testing, and controlled-launch blockers above.
+
+
+## Latest provider configuration verification — 12 December 2026
+
+- Railway's read-only service description confirmed the production `trapa-api` service is live and has `OPENAI_API_KEY` and `OPENAI_MODEL` variable names configured. No Groq or Gemini key variable is present. Secret values were not read or exposed.
+- Both TRAPA documentation validation runs for the recent AI-provider and release-readiness updates completed successfully.
+- The production solve request remains blocked by the provider account's no-available-credits response. Check the OpenAI Platform account associated with the configured key; do not add payment details, enable paid billing, or upgrade without explicit owner approval.
+- The duplicate Railway project inventory was reviewed: one project contains the public website service, and the other contains the live API and PostgreSQL services. No service or database changes were made.
