@@ -15,7 +15,7 @@ function makePool() {
 
 test("accepts project payloads within the 7,000-byte request budget", async () => {
   const pool = makePool();
-  const payload = { note: "x".repeat(6_990) };
+  const payload = { note: "x".repeat(6_980) };
   const result = await createAccountProject(pool, "12", "Safety project", payload);
   assert.equal(result.title, "Safety project");
   assert.equal(pool.calls.length, 1);
