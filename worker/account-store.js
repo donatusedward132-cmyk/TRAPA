@@ -1,10 +1,17 @@
-const MAX_PROJECT_BYTES = 8_192; // Keep stored payloads below Railway's 12 KB request-body ceiling.
+const MAX_PROJECT_BYTES = 7_000; // Leave room for title/envelope within Railway's 12 KB request limit.
 const MAX_PROJECT_TITLE = 120;
+const MAX_POSTGRES_BIGINT = 9_223_372_036_854_775_807n;
 const PROJECT_COLUMNS = "id, title, payload, created_at, updated_at";
+
+function isValidDatabaseId(value) {
+  const id = String(value ?? "");
+  if (!/^[1-9][0-9]{0,18}$/.test(id)) return false;
+  try { return BigInt(id) <= MAX_POSTGRES_BIGINT; } catch { return false; }
+}
 
 function validUserId(value) {
   const id = String(value ?? "");
-  if (!/^[1-9][0-9]{0,18}$/.test(id)) throw new TypeError("Invalid account identifier");
+  if (!isValidDatabaseId(id)) throw new TypeError("Invalid account identifier");
   return id;
 }
 
@@ -94,7 +101,7 @@ export async function listAccountProjects(pool, userId, limit = 50) {
 export async function getAccountProject(pool, userId, projectId) {
   requirePool(pool);
   const id = validUserId(userId);
-  if (!/^[1-9][0-9]{0,18}$/.test(String(projectId ?? ""))) return null;
+  if (!isValidDatabaseId(projectId)) return null;
   const result = await pool.query(
     `SELECT ${PROJECT_COLUMNS} FROM trapa_projects WHERE id = $1 AND user_id = $2 LIMIT 1`,
     [String(projectId), id]
@@ -105,7 +112,7 @@ export async function getAccountProject(pool, userId, projectId) {
 export async function updateAccountProject(pool, userId, projectId, title, payload) {
   requirePool(pool);
   const id = validUserId(userId);
-  if (!/^[1-9][0-9]{0,18}$/.test(String(projectId ?? ""))) return null;
+  if (!isValidDatabaseId(projectId)) return null;
   const project = validProjectInput(title, payload);
   const result = await pool.query(
     `UPDATE trapa_projects SET title = $3, payload = $4::jsonb, updated_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING ${PROJECT_COLUMNS}`,
@@ -117,7 +124,7 @@ export async function updateAccountProject(pool, userId, projectId, title, paylo
 export async function deleteAccountProject(pool, userId, projectId) {
   requirePool(pool);
   const id = validUserId(userId);
-  if (!/^[1-9][0-9]{0,18}$/.test(String(projectId ?? ""))) return false;
+  if (!isValidDatabaseId(projectId)) return false;
   const result = await pool.query(
     "DELETE FROM trapa_projects WHERE id = $1 AND user_id = $2 RETURNING id",
     [String(projectId), id]
