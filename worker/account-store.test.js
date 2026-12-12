@@ -15,7 +15,7 @@ function makePool(projectCount = "0") {
     },
     release() { calls.push({ sql: "RELEASE" }); }
   };
-  return { calls, async connect() { return client; } };
+  return { calls, async query() { throw new Error("Use a transaction client"); }, async connect() { return client; } };
 }
 
 
