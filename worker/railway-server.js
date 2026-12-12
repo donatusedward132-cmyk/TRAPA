@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import app from "./index.js";
 import { responseHeadersForNode } from "./railway-response-headers.js";
+import { railwayClientIp } from "./railway-client-ip.js";
 import pg from "pg";
 const { Pool } = pg;
 const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
@@ -73,13 +74,16 @@ const server = createServer(async (incoming, outgoing) => {
       if (Array.isArray(value)) headers.set(key, value.join(", "));
       else if (value !== undefined) headers.set(key, value);
     }
+    // Railway's public edge overwrites X-Real-IP. Do not derive client identity
+    // from X-Forwarded-For, whose hop count/ordering is not a stable contract.
+    // Replace any caller-supplied CF-Connecting-IP rather than trusting it.
+    headers.delete("CF-Connecting-IP");
+    const clientIp = railwayClientIp(incoming.headers);
+    if (clientIp) headers.set("CF-Connecting-IP", clientIp);
+
     // Railway supplies the original public host and protocol through forwarded headers.
     // Preserve them so OAuth redirect_uri points to the deployed HTTPS callback,
     // rather than the internal http://localhost adapter URL.
-    const forwardedFor = incoming.headers["x-forwarded-for"];
-    const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
-    if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
-
     const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
     const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
     const publicHost = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0].trim();
