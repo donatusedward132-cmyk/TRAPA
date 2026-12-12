@@ -27,6 +27,8 @@ jobs:
         run: node --test worker/index.test.js
       - name: Test account project API payload boundaries
         run: node --test worker/account-project-route.test.js
+      - name: Test Railway client IP header handling
+        run: node --test worker/railway-client-ip.test.js
       - name: Test Railway response header handling
         run: node --test worker/railway-response-headers.test.js
       - name: Test account project storage limits
