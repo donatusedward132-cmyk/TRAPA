@@ -79,3 +79,12 @@ The follow-on migration [002_push_subscriptions.sql](../worker/migrations/002_pu
 - Before sending, decrypt only on the server, validate endpoint scheme/host against the Web Push endpoint rules to prevent SSRF, use strict outbound timeouts and rate limits, and never return endpoint/key material to the browser.
 - Do not store a subscription or send a notification until account authentication, key management, rate limiting and privacy controls are implemented and tested.
 
+
+
+## Railway client-IP trust boundary
+
+The Railway Node adapter derives its rate-limit address from the single, valid `X-Real-IP` value supplied by Railway's public HTTP edge. It must not select the first item in `X-Forwarded-For`, because Railway does not promise a fixed hop count or ordering for that header. The adapter removes any incoming `CF-Connecting-IP` value and sets it only from the validated `X-Real-IP` value. If the value is absent or malformed, the request uses the existing conservative fallback key rather than trusting a client-supplied alternative.
+
+This trust has an explicit boundary: Railway says its public edge overwrites `X-Real-IP`, but requests over `*.railway.internal` bypass that edge and can supply arbitrary headers. Railway does not provide a signed ingress header, edge-only listener, or stable proxy CIDR to distinguish those requests. Therefore, every service in the same Railway project environment that can reach the API listener must be trusted, and no untrusted service or TCP proxy may share that path. If that environment trust boundary changes, revisit rate limiting before enabling public account authentication. An IP is also not a durable user identity; account-level and per-email controls remain necessary for authentication.
+
+The current adapter change is a safeguard for public-edge traffic, not a complete distributed abuse-control system. The in-memory limiter remains per-process and should be replaced with a shared, concurrency-safe limiter before public signup or sign-in routes are enabled.
