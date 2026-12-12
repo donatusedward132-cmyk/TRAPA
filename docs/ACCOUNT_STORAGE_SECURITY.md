@@ -88,3 +88,8 @@ The Railway Node adapter derives its rate-limit address from the single, valid `
 This trust has an explicit boundary: Railway says its public edge overwrites `X-Real-IP`, but requests over `*.railway.internal` bypass that edge and can supply arbitrary headers. Railway does not provide a signed ingress header, edge-only listener, or stable proxy CIDR to distinguish those requests. Therefore, every service in the same Railway project environment that can reach the API listener must be trusted, and no untrusted service or TCP proxy may share that path. If that environment trust boundary changes, revisit rate limiting before enabling public account authentication. An IP is also not a durable user identity; account-level and per-email controls remain necessary for authentication.
 
 The current adapter change is a safeguard for public-edge traffic, not a complete distributed abuse-control system. The in-memory limiter remains per-process and should be replaced with a shared, concurrency-safe limiter before public signup or sign-in routes are enabled.
+
+
+## Challenge-attempt counter status
+
+The `failed_attempts` column is currently a schema placeholder: the storage helpers check that it is below the threshold, but no helper increments it. It must not be represented as an active lockout or brute-force control. High-entropy 256-bit challenge tokens make online guessing impractical, but public challenge-creation and consumption routes still require shared per-IP and per-email rate limits, resend cooldowns, enumeration-safe responses, and monitoring before activation. Either implement and test a meaningful attempt-accounting design or remove the unused counter before the public authentication milestone.
