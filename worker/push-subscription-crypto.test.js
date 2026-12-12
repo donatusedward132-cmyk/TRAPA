@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import {
   encryptPushSubscriptionValue,
-  decryptPushSubscriptionValue
+  decryptPushSubscriptionValue,
+  hashPushSubscriptionEndpoint
 } from "./push-subscription-crypto.js";
 
 const key = randomBytes(32).toString("base64url");
@@ -62,4 +63,22 @@ test("field byte limits are enforced before encryption", () => {
   assert.throws(() => encryptPushSubscriptionValue("x".repeat(8165), key, "42", "endpoint"));
   assert.throws(() => encryptPushSubscriptionValue("x".repeat(997), key, "42", "p256dh"));
   assert.throws(() => encryptPushSubscriptionValue("x".repeat(997), key, "42", "auth"));
+});
+
+
+test("endpoint lookup uses a stable keyed 32-byte digest without exposing the URL", () => {
+  const first = hashPushSubscriptionEndpoint(endpoint, key);
+  const second = hashPushSubscriptionEndpoint(endpoint, key);
+  const other = hashPushSubscriptionEndpoint(endpoint, otherKey);
+  assert.equal(first.byteLength, 32);
+  assert.deepEqual(first, second);
+  assert.notDeepEqual(first, other);
+  assert.notEqual(first.toString("utf8"), endpoint);
+});
+
+test("endpoint hashing rejects non-HTTPS, malformed, credentialed, and oversized URLs", () => {
+  assert.throws(() => hashPushSubscriptionEndpoint("http://push.example.test/x", key));
+  assert.throws(() => hashPushSubscriptionEndpoint("not-a-url", key));
+  assert.throws(() => hashPushSubscriptionEndpoint("https://user:pass@push.example.test/x", key));
+  assert.throws(() => hashPushSubscriptionEndpoint("https://push.example.test/" + "x".repeat(8200), key));
 });
