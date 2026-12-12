@@ -11,7 +11,7 @@ This document describes a storage primitive only. It does not enable browser not
 - Keep the 32-byte encryption key in a server-side secret named `TRAPA_PUSH_ENCRYPTION_KEY`, encoded as unpadded base64url. Keep a separate 32-byte HMAC key in `TRAPA_PUSH_ENDPOINT_HASH_KEY` for endpoint digests. Never put either key in Git, browser code, a URL, logs, or a message to ChatGPT.
 - Do not reuse the session-signing secret, database password, provider API key, or any other key for push encryption.
 
-Generate a key locally with Node.js 22:
+Generate two independent keys locally with Node.js 22. Run this command twice and store the two outputs separately:
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
