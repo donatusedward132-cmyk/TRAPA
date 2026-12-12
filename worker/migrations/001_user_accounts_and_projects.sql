@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS trapa_auth_challenges (
   purpose TEXT NOT NULL CHECK (purpose IN ('sign_in', 'verify_email')),
   expires_at TIMESTAMPTZ NOT NULL,
   consumed_at TIMESTAMPTZ,
-  failed_attempts SMALLINT NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 10),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT trapa_auth_challenge_hash_length CHECK (octet_length(token_hash) = 32),
   CONSTRAINT trapa_auth_challenge_expiry CHECK (expires_at > created_at)
