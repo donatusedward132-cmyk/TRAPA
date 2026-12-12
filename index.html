@@ -348,7 +348,7 @@ function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
   const panel=document.createElement('section');
   panel.id='trapa-saved-projects';
   panel.style.cssText='margin:24px 0;padding:20px;background:#0d2038;border:1px solid #28435e;border-radius:14px';
-  panel.innerHTML='<div class="tag">Private on this device</div><h2>My saved projects</h2><p class="muted">Saved projects stay in this browser on this device. They are not uploaded to TRAPA or stored in an online account. Clearing browser data may erase them.</p><div id="trapa-saved-list" aria-live="polite"></div>';
+  panel.innerHTML='<div class="tag">Stored in this browser</div><h2>My saved projects</h2><p class="muted">Saved projects stay in this browser on this device. They are not uploaded to TRAPA or stored in an online account. This browser storage is not encrypted or password-protected, so anyone with access to this browser profile may be able to view it. Avoid saving sensitive personal information here. Clearing browser data may erase saved projects.</p><div id="trapa-saved-list" aria-live="polite"></div>';
   document.getElementById('try-trapa').insertAdjacentElement('afterend',panel);
   const list=panel.querySelector('#trapa-saved-list');
 
