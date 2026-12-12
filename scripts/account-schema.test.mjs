@@ -21,7 +21,7 @@ test("authentication challenges are single-use capable and store only unique SHA
   assert.match(sql, /octet_length\(token_hash\) = 32/);
   assert.match(sql, /purpose IN \('sign_in', 'verify_email'\)/);
   assert.match(sql, /consumed_at TIMESTAMPTZ/);
-  assert.match(sql, /failed_attempts BETWEEN 0 AND 10/);
+  assert.doesNotMatch(sql, /failed_attempts/);
   assert.match(sql, /expires_at > created_at/);
 });
 
