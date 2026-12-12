@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_BYTES = 12;
@@ -95,4 +95,28 @@ export function decryptPushSubscriptionValue(envelopeInput, keyInput, userIdInpu
     throw new RangeError("Decrypted push subscription value exceeds its storage limit");
   }
   return new TextDecoder("utf-8", { fatal: true }).decode(plaintext);
+}
+
+
+// Store a keyed digest for endpoint uniqueness and lookup; never store the raw
+// endpoint as an index or log value. Use a separate secret from the AES key.
+export function hashPushSubscriptionEndpoint(endpointInput, hashKeyInput) {
+  const key = decodeEncryptionKey(hashKeyInput);
+  if (typeof endpointInput !== "string" || endpointInput.length === 0) {
+    throw new TypeError("Push endpoint must be a non-empty HTTPS URL");
+  }
+  const endpointBytes = Buffer.from(endpointInput, "utf8");
+  if (endpointBytes.length > FIELD_LIMITS.endpoint) {
+    throw new RangeError("Push endpoint exceeds its storage limit");
+  }
+  let parsed;
+  try { parsed = new URL(endpointInput); }
+  catch { throw new TypeError("Push endpoint must be a valid HTTPS URL"); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    throw new TypeError("Push endpoint must be a valid HTTPS URL");
+  }
+  return createHmac("sha256", key)
+    .update("trapa:push-endpoint:v1:", "utf8")
+    .update(endpointBytes)
+    .digest();
 }
