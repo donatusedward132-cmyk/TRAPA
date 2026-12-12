@@ -130,3 +130,63 @@ export async function consumeAccountChallenge(pool, tokenHash, purposeInput) {
     client.release();
   }
 }
+
+
+// Consumes a verified sign-in challenge and creates the new hashed session in
+// one database transaction. The raw session token remains with the caller for
+// an HttpOnly cookie and is never returned by this storage layer.
+export async function consumeSignInChallengeAndCreateSession(pool, challengeHash, sessionHash, sessionExpiresAt) {
+  requirePool(pool);
+  const challengeDigest = validHash(challengeHash);
+  const sessionDigest = validHash(sessionHash);
+  const expiresAt = validExpiry(sessionExpiresAt);
+  const maxSessionLifetime = 7 * 24 * 60 * 60 * 1000;
+  if (expiresAt.getTime() - Date.now() > maxSessionLifetime) {
+    throw new RangeError("Session expiry exceeds the seven-day limit");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const consumed = await client.query(
+      `UPDATE trapa_auth_challenges
+       SET consumed_at = NOW()
+       WHERE token_hash = $1
+         AND purpose = 'sign_in'
+         AND consumed_at IS NULL
+         AND expires_at > NOW()
+         AND failed_attempts < 10
+       RETURNING user_id`,
+      [challengeDigest]
+    );
+    const userId = consumed.rows[0]?.user_id;
+    if (!userId) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    const session = await client.query(
+      `INSERT INTO trapa_sessions (user_id, token_hash, expires_at)
+       SELECT id, $2, $3
+       FROM trapa_users
+       WHERE id = $1 AND email_verified_at IS NOT NULL
+       RETURNING id, user_id, expires_at`,
+      [String(userId), sessionDigest, expiresAt]
+    );
+    if (!session.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    await client.query("COMMIT");
+    return {
+      session_id: String(session.rows[0].id),
+      user_id: String(session.rows[0].user_id),
+      expires_at: session.rows[0].expires_at
+    };
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    throw error;
+  } finally {
+    client.release();
+  }
+}
