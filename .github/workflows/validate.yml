@@ -55,6 +55,8 @@ jobs:
         run: node --test worker/account-auth-route-guard.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
+      - name: Test push subscription authenticated encryption
+        run: node --test worker/push-subscription-crypto.test.js
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
