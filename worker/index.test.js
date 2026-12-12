@@ -1019,3 +1019,47 @@ test("customer project API derives ownership from a verified database session", 
   assert.equal(calls[0].params[0].toString("hex"), digest.toString("hex"));
   assert.equal(calls[1].params[0], "12");
 });
+
+
+test("project create, update and delete routes always use the authenticated account owner", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) return { rows: [{ user_id: "12", expires_at: "2026-12-20T00:00:00Z", revoked_at: null }] };
+      if (sql.includes("INSERT INTO trapa_projects")) return { rows: [{ id: "9", title: params[1], payload: JSON.parse(params[2]) }] };
+      if (sql.includes("UPDATE trapa_projects")) return { rows: [{ id: "9", title: params[2], payload: JSON.parse(params[3]) }] };
+      if (sql.includes("DELETE FROM trapa_projects")) return { rows: [{ id: "9" }], rowCount: 1 };
+      throw new Error("Unexpected database query");
+    }
+  };
+  const env = { TRAPA_DB_POOL: pool, TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } };
+  const headers = { Origin: origin, Cookie: `${SESSION_COOKIE_NAME}=${token}`, "Content-Type": "application/json" };
+  const payload = { plan: "safe route" };
+
+  const created = await worker.fetch(new Request("https://trapa-api.example/api/projects", {
+    method: "POST", headers, body: JSON.stringify({ title: "Flood safety", payload, user_id: "999" })
+  }), env);
+  assert.equal(created.status, 201);
+  assert.equal((await created.json()).project.title, "Flood safety");
+
+  const updated = await worker.fetch(new Request("https://trapa-api.example/api/projects/9", {
+    method: "PUT", headers, body: JSON.stringify({ title: "Updated plan", payload, user_id: "999" })
+  }), env);
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json()).project.title, "Updated plan");
+
+  const deleted = await worker.fetch(new Request("https://trapa-api.example/api/projects/9", {
+    method: "DELETE", headers
+  }), env);
+  assert.equal(deleted.status, 200);
+  assert.equal((await deleted.json()).deleted, true);
+
+  const projectCalls = calls.filter(call => /(?:INSERT INTO trapa_projects|UPDATE trapa_projects|DELETE FROM trapa_projects)/.test(call.sql));
+  assert.equal(projectCalls.length, 3);
+  assert.equal(projectCalls[0].params[0], "12");
+  assert.equal(projectCalls[1].params[1], "12");
+  assert.equal(projectCalls[2].params[1], "12");
+  assert.equal(projectCalls.some(call => call.params.includes("999")), false);
+});
