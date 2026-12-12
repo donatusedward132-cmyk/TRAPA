@@ -31,13 +31,27 @@ test("shared rate limit uses one atomic upsert and returns the database window",
   assert.equal(pool.calls.length, 1);
 });
 
-test("a full active window is denied without incrementing the counter", async () => {
-  const pool = makePool(sql => {
-    assert.match(sql, /WHERE trapa_rate_limits.window_expires_at <= NOW\(\)/);
-    return { rows: [] };
+test("a full active window is denied with its actual remaining duration", async () => {
+  const pool = makePool((sql, params) => {
+    if (/INSERT INTO trapa_rate_limits/.test(sql)) {
+      assert.match(sql, /WHERE trapa_rate_limits.window_expires_at <= NOW\(\)/);
+      return { rows: [] };
+    }
+    assert.match(sql, /SELECT GREATEST\(1, CEIL\(EXTRACT\(EPOCH FROM \(window_expires_at - NOW\(\)\)\)\)\)::int/);
+    assert.match(sql, /request_count >= \$2/);
+    assert.deepEqual(params, [Buffer.from(hash), 2]);
+    return { rows: [{ retry_after_seconds: 17 }] };
   });
   assert.deepEqual(await consumeRateLimit(pool, hash, 2, 30), {
-    allowed: false, retry_after_seconds: 30
+    allowed: false, retry_after_seconds: 17
+  });
+  assert.equal(pool.calls.length, 2);
+});
+
+test("a saturated window that expires during the denial check gets a short retry", async () => {
+  const pool = makePool((sql) => ({ rows: [] }));
+  assert.deepEqual(await consumeRateLimit(pool, hash, 2, 30), {
+    allowed: false, retry_after_seconds: 1
   });
 });
 
