@@ -66,13 +66,14 @@ test("email verification challenge is consumed once and marks account verified",
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
 });
 
-test("missing, expired, consumed or exhausted challenges do not create an account session", async () => {
+test("missing, expired or consumed challenges do not create an account session", async () => {
   const pool = makePool((sql) => {
     if (sql.includes("UPDATE trapa_auth_challenges")) return { rows: [] };
     return { rows: [] };
   });
   const result = await consumeAccountChallenge(pool, hash, "sign_in");
   assert.equal(result, null);
+  assert.ok(pool.calls.filter(call => call.sql.includes("UPDATE trapa_auth_challenges")).every(call => !call.sql.includes("failed_attempts")));
   assert.ok(pool.calls.some(call => call.sql === "ROLLBACK"));
   assert.equal(pool.calls.some(call => call.sql.includes("INSERT INTO trapa_sessions")), false);
 });
