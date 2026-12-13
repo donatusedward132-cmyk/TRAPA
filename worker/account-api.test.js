@@ -149,16 +149,24 @@ test("exports only the signed-in owner's data as a no-store attachment", async (
 
 test("account deletion requires authentication and clears the session cookie", async () => {
   const calls = [];
-  const base = makeApi();
   const handler = createAccountApi({
     pool, rateLimiter: { limit: async () => ({ success: true }) },
     enabled: true, allowedOrigin: ORIGIN,
     repository: {
-      findActiveAccountSession: async (_pool, token) => token === SESSION ? { userId: "101", email: "owner@example.com" } : null,
+      findActiveAccountSession: async (_pool, token) => token === SESSION ? { userId: "101", email: "owner@example.com", createdAt: new Date().toISOString() } : null,
       deleteAccountData: async (_pool, userId) => { calls.push(userId); return true; }
     }
   });
   assert.equal((await handler(req("/api/account", { method: "DELETE" }))).status, 401);
+  const staleHandler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) }, enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async () => ({ userId: "101", email: "owner@example.com", createdAt: new Date(Date.now() - 11 * 60 * 1000).toISOString() }),
+      deleteAccountData: async () => { throw new Error("must not delete"); }
+    }
+  });
+  const stale = await staleHandler(req("/api/account", { method: "DELETE", cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(stale.status, 403);
   const response = await handler(req("/api/account", { method: "DELETE", cookie: `__Host-trapa_session=${SESSION}` }));
   assert.equal(response.status, 200);
   assert.deepEqual(calls, ["101"]);
