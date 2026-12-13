@@ -1,16 +1,21 @@
 import { createServer } from "node:http";
 import app from "./index.js";
 import pg from "pg";
-import { createConfiguredRateLimiter } from "./rate-limiter-adapter.js";
+import {
+  createConfiguredRateLimiter,
+  parseSharedRateLimitingFlag
+} from "./rate-limiter-adapter.js";
 const { Pool } = pg;
 const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
 
-// Shared mode is deliberately opt-in. It fails startup if the database or
-// private HMAC secret is missing; it never silently falls back to local memory.
+// Invalid values fail startup rather than silently selecting weaker local limits.
+const sharedRateLimitingEnabled = parseSharedRateLimitingFlag(
+  process.env.TRAPA_SHARED_RATE_LIMITING_ENABLED
+);
 const limiter = createConfiguredRateLimiter({
   pool: databasePool,
   keySecret: process.env.TRAPA_RATE_LIMIT_KEY_SECRET || "",
-  sharedEnabled: process.env.TRAPA_SHARED_RATE_LIMITING_ENABLED === "true"
+  sharedEnabled: sharedRateLimitingEnabled
 });
 
 const env = {
