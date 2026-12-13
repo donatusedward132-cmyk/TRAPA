@@ -155,6 +155,15 @@ export async function listAccountProjects(pool, userId) {
   return result.rows || [];
 }
 
+export async function getAccountProject(pool, userId, projectId) {
+  requirePool(pool);
+  const result = await pool.query(
+    "SELECT id, title, payload, created_at, updated_at FROM trapa_projects WHERE id = $1 AND user_id = $2 LIMIT 1",
+    [projectId, userId]
+  );
+  return result.rows?.[0] || null;
+}
+
 export async function createAccountProject(pool, userId, title, payload) {
   const project = validateProject(title, payload);
   requirePool(pool);

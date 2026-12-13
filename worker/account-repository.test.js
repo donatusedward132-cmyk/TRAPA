@@ -6,6 +6,7 @@ import {
   findActiveAccountSession,
   revokeAccountSession,
   listAccountProjects,
+  getAccountProject,
   createAccountProject,
   updateAccountProject,
   deleteAccountProject
@@ -94,6 +95,24 @@ test("session lookup and revocation use only a digest of the cookie token", asyn
   assert.equal(await revokeAccountSession(pool, token), true);
   const revoke = pool.calls.find(call => call.sql.startsWith("UPDATE trapa_sessions"));
   assert.ok(revoke.params[0].startsWith("\\x") && /^[a-f0-9]{64}$/.test(revoke.params[0].slice(2)));
+});
+
+test("single-project reads are scoped to the authenticated owner", async () => {
+  const pool = fakePool(sql => sql.includes("FROM trapa_projects")
+    ? { rows: [{ id: "3", title: "Water project", payload: { goal: "Clean water" } }], rowCount: 1 }
+    : { rows: [], rowCount: 0 });
+  const project = await getAccountProject(pool, "42", "3");
+  assert.equal(project.id, "3");
+  const read = pool.calls.find(call => call.sql.includes("FROM trapa_projects"));
+  assert.ok(read.sql.includes("WHERE id = $1 AND user_id = $2"));
+  assert.deepEqual(read.params, ["3", "42"]);
+});
+
+test("single-project reads return no result for projects not owned by the account", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  assert.equal(await getAccountProject(pool, "99", "3"), null);
+  const read = pool.calls.find(call => call.sql.includes("FROM trapa_projects"));
+  assert.deepEqual(read.params, ["3", "99"]);
 });
 
 test("every cloud project operation scopes access to the authenticated owner", async () => {
