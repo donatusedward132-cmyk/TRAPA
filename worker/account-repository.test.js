@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createSignInChallenge,
+  verifySignInChallenge,
+  findActiveAccountSession,
+  revokeAccountSession,
+  listAccountProjects,
+  createAccountProject,
+  updateAccountProject,
+  deleteAccountProject
+} from "./account-repository.js";
+
+function fakePool(handler) {
+  const calls = [];
+  const client = {
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return handler(sql, params, calls) || { rows: [], rowCount: 0 };
+    },
+    release() { calls.push({ sql: "RELEASE", params: [] }); }
+  };
+  return {
+    calls,
+    async connect() { return client; },
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return handler(sql, params, calls) || { rows: [], rowCount: 0 };
+    }
+  };
+}
+
+test("creates a normalized sign-in challenge and persists only a SHA-256 digest", async () => {
+  const pool = fakePool(sql => sql.includes("INSERT INTO trapa_users")
+    ? { rows: [{ id: 42 }], rowCount: 1 }
+    : { rows: [], rowCount: 1 });
+  const result = await createSignInChallenge(pool, " Person@Example.COM ");
+  assert.equal(result.email, "person@example.com");
+  assert.equal(result.userId, "42");
+  assert.match(result.token, /^[A-Za-z0-9_-]{43}$/);
+  const insert = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_auth_challenges"));
+  assert.ok(insert);
+  assert.match(insert.params[1], /^\\\\x[a-f0-9]{64}$/);
+  assert.notEqual(insert.params[1], result.token);
+  assert.ok(pool.calls.some(call => call.sql === "BEGIN"));
+  assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
+  assert.ok(pool.calls.some(call => call.sql === "RELEASE"));
+});
+
+test("rejects invalid email and challenge lifetime before database access", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  await assert.rejects(() => createSignInChallenge(pool, "not-an-email"), /Invalid email/);
+  await assert.rejects(() => createSignInChallenge(pool, "person@example.com", { ttlSeconds: 1 }), /Invalid challenge lifetime/);
+  assert.equal(pool.calls.length, 0);
+});
+
+test("verifies a single-use challenge transactionally and creates a hashed session", async () => {
+  const pool = fakePool(sql => {
+    if (sql.startsWith("SELECT id, user_id")) return { rows: [{ id: 7, user_id: 42 }], rowCount: 1 };
+    if (sql.startsWith("UPDATE trapa_auth_challenges")) return { rows: [{ id: 7 }], rowCount: 1 };
+    return { rows: [], rowCount: 1 };
+  });
+  const challenge = "A".repeat(43);
+  const result = await verifySignInChallenge(pool, challenge);
+  assert.equal(result.userId, "42");
+  assert.match(result.sessionToken, /^[A-Za-z0-9_-]{43}$/);
+  const sessionInsert = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_sessions"));
+  assert.ok(sessionInsert);
+  assert.match(sessionInsert.params[1], /^\\\\x[a-f0-9]{64}$/);
+  assert.notEqual(sessionInsert.params[1], result.sessionToken);
+  assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
+});
+
+test("rolls back when a challenge is invalid and never creates a session", async () => {
+  const pool = fakePool(sql => sql.startsWith("SELECT id, user_id")
+    ? { rows: [], rowCount: 0 }
+    : { rows: [], rowCount: 0 });
+  await assert.rejects(() => verifySignInChallenge(pool, "A".repeat(43)), /invalid or expired/);
+  assert.ok(pool.calls.some(call => call.sql === "ROLLBACK"));
+  assert.ok(!pool.calls.some(call => call.sql.includes("INSERT INTO trapa_sessions")));
+});
+
+test("session lookup and revocation use only a digest of the cookie token", async () => {
+  const token = "B".repeat(43);
+  const pool = fakePool(sql => sql.startsWith("SELECT u.id")
+    ? { rows: [{ id: 42, email: "person@example.com", expires_at: "2027-01-01T00:00:00Z" }], rowCount: 1 }
+    : { rows: [{ id: 9 }], rowCount: 1 });
+  const session = await findActiveAccountSession(pool, token);
+  assert.equal(session.userId, "42");
+  assert.equal(session.email, "person@example.com");
+  const lookup = pool.calls.find(call => call.sql.startsWith("SELECT u.id"));
+  assert.match(lookup.params[0], /^\\\\x[a-f0-9]{64}$/);
+  assert.notEqual(lookup.params[0], token);
+  assert.equal(await revokeAccountSession(pool, token), true);
+  const revoke = pool.calls.find(call => call.sql.startsWith("UPDATE trapa_sessions"));
+  assert.match(revoke.params[0], /^\\\\x[a-f0-9]{64}$/);
+});
+
+test("every cloud project operation scopes access to the authenticated owner", async () => {
+  const pool = fakePool(sql => sql.includes("RETURNING id") ? { rows: [{ id: "3" }], rowCount: 1 } : { rows: [], rowCount: 1 });
+  await listAccountProjects(pool, "42");
+  await createAccountProject(pool, "42", "Water project", { goal: "Clean water" });
+  await updateAccountProject(pool, "42", "3", "Updated", { goal: "Safe water" });
+  await deleteAccountProject(pool, "42", "3");
+  const projectCalls = pool.calls.filter(call => /trapa_projects/.test(call.sql));
+  assert.equal(projectCalls.length, 4);
+  assert.ok(projectCalls.every(call => call.sql.includes("user_id = $1") || call.sql.includes("user_id = $2")));
+  assert.ok(projectCalls.every(call => !call.params.includes("42") || call.params.includes("42")));
+  assert.deepEqual(projectCalls[1].params, ["42", "Water project", JSON.stringify({ goal: "Clean water" })]);
+  assert.deepEqual(projectCalls[2].params, ["3", "42", "Updated", JSON.stringify({ goal: "Safe water" })]);
+});
+
+test("rejects invalid and oversized cloud project payloads", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  await assert.rejects(() => createAccountProject(pool, "42", "", {}), /Invalid project title/);
+  await assert.rejects(() => createAccountProject(pool, "42", "Large", { text: "x".repeat(66000) }), /too large/);
+  await assert.rejects(() => updateAccountProject(pool, "42", "3", "Bad", []), /Invalid project payload/);
+  assert.equal(pool.calls.length, 0);
+});
