@@ -54,7 +54,7 @@ TRAPA's current Android preview build is not proof of Meta approval or SDK compa
 
 Official onboarding: https://audiencenetwork.atmeta.com/getting-started/
 
-### 4. Clearly labelled advertising and sponsorships
+### 5. Clearly labelled advertising and sponsorships
 
 Advertising may support free access after the product has real users and privacy/legal reviews are complete.
 
