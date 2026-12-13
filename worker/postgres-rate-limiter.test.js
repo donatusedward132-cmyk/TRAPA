@@ -80,7 +80,7 @@ test("prunes expired buckets in bounded batches", async () => {
     }
   };
   assert.equal(await pruneExpiredRateLimitBuckets(pool, 250), 17);
-  assert.match(call.sql, /expires_at <= clock_timestamp\(\)/);
+  assert.match(call.sql, /expires_at <= statement_timestamp\(\)/);
   assert.deepEqual(call.params, [250]);
   await assert.rejects(() => pruneExpiredRateLimitBuckets(pool, 0), /Invalid cleanup batch size/);
 });
