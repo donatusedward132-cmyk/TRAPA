@@ -2,6 +2,7 @@ import {
   createOpaqueToken,
   hashOpaqueToken,
   normalizeEmail,
+  isOpaqueToken,
   SESSION_TTL_SECONDS
 } from "./account-security.js";
 
@@ -110,7 +111,7 @@ export async function verifySignInChallenge(pool, challengeToken, options = {}) 
 }
 
 export async function findActiveAccountSession(pool, sessionToken, options = {}) {
-  if (typeof sessionToken !== "string") return null;
+  if (!isOpaqueToken(sessionToken)) return null;
   const hash = byteaHex(await hashOpaqueToken(sessionToken, options.cryptoProvider));
   requirePool(pool);
   const result = await pool.query(
@@ -122,7 +123,7 @@ export async function findActiveAccountSession(pool, sessionToken, options = {})
 }
 
 export async function revokeAccountSession(pool, sessionToken, options = {}) {
-  if (typeof sessionToken !== "string") return false;
+  if (!isOpaqueToken(sessionToken)) return false;
   const hash = byteaHex(await hashOpaqueToken(sessionToken, options.cryptoProvider));
   requirePool(pool);
   const result = await pool.query(
