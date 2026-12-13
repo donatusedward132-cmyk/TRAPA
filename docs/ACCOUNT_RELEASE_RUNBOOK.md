@@ -6,12 +6,12 @@ This runbook defines the order for moving customer accounts from implementation 
 
 At the time this runbook was added:
 
-- The customer account repository and security helpers exist.
-- The customer account API routes are not implemented.
-- The account database migration is not applied to production.
+- The customer account repository, security helpers and API route implementation are present on draft pull requests, not on the production release.
+- Account export and transactional deletion are implemented on draft PR #23; deletion requires a session created within the previous 10 minutes. This is code under review, not a live customer feature.
+- The account database migration is not applied to production; production PostgreSQL was last audited with no customer account tables.
 - No transactional email provider is selected or configured.
 - The current GitHub Pages website and Railway API use cross-site origins; the documented cookie/CORS release gate is unresolved.
-- Production PostgreSQL has no customer account tables, and a verified backup/restore procedure has not been established.
+- A verified production backup/restore procedure has not been established. The last Railway audit found no scheduled/manual backups and PITR disabled; confirm current plan eligibility and costs before any change.
 
 Do not describe customer registration, email sign-in, cloud project storage, or account recovery as live until the relevant end-to-end checks pass.
 
@@ -19,13 +19,14 @@ Do not describe customer registration, email sign-in, cloud project storage, or 
 
 Founder decisions required:
 
-- Choose and approve the first-party app and API domain names.
+- Choose and approve the first-party app and API domain names. A clean target design is one registrable domain with separate app and API subdomains (for example, `app.<approved-domain>` and `api.<approved-domain>`); this is a design example, not a claim that a domain is available or owned.
+- Confirm whether the existing GitHub Pages URL will remain a public landing page only, while authenticated app traffic moves to the approved first-party app domain.
 - Confirm domain ownership, registrar, DNS access, renewal cost and certificate arrangements.
 - Approve any domain purchase or paid hosting change before spending.
 
 Engineering checks:
 
-- Serve both app and API over HTTPS under the approved first-party site.
+- Serve both app and API over HTTPS under the approved first-party site, with both subdomains under the same registrable domain so the browser treats them as same-site.
 - Configure exact-origin CORS; never combine wildcard origins with credentials.
 - Use credentialed browser requests only for the approved app origin.
 - Keep the session cookie Secure and HttpOnly, with a reviewed SameSite policy and no unnecessary Domain attribute.
@@ -52,7 +53,8 @@ Security requirements:
 - Never log raw challenge tokens, session tokens, email-provider credentials or private project content.
 - Use parameterized SQL and derive project ownership exclusively from the authenticated session.
 - Return generic not-found responses for projects that do not belong to the current account.
-- Implement account export and verified account deletion before describing the account service as complete.
+- Implement account export and verified account deletion before describing the account service as complete. Deletion must require a recently created session (currently a 10-minute limit in draft PR #23), reject stale or invalid session timestamps, delete only the authenticated user's record transactionally, and clear the session cookie.
+- Keep account routes disabled until the hosting, email, migration and recovery gates have passed.
 
 Test invalid, expired, replayed and concurrently verified challenges; database failures; email-provider failures; session expiry and revocation; and two-account project isolation.
 
