@@ -139,9 +139,10 @@ test("rejects state-changing requests when the Origin header is missing", async 
 test("fails closed when the configured app origin is not a clean HTTPS origin", async () => {
   for (const allowedOrigin of [
     "http://app.trapa.example",
-    "https://app.trapa.example.attacker.test",
     "https://user:pass@app.trapa.example",
-    "https://app.trapa.example/path"
+    "https://app.trapa.example/path",
+    "https://app.trapa.example?unexpected=1",
+    "https://app.trapa.example/"
   ]) {
     const { handler } = makeApi({ allowedOrigin });
     const response = await handler(req("/api/account/me"));
