@@ -104,8 +104,10 @@ test("every cloud project operation scopes access to the authenticated owner", a
   await deleteAccountProject(pool, "42", "3");
   const projectCalls = pool.calls.filter(call => /trapa_projects/.test(call.sql));
   assert.equal(projectCalls.length, 4);
-  assert.ok(projectCalls.every(call => call.sql.includes("user_id = $1") || call.sql.includes("user_id = $2")));
-  assert.ok(projectCalls.every(call => !call.params.includes("42") || call.params.includes("42")));
+  assert.match(projectCalls[0].sql, /WHERE user_id = \\$1/);
+  assert.match(projectCalls[1].sql, /INSERT INTO trapa_projects \\(user_id, title, payload\\)/);
+  assert.match(projectCalls[2].sql, /WHERE id = \\$1 AND user_id = \\$2/);
+  assert.match(projectCalls[3].sql, /WHERE id = \\$1 AND user_id = \\$2/);
   assert.deepEqual(projectCalls[1].params, ["42", "Water project", JSON.stringify({ goal: "Clean water" })]);
   assert.deepEqual(projectCalls[2].params, ["3", "42", "Updated", JSON.stringify({ goal: "Safe water" })]);
 });
