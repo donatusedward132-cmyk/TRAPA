@@ -6,6 +6,7 @@ import {
   findActiveAccountSession,
   revokeAccountSession,
   listAccountProjects,
+  getAccountProject,
   createAccountProject,
   updateAccountProject,
   deleteAccountProject
@@ -117,5 +118,33 @@ test("rejects invalid and oversized cloud project payloads", async () => {
   await assert.rejects(() => createAccountProject(pool, "42", "", {}), /Invalid project title/);
   await assert.rejects(() => createAccountProject(pool, "42", "Large", { text: "x".repeat(66000) }), /too large/);
   await assert.rejects(() => updateAccountProject(pool, "42", "3", "Bad", []), /Invalid project payload/);
+  assert.equal(pool.calls.length, 0);
+});
+
+test("reads a cloud project only when its ID belongs to the authenticated owner", async () => {
+  const pool = fakePool(sql => sql.startsWith("SELECT id, title, payload")
+    ? { rows: [{ id: "3", title: "Water project", payload: { goal: "Clean water" } }], rowCount: 1 }
+    : { rows: [], rowCount: 0 });
+  const project = await getAccountProject(pool, "42", "3");
+  assert.equal(project.id, "3");
+  const read = pool.calls.find(call => call.sql.startsWith("SELECT id, title, payload"));
+  assert.ok(read.sql.includes("WHERE id = $1 AND user_id = $2"));
+  assert.deepEqual(read.params, ["3", "42"]);
+});
+
+test("returns no project for a non-owner and rejects malformed IDs before database access", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  assert.equal(await getAccountProject(pool, "99", "3"), null);
+  const callsBeforeInvalidIds = pool.calls.length;
+  for (const id of ["0", "-1", "1 OR 1=1", "9223372036854775808", "", "01"]) {
+    await assert.rejects(() => getAccountProject(pool, "42", id), /Invalid project ID/);
+  }
+  assert.equal(pool.calls.length, callsBeforeInvalidIds);
+});
+
+test("rejects malformed project IDs before update or delete database access", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  await assert.rejects(() => updateAccountProject(pool, "42", "9223372036854775808", "Title", {}), /Invalid project ID/);
+  await assert.rejects(() => deleteAccountProject(pool, "42", "1 OR 1=1"), /Invalid project ID/);
   assert.equal(pool.calls.length, 0);
 });

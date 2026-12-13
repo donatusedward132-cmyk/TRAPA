@@ -2,9 +2,9 @@ name: Validate TRAPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'security/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'security/**']
 
 permissions:
   contents: read
@@ -33,6 +33,10 @@ jobs:
         run: node --test scripts/account-schema.test.mjs
       - name: Check customer account repository syntax
         run: node --check worker/account-repository.js
+      - name: Check customer account API syntax
+        run: node --check worker/account-api.js
+      - name: Test gated customer account API routes
+        run: node --test worker/account-api.test.js
       - name: Check sign-in email adapter syntax
         run: node --check worker/sign-in-email.js
       - name: Test provider-neutral sign-in email delivery
