@@ -9,6 +9,10 @@ const CHALLENGE_TTL_SECONDS = 15 * 60;
 const MAX_PROJECT_TITLE = 120;
 const MAX_PROJECT_BYTES = 65536;
 
+function isChallengeToken(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
+}
+
 function byteaHex(hex) {
   if (typeof hex !== "string" || !/^[a-f0-9]{64}$/.test(hex)) {
     throw new TypeError("Invalid token digest");
@@ -75,6 +79,9 @@ export async function createSignInChallenge(pool, email, options = {}) {
 // Only hashes are stored in PostgreSQL; the raw session token is returned for
 // the caller to place in the Secure, HttpOnly cookie.
 export async function verifySignInChallenge(pool, challengeToken, options = {}) {
+  if (!isChallengeToken(challengeToken)) {
+    throw new TypeError("Invalid sign-in challenge token");
+  }
   const challengeHash = byteaHex(await hashOpaqueToken(challengeToken, options.cryptoProvider));
   const sessionToken = createOpaqueToken(options.cryptoProvider);
   const sessionHash = byteaHex(await hashOpaqueToken(sessionToken, options.cryptoProvider));
