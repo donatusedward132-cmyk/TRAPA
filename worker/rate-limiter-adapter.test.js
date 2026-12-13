@@ -1,8 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createConfiguredRateLimiter } from "./rate-limiter-adapter.js";
+import {
+  createConfiguredRateLimiter,
+  parseSharedRateLimitingFlag
+} from "./rate-limiter-adapter.js";
 
 const SECRET = "trapa-test-rate-limit-secret-at-least-32-bytes";
+
+test("parses only explicit shared rate-limit environment values", () => {
+  assert.equal(parseSharedRateLimitingFlag(undefined), false);
+  assert.equal(parseSharedRateLimitingFlag("false"), false);
+  assert.equal(parseSharedRateLimitingFlag("true"), true);
+  for (const value of ["TRUE", "yes", "1", "", " true "]) {
+    assert.throws(() => parseSharedRateLimitingFlag(value), /must be exactly true or false/);
+  }
+});
 
 test("keeps the existing bounded in-process limiter when shared mode is off", async () => {
   const limiter = createConfiguredRateLimiter();
