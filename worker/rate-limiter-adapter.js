@@ -3,6 +3,12 @@ import { createPostgresRateLimiter } from "./postgres-rate-limiter.js";
 const RATE_WINDOW_MS = 60_000;
 const MAX_RATE_KEYS = 10_000;
 
+export function parseSharedRateLimitingFlag(value) {
+  if (value === undefined || value === "false") return false;
+  if (value === "true") return true;
+  throw new TypeError("TRAPA_SHARED_RATE_LIMITING_ENABLED must be exactly true or false");
+}
+
 function createLocalRateLimiter() {
   const hits = new Map();
 
