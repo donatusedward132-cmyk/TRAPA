@@ -24,6 +24,10 @@ export function normalizeEmail(value) {
 
 // Returns a high-entropy bearer token for one-time email challenges or sessions.
 // Callers must deliver/store it securely and must never log or persist it in plaintext.
+export function isOpaqueToken(token) {
+  return typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
+}
+
 export function createOpaqueToken(cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.getRandomValues) throw new Error("Secure randomness is unavailable");
   const bytes = cryptoProvider.getRandomValues(new Uint8Array(TOKEN_BYTES));
@@ -32,7 +36,7 @@ export function createOpaqueToken(cryptoProvider = globalThis.crypto) {
 
 // Persist only this SHA-256 digest, never the raw token.
 export async function hashOpaqueToken(token, cryptoProvider = globalThis.crypto) {
-  if (typeof token !== "string" || token.length < 40 || token.length > 128) {
+  if (!isOpaqueToken(token)) {
     throw new TypeError("Invalid opaque token");
   }
   if (!cryptoProvider?.subtle?.digest) throw new Error("Secure hashing is unavailable");

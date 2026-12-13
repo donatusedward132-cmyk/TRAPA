@@ -80,6 +80,13 @@ test("rolls back when a challenge is invalid and never creates a session", async
   assert.ok(!pool.calls.some(call => call.sql.includes("INSERT INTO trapa_sessions")));
 });
 
+test("malformed session tokens are rejected without querying the database", async () => {
+  const pool = fakePool(() => { throw new Error("Database must not be queried"); });
+  assert.equal(await findActiveAccountSession(pool, "not-a-session-token"), null);
+  assert.equal(await revokeAccountSession(pool, "not-a-session-token"), false);
+  assert.equal(pool.calls.length, 0);
+});
+
 test("session lookup and revocation use only a digest of the cookie token", async () => {
   const token = "B".repeat(43);
   const pool = fakePool(sql => sql.startsWith("SELECT u.id")

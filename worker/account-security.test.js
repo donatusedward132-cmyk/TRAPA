@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOpaqueToken, hashOpaqueToken, normalizeEmail } from "./account-security.js";
+import { createOpaqueToken, hashOpaqueToken, normalizeEmail, isOpaqueToken } from "./account-security.js";
 
 test("normalizes email addresses before account lookup", () => {
   assert.equal(normalizeEmail("  Person@Example.COM "), "person@example.com");
@@ -16,6 +16,14 @@ test("creates unique high-entropy URL-safe opaque tokens", () => {
   const second = createOpaqueToken();
   assert.match(first, /^[A-Za-z0-9_-]{43}$/);
   assert.notEqual(first, second);
+});
+
+test("accepts only the exact URL-safe opaque-token format", () => {
+  assert.equal(isOpaqueToken(createOpaqueToken()), true);
+  assert.equal(isOpaqueToken("A".repeat(43)), true);
+  assert.equal(isOpaqueToken("short"), false);
+  assert.equal(isOpaqueToken("A".repeat(42) + "!"), false);
+  assert.equal(isOpaqueToken(null), false);
 });
 
 test("stores a fixed-length SHA-256 digest rather than a raw token", async () => {
