@@ -246,6 +246,60 @@ test("AI route calls the provider server-side and returns preliminary answer", a
 });
 
 
+test("AI rate limiting keys use Railway X-Real-IP rather than a spoofed Cloudflare header", async () => {
+  let capturedKey;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "X-Real-IP": "198.51.100.7",
+      "CF-Connecting-IP": "203.0.113.99",
+      "X-Forwarded-For": "192.0.2.123"
+    },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), {
+    TRAPA_RATE_LIMITER: {
+      limit: async ({ key }) => {
+        capturedKey = key;
+        return { success: true };
+      }
+    }
+  });
+
+  assert.equal(capturedKey, "198.51.100.7");
+  assert.equal(response.status, 503);
+});
+
+test("early-access rate limiting keys use Railway X-Real-IP rather than spoofed forwarding headers", async () => {
+  let capturedKey;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/early-access", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "X-Real-IP": "198.51.100.8",
+      "CF-Connecting-IP": "203.0.113.99",
+      "X-Forwarded-For": "192.0.2.123"
+    },
+    body: JSON.stringify({ email: "person@example.com", consent: true })
+  }), {
+    TRAPA_EARLY_ACCESS_ENABLED: "true",
+    TRAPA_RATE_LIMITER: {
+      limit: async ({ key }) => {
+        capturedKey = key;
+        return { success: true };
+      }
+    },
+    TRAPA_DB_POOL: {
+      query: async () => ({ rowCount: 1, rows: [] })
+    }
+  });
+
+  assert.equal(capturedKey, "signup:198.51.100.8");
+  assert.equal(response.status, 200);
+});
+
 test("AI route blocks requests when the rate limit is exceeded", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
     method: "POST",
