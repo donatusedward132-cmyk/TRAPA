@@ -118,7 +118,7 @@ export function createAccountApi({
 
   return async function handleAccountApi(request) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/account/")) return null;
+    if (url.pathname !== "/api/account" && !url.pathname.startsWith("/api/account/")) return null;
     if (!enabled || !validOrigin || !pool || !rateLimiter) {
       return reply({ error: "Customer accounts are not available yet." }, 503);
     }
