@@ -1,5 +1,4 @@
 import {
-  SESSION_COOKIE_NAME,
   formatExpiredSessionCookie,
   formatSessionCookie,
   readSessionCookie
@@ -116,6 +115,9 @@ export function createAccountApi({
     }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
+    if (!await rateLimit(request, "api")) {
+      return reply({ error: "Too many attempts. Please wait and try again." }, 429);
     }
 
     const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
@@ -241,4 +243,3 @@ export function createAccountApi({
   };
 }
 
-export { SESSION_COOKIE_NAME };
