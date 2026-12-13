@@ -132,6 +132,17 @@ export async function revokeAccountSession(pool, sessionToken, options = {}) {
   return result.rowCount === 1;
 }
 
+function validateProjectId(projectId) {
+  if (typeof projectId !== "string" && typeof projectId !== "number") {
+    throw new TypeError("Invalid project ID");
+  }
+  const value = String(projectId);
+  if (!/^[1-9][0-9]{0,18}$/.test(value) || BigInt(value) > 9223372036854775807n) {
+    throw new TypeError("Invalid project ID");
+  }
+  return value;
+}
+
 function validateProject(title, payload) {
   if (typeof title !== "string" || !title.trim() || title.trim().length > MAX_PROJECT_TITLE) {
     throw new TypeError("Invalid project title");
@@ -161,6 +172,17 @@ export async function createAccountProject(pool, userId, title, payload) {
   const result = await pool.query(
     "INSERT INTO trapa_projects (user_id, title, payload) VALUES ($1, $2, $3::jsonb) RETURNING id, title, payload, created_at, updated_at",
     [userId, project.title, project.serialized]
+  );
+  return result.rows?.[0] || null;
+}
+
+// A project is readable only when both its ID and authenticated owner match.
+export async function getAccountProject(pool, userId, projectId) {
+  const id = validateProjectId(projectId);
+  requirePool(pool);
+  const result = await pool.query(
+    "SELECT id, title, payload, created_at, updated_at FROM trapa_projects WHERE id = $1 AND user_id = $2 LIMIT 1",
+    [id, userId]
   );
   return result.rows?.[0] || null;
 }
