@@ -84,6 +84,60 @@ TRAPA helps people and organisations turn difficult real-world problems into cle
 - Build partnerships with builders, universities, NGOs and responsible organisations.
 - Expand only where support, reliability and safety can be maintained.
 
+## Four-year commercial ambition (target window: 2027–2030)
+
+The founder's ambition is to build a business that can provide meaningful personal income within four years. This is an ambitious target, not a forecast or guarantee. The plan must be reviewed quarterly against actual customer evidence, cash flow and product reliability.
+
+### Year 1 — make a product people can trust
+- Restore and verify reliable live AI problem-solving without enabling paid provider billing unless the founder approves it.
+- Implement evidence retrieval with traceable sources and appropriate safety handling.
+- Complete secure accounts, private saved projects, export/deletion and a basic support process.
+- Run a small pilot with real users and document the problems they repeatedly need help solving.
+- Test whether a narrow group of users or organisations will pay; do not build expensive features based only on guesses.
+
+**Year 1 gate:** continue investing in a feature only when pilot evidence shows repeat use, meaningful outcomes and a credible path to cover its AI, hosting and support costs.
+
+### Year 2 — establish first repeatable revenue
+- Focus on the one or two user groups with the clearest recurring need.
+- Launch a small paid plan only after users understand the value, limits, renewal terms and cancellation process.
+- Offer a few carefully scoped organisation pilots with written deliverables and support expectations.
+- Connect an eligible payment provider and payout route only after country, identity, fee, tax and legal checks and explicit founder approval.
+- Review monthly revenue, refunds, provider costs, gross margin and customer retention.
+
+**Year 2 gate:** prove that real customers pay, return and receive value; distinguish collected cash from invoices, pending balances and profit.
+
+### Year 3 — expand what is already working
+- Improve onboarding, referrals, partnerships and product-led discovery.
+- Add collaboration and marketplace functions only where users demonstrate a real need and there are safe ways to vet providers and resolve disputes.
+- Evaluate contextual advertising and Meta Audience Network only if the relevant web/app inventory, publisher eligibility, consent, SDK compatibility and payout terms are confirmed.
+- Expand into additional countries only after localization, privacy, support, payment and legal requirements are reviewed.
+- Keep infrastructure and acquisition spending within measured unit economics.
+
+**Year 3 gate:** expand only channels and features that show repeatable retention, positive contribution margin and manageable safety/support costs.
+
+### Year 4 — aim for a durable, profitable business
+- Concentrate resources on the strongest revenue streams rather than chasing every possible feature.
+- Build a dependable team or contractor network where necessary, with access controls and clear accountability.
+- Maintain a finance dashboard reconciled to payment and advertising provider statements.
+- Set founder withdrawals from actual distributable profit after operating reserves, taxes, obligations and reinvestment—not from gross sales or estimated ad revenue.
+- Review independent financial, security and legal advice as the business grows.
+
+**Year 4 ambition:** TRAPA may be capable of providing meaningful founder income if customer demand, retention, margins and execution support it. Wealth is not guaranteed; if evidence is weak, revise the product, target market, revenue model or timeline before spending more.
+
+### Quarterly scorecard
+
+Track at minimum:
+- Active users who complete a meaningful problem-solving task.
+- 30-day returning users and repeat project activity.
+- Paid customers and organisation renewals.
+- Conversion from active users to paying customers.
+- Gross revenue by stream, refunds, fees and taxes.
+- AI, hosting, support and acquisition costs.
+- Gross margin and cash runway.
+- User outcomes, complaints, safety incidents and service reliability.
+
+No vanity metric—downloads, registrations, impressions or social followers—should be treated as proof of a viable business by itself.
+
 ## Current known blockers (13 December 2026)
 - Live AI generation is blocked by the configured provider's unavailable credits.
 - Live source retrieval/citations are not implemented and verified.
