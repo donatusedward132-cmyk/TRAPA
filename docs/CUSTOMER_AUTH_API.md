@@ -84,3 +84,19 @@ Every SQL read, update and delete must constrain both project ID and authenticat
 - No production schema change before explicit founder approval and a verified backup/restore.
 - No email provider signup, domain verification, API key, paid plan or email sending before explicit founder approval.
 - No payments, subscriptions, advertising activation or revenue claims are part of this account milestone.
+
+
+## Browser origin and cookie deployment gate
+
+The current public site origin (`https://donatusedward132-cmyk.github.io`) and API origin (`https://trapa-api-production.up.railway.app`) are cross-site. The current `SameSite=Lax` account cookie is not a valid cross-site `fetch` session design, and the current API CORS response does not grant credentialed requests. Do not enable customer sign-in against this topology.
+
+Before customer accounts are activated, choose and verify a first-party domain arrangement that places the app and API under the same registrable site (for example, separate app and API subdomains). Then:
+
+1. Serve the public app and API on the approved first-party domains over HTTPS.
+2. Set an exact allowlist for the app origin; never use wildcard origins with credentials.
+3. Add credentialed CORS only for those exact origins and use `credentials: include` in the browser client.
+4. Keep the session cookie Secure and HttpOnly, with a deliberate SameSite policy for the verified domain arrangement. Do not broaden cookie scope with a Domain attribute unless the final design specifically requires and reviews it.
+5. Keep strict Origin validation on every state-changing request and add CSRF tests for missing, untrusted, and trusted origins.
+6. Test sign-in, refresh/navigation, logout, and session revocation on real supported mobile browsers before release.
+
+A cross-site `SameSite=None` workaround is not the default recommendation: browser third-party-cookie restrictions can still break it. Domain ownership, DNS, certificate readiness, and any domain cost require founder approval. This section is a release gate, not a claim that authentication is implemented or live.
