@@ -83,6 +83,22 @@ Do not apply the customer-account migration to production until:
 
 A backup is not considered verified merely because a backup job reports success; restoration must be tested.
 
+### Recorded production baseline — 2026-12-13
+
+The read-only Railway audit found the production PostgreSQL service is a standalone PostgreSQL 18 database with a 500 MB volume and approximately 101.8 MB used. No application tables were present; the account migration was not applied. No volume backups or backup schedules were listed, and point-in-time recovery was disabled. The Railway workspace was on a trial plan at the time of the audit. This is a dated snapshot, not a permanent guarantee; repeat the audit immediately before any migration.
+
+### Required recovery rehearsal
+
+1. Confirm the target environment and database identity; do not run migration SQL against production during the rehearsal.
+2. Obtain explicit approval for the backup method and any plan change or charge. If the available platform backup feature requires a paid plan, stop and request approval rather than upgrading.
+3. Create a consistent backup and place a protected copy in storage separate from the production database. Restrict access and do not put credentials or backup contents in GitHub.
+4. Restore that backup into an isolated, non-production database. Keep the production database untouched.
+5. Verify the restored PostgreSQL version, expected baseline schema, table counts and representative records. For an account-migration rehearsal, separately verify that deleting a test user cascades only to that user's projects, sessions and sign-in challenges, and that another test user's records remain intact.
+6. Record backup time, restore time, backup size, integrity/checksum evidence where available, verification results, retention and the person responsible for recovery.
+7. Mark this gate passed only after the isolated restore and data checks succeed. If a restore cannot be completed, stop: do not apply the account migration or open registration.
+
+Because the last audit found no customer account tables and no application tables at all, there is currently no account dataset to protect with this migration. That does not remove the need to prove a recovery path before customer data is accepted.
+
 ## Gate 5 — Staging migration and end-to-end verification
 
 - Apply the account migration to a non-production database first.
