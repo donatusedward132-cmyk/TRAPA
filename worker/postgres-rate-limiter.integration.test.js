@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
+import { readFile } from "node:fs/promises";
 import { createPostgresRateLimiter } from "./postgres-rate-limiter.js";
 
 const databaseUrl = process.env.TRAPA_TEST_DATABASE_URL;
@@ -13,17 +14,12 @@ test("independent PostgreSQL pools enforce one shared concurrent fixed-window li
   const secondPool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
 
   try {
-    // This test runs only against the disposable PostgreSQL service in CI.
-    await firstPool.query(`
-      CREATE TABLE IF NOT EXISTS trapa_rate_limit_buckets (
-        bucket_key TEXT PRIMARY KEY,
-        window_started_at TIMESTAMPTZ NOT NULL,
-        hit_count INTEGER NOT NULL CHECK (hit_count >= 1),
-        expires_at TIMESTAMPTZ NOT NULL,
-        CONSTRAINT trapa_rate_limit_bucket_key_hash CHECK (bucket_key ~ '^[a-f0-9]{64}$'),
-        CONSTRAINT trapa_rate_limit_bucket_expiry CHECK (expires_at > window_started_at)
-      )
-    `);
+    // Apply the exact migration intended for deployment, but only to the disposable CI database.
+    const migration = await readFile(
+      new URL("./migrations/002_shared_rate_limit_buckets.sql", import.meta.url),
+      "utf8"
+    );
+    await firstPool.query(migration);
     await firstPool.query("TRUNCATE TABLE trapa_rate_limit_buckets");
 
     const firstReplica = createPostgresRateLimiter(firstPool, {
