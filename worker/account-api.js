@@ -90,6 +90,11 @@ export function createAccountApi({
   try { parsedOrigin = new URL(origin); } catch { parsedOrigin = null; }
   const validOrigin = parsedOrigin?.protocol === "https:" && parsedOrigin.origin === origin && !parsedOrigin.username && !parsedOrigin.password;
 
+  async function hashRateKey(value) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   async function rateLimit(request, scope) {
     if (!rateLimiter || typeof rateLimiter.limit !== "function") return false;
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -135,7 +140,9 @@ export function createAccountApi({
       if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return reply({ accepted: true }, 202);
       }
-      if (!await rateLimit(request, "sign-in-request-email-" + email)) return reply({ accepted: true }, 202);
+      let emailKey;
+      try { emailKey = await hashRateKey(email); } catch { return reply({ error: "Sign-in is temporarily unavailable." }, 503); }
+      if (!await rateLimit(request, "sign-in-request-email-" + emailKey)) return reply({ accepted: true }, 202);
       try {
         const challenge = await repository.createSignInChallenge(pool, email);
         await sendSignInLink({ email: challenge.email, token: challenge.token, expiresInSeconds: challenge.expiresInSeconds });
