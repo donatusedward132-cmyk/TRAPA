@@ -97,3 +97,16 @@ test("requires an injected transport and URL builder", () => {
     from: "TRAPA <a@example.com>"
   }), /URL builder/);
 });
+
+test("rejects newline injection in sender and subject headers", () => {
+  assert.throws(() => createSignInEmailDelivery({
+    ...validOptions,
+    from: "TRAPA <sign-in@example.com>\r\nBcc: attacker@example.com",
+    sendEmail: async () => {}
+  }), /sender address/);
+  assert.throws(() => createSignInEmailDelivery({
+    ...validOptions,
+    subject: "TRAPA sign-in\r\nBcc: attacker@example.com",
+    sendEmail: async () => {}
+  }), /email subject/);
+});
