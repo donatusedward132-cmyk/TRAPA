@@ -1,6 +1,6 @@
 # TRAPA release readiness
 
-Last reviewed: 12 December 2026 (production smoke test and release review).
+Last reviewed: 13 December 2026 (customer account repository foundation and CI validation).
 
 This checklist separates implemented work from features that have been tested in the live service. A code change or a green automated workflow is not, by itself, proof that a feature works for real users.
 
@@ -18,7 +18,7 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 - [x] Added a separate, unapplied database migration for per-account push subscriptions.
 - [x] Subscription schema stores encrypted endpoint and key fields, a unique SHA-256 endpoint hash, revocation state and account ownership.
 - [x] Added a dedicated schema test and CI step; latest CI confirmation is pending.
-- [ ] Confirm the new push-schema CI step passes.
+- [x] Confirm the push-schema CI step passes in GitHub Actions workflow run #420.
 - [ ] Implement verified account sessions before allowing subscription registration.
 - [ ] Implement authenticated encryption/decryption and key rotation for subscription material.
 - [ ] Configure VAPID keys and a secure server-side Web Push sender.
@@ -33,12 +33,15 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 
 - [x] Drafted the account, one-time email challenge, hashed session and owner-scoped project schema in [migration 001](../worker/migrations/001_user_accounts_and_projects.sql).
 - [x] Documented mandatory tenant-isolation, account deletion, export, privacy and rollout gates in [ACCOUNT_STORAGE_SECURITY.md](ACCOUNT_STORAGE_SECURITY.md).
+- [x] Added a PostgreSQL account repository module for challenge creation/verification, hashed sessions, session revocation and owner-scoped project CRUD.
+- [x] Added automated repository tests and GitHub Actions checks; workflow run #420 passed all 16 validation steps on 13 December 2026.
+- [ ] Integrate the repository functions into customer API routes with feature flags disabled by default.
+- [ ] Add per-IP and per-email authentication throttles, verified email delivery, session rotation and account recovery.
+- [ ] Test cross-account isolation against a real staging PostgreSQL database using two independent test accounts.
 - [ ] Select and configure a transactional email provider; none is configured.
-- [ ] Implement and test passwordless authentication, session revocation and owner-scoped project APIs.
-- [ ] Test cross-account isolation with two independent test accounts.
 - [ ] Review backups and apply the migration to staging, then production only with explicit owner approval.
 
-**Important:** the SQL file is a proposed migration only. It has not been run against the production database. Public user accounts and cloud project storage are not available yet.
+**Important:** the repository module is code foundation only. Customer API routes are not integrated, the SQL migration remains unapplied, and public user accounts/cloud project storage are not available.
 
 ## Seven workstreams
 
