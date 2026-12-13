@@ -93,3 +93,27 @@ No advertising provider or SDK is selected or active today. See [AD_MONETIZATION
 As of this review, TRAPA is a public preview in active development. Live AI provider capacity is blocked; customer accounts and cloud project storage are not ready; subscriptions, payment collection, advertising and payouts are not connected. No TRAPA earnings are verified.
 
 **Launch rule:** TRAPA may describe these streams as planned possibilities, but must not advertise them as available until each feature has been implemented, tested and approved.
+
+## Private owner earnings dashboard (planned, not live)
+
+TRAPA must provide a private owner-only finance area before any real payments, subscriptions or advertising revenue are enabled.
+
+The dashboard should display:
+- Gross payments and advertising revenue, separately by source and reporting period.
+- Provider fees, refunds, chargebacks and tax amounts where reported.
+- Net settled revenue, clearly separated from pending or estimated amounts.
+- Available payout balance only when confirmed by the payment/ad provider.
+- Withdrawals requested, processing, paid or failed, with dates and provider references.
+- A downloadable transaction statement and a clear audit trail of owner actions.
+
+Security and integrity requirements:
+- Enforce server-side owner authorization on every finance endpoint; hiding a page in the browser is not access control.
+- Keep payment-provider credentials and webhook secrets server-side; never store card or bank credentials in TRAPA's public frontend.
+- Verify signed provider webhooks, prevent duplicate event processing, and reconcile dashboard totals against provider settlement reports.
+- Never let a normal user, collaborator or support role view or withdraw owner funds.
+- Require strong owner authentication and confirmation for payout-account changes and withdrawal requests.
+- Record every withdrawal request and status change in an immutable or tamper-evident audit log.
+- Show pending, estimated, settled and withdrawable amounts as different figures; never present hypothetical earnings as cash.
+- Support a payout destination only after the provider confirms the owner's identity, country, currency and payout eligibility.
+
+Implementation gate: this dashboard is a specification only. It must not display invented balances or offer a working withdrawal control until an eligible provider is connected, server-side authorization and reconciliation are implemented, and test deposits, refunds and payouts pass. The owner must approve the provider and any fees before activation.
