@@ -2,9 +2,9 @@ name: Validate TRAPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'security/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'security/**']
 
 permissions:
   contents: read
