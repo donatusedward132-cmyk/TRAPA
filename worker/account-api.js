@@ -238,7 +238,10 @@ export function createAccountApi({
     }
 
     if (path === "/api/account/projects" && request.method === "POST") {
-      const account = await authenticate(request);
+      let account;
+      try { account = await authenticate(request); } catch {
+        return reply({ error: "Account service is temporarily unavailable." }, 503);
+      }
       if (!account) return reply({ error: "Sign-in required." }, 401);
       const body = await readBody(request);
       if (body.error) return reply({ error: body.error === "too_large" ? "Request is too large." : "Please submit valid JSON." }, body.error === "too_large" ? 413 : 400);
@@ -263,7 +266,10 @@ export function createAccountApi({
     }
 
     if (projectId && ["PUT", "PATCH"].includes(request.method)) {
-      const account = await authenticate(request);
+      let account;
+      try { account = await authenticate(request); } catch {
+        return reply({ error: "Account service is temporarily unavailable." }, 503);
+      }
       if (!account) return reply({ error: "Sign-in required." }, 401);
       const body = await readBody(request);
       if (body.error) return reply({ error: body.error === "too_large" ? "Request is too large." : "Please submit valid JSON." }, body.error === "too_large" ? 413 : 400);
@@ -277,7 +283,10 @@ export function createAccountApi({
     }
 
     if (projectId && request.method === "DELETE") {
-      const account = await authenticate(request);
+      let account;
+      try { account = await authenticate(request); } catch {
+        return reply({ error: "Account service is temporarily unavailable." }, 503);
+      }
       if (!account) return reply({ error: "Sign-in required." }, 401);
       try {
         const deleted = await repository.deleteAccountProject(pool, account.userId, projectId);
