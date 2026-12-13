@@ -18,6 +18,7 @@ import {
 } from "./account-repository.js";
 
 const MAX_REQUEST_BYTES = 70 * 1024;
+const RECENT_SIGN_IN_WINDOW_MS = 10 * 60 * 1000;
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
 
 function reply(data, status = 200, extraHeaders = {}) {
@@ -189,6 +190,11 @@ export function createAccountApi({
     if (path === "/api/account" && request.method === "DELETE") {
       const account = await authenticate(request);
       if (!account) return reply({ error: "Sign-in required." }, 401);
+      const signedInAt = Date.parse(account.createdAt);
+      const sessionAge = Date.now() - signedInAt;
+      if (!Number.isFinite(signedInAt) || sessionAge < 0 || sessionAge > RECENT_SIGN_IN_WINDOW_MS) {
+        return reply({ error: "Please sign in again before deleting your account." }, 403);
+      }
       try {
         const deleted = await repository.deleteAccountData(pool, account.userId);
         return deleted
