@@ -75,3 +75,18 @@ test("rejects revoked, expired, and malformed sessions", () => {
   assert.equal(isSessionActive({ expiresAt: "not-a-date", revokedAt: null }, now), false);
   assert.equal(isSessionActive(null, now), false);
 });
+
+test("session expiry accepts Date values and rejects sessions without a valid expiry", () => {
+  const now = Date.UTC(2026, 11, 13);
+  assert.equal(isSessionActive({ expiresAt: new Date(now + 1000) }, now), true);
+  assert.equal(isSessionActive({ expiresAt: now - 1 }, now), false);
+  assert.equal(isSessionActive({ expiresAt: "invalid" }, now), false);
+});
+
+test("cookie parser rejects duplicate names even when token values differ", () => {
+  const first = createOpaqueToken();
+  const second = createOpaqueToken();
+  assert.equal(readSessionCookie(`${SESSION_COOKIE_NAME}=${first}; ${SESSION_COOKIE_NAME}=${second}`), null);
+  assert.equal(readSessionCookie(`${SESSION_COOKIE_NAME}=${first}%3Bextra`), null);
+  assert.equal(readSessionCookie(undefined), null);
+});

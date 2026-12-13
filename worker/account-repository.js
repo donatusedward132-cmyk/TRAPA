@@ -75,6 +75,11 @@ export async function createSignInChallenge(pool, email, options = {}) {
 // Only hashes are stored in PostgreSQL; the raw session token is returned for
 // the caller to place in the Secure, HttpOnly cookie.
 export async function verifySignInChallenge(pool, challengeToken, options = {}) {
+  // Tokens produced by createOpaqueToken are exactly 43 URL-safe characters.
+  // Reject malformed input before hashing or touching the database.
+  if (typeof challengeToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(challengeToken)) {
+    throw new TypeError("Invalid sign-in token");
+  }
   const challengeHash = byteaHex(await hashOpaqueToken(challengeToken, options.cryptoProvider));
   const sessionToken = createOpaqueToken(options.cryptoProvider);
   const sessionHash = byteaHex(await hashOpaqueToken(sessionToken, options.cryptoProvider));
