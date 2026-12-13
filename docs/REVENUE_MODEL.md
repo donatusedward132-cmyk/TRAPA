@@ -54,7 +54,34 @@ TRAPA's current Android preview build is not proof of Meta approval or SDK compa
 
 Official onboarding: https://audiencenetwork.atmeta.com/getting-started/
 
-### 5. Clearly labelled advertising and sponsorships
+### 5. A scalable platform and business-advertising engine
+
+The long-term ambition is to make TRAPA a useful platform that people return to, while businesses pay to reach relevant audiences or use TRAPA's tools. This is a business-model direction, not a claim that scale or revenue is guaranteed.
+
+- Build repeat-use features around problem briefs, practical plans, progress tracking and collaboration.
+- Let users share useful public solutions only when they choose; private projects remain private by default.
+- Once there is meaningful traffic and policy approval, offer clearly labelled contextual advertising based on the page or general topic—not private user briefs, health concerns, sensitive traits or inferred vulnerabilities.
+- Let suitable businesses sponsor general educational resources or advertise relevant services, with clear separation from TRAPA's independent answers.
+- In later phases, explore a vetted marketplace where users can hire experts, designers, engineers or manufacturers. Charge a transparent service fee only when a real transaction is completed and the parties understand the terms.
+- Build distribution through useful public resources, partnerships and referrals rather than buying growth before unit economics are understood.
+
+The platform should create value first. More users can create more opportunities for advertising, subscriptions and business services, but user counts alone do not create profit.
+
+### 6. Platform metrics and financial discipline
+
+Track these before trying to scale:
+- Activation: users who complete a meaningful first problem-solving task.
+- Retention: users who return and continue useful projects.
+- Outcome quality: user-rated usefulness and independently checked quality for high-impact claims.
+- Conversion: the share of active users or organisations that voluntarily become paying customers.
+- Revenue per active user and revenue by stream.
+- Gross margin after AI inference, hosting, payment, support and moderation costs.
+- Customer acquisition cost and payback period.
+- Refunds, complaints, safety incidents and service availability.
+
+Do not expand paid marketing or infrastructure simply to increase registrations. Scale only when retention, customer value, service quality and gross margin support it.
+
+### 7. Clearly labelled advertising and sponsorships
 
 Advertising may support free access after the product has real users and privacy/legal reviews are complete.
 
