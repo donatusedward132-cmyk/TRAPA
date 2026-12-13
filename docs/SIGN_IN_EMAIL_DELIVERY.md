@@ -10,7 +10,8 @@ customer accounts.
   stores only its SHA-256 digest.
 - A future server route may pass the raw challenge to this adapter.
 - The deployment supplies an email transport and a sign-in URL builder.
-- The adapter validates the recipient, token format, expiry, and HTTPS URL.
+- The adapter validates the recipient, token format, expiry, HTTPS URL, and an
+  explicit allowlist of exact HTTPS origins supplied by the deployment.
 - The adapter sends a plain-text and HTML email and returns only
   `{ sent: true }`; it does not return the provider response or token.
 - Provider failures are replaced with a generic error so provider response
@@ -22,7 +23,8 @@ customer accounts.
    privacy terms, sender-domain verification, and account requirements.
 2. Store provider credentials only in the private hosting environment.
 3. Implement the actual sign-in verification page/route and ensure its URL
-   builder points to that verified HTTPS route.
+   builder points to that verified HTTPS route. Configure only exact HTTPS
+   origins controlled by TRAPA in the adapter allowlist; do not use wildcards.
 4. Wire delivery only into a server-side account route. Never return the raw
    challenge to a browser, include it in logs, or expose it in analytics.
 5. Keep account registration disabled until the database migration, shared
