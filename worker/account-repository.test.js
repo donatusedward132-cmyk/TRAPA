@@ -71,6 +71,18 @@ test("verifies a single-use challenge transactionally and creates a hashed sessi
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
 });
 
+test("rolls back and issues no session if another request consumes the challenge first", async () => {
+  const pool = fakePool(sql => {
+    if (sql.startsWith("SELECT id, user_id")) return { rows: [{ id: 7, user_id: 42 }], rowCount: 1 };
+    if (sql.startsWith("UPDATE trapa_auth_challenges")) return { rows: [], rowCount: 0 };
+    return { rows: [], rowCount: 0 };
+  });
+  await assert.rejects(() => verifySignInChallenge(pool, "A".repeat(43)), /invalid or expired/);
+  assert.ok(pool.calls.some(call => call.sql === "ROLLBACK"));
+  assert.ok(!pool.calls.some(call => call.sql.includes("INSERT INTO trapa_sessions")));
+  assert.ok(!pool.calls.some(call => call.sql.includes("UPDATE trapa_users")));
+});
+
 test("rolls back when a challenge is invalid and never creates a session", async () => {
   const pool = fakePool(sql => sql.startsWith("SELECT id, user_id")
     ? { rows: [], rowCount: 0 }
