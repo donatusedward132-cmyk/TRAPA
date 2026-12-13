@@ -110,3 +110,38 @@ test("rejects newline injection in sender and subject headers", () => {
     sendEmail: async () => {}
   }), /email subject/);
 });
+
+test("rejects credential-bearing and fragment-bearing sign-in URLs", async () => {
+  for (const unsafeUrl of [
+    `https://user:password@trapa.example/verify?token=${token}`,
+    `https://trapa.example/verify?token=${token}#token-fragment`
+  ]) {
+    let sends = 0;
+    const deliver = createSignInEmailDelivery({
+      ...validOptions,
+      buildSignInUrl: () => unsafeUrl,
+      sendEmail: async () => { sends++; }
+    });
+    await assert.rejects(() => deliver({
+      email: "person@example.com",
+      token,
+      expiresInSeconds: 900
+    }), /could not be prepared/);
+    assert.equal(sends, 0);
+  }
+});
+
+test("does not accept an approved-origin lookalike subdomain", async () => {
+  let sends = 0;
+  const deliver = createSignInEmailDelivery({
+    ...validOptions,
+    buildSignInUrl: () => `https://trapa.example.attacker.test/verify?token=${token}`,
+    sendEmail: async () => { sends++; }
+  });
+  await assert.rejects(() => deliver({
+    email: "person@example.com",
+    token,
+    expiresInSeconds: 900
+  }), /could not be prepared/);
+  assert.equal(sends, 0);
+});
