@@ -139,6 +139,16 @@ test("health route reports configuration without exposing secrets", async () => 
   assert.equal(JSON.stringify(body).includes("private-test-key"), false);
 });
 
+test("rejects state-changing requests that omit the Origin header", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), testEnv);
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /trusted Origin is required/);
+});
+
 test("rejects browser requests from an unapproved origin", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: "https://untrusted.example" }
