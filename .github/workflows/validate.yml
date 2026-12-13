@@ -41,6 +41,10 @@ jobs:
         run: node --check worker/postgres-rate-limiter.js
       - name: Test PostgreSQL shared rate limiter
         run: node --test worker/postgres-rate-limiter.test.js
+      - name: Check rate limiter adapter syntax
+        run: node --check worker/rate-limiter-adapter.js
+      - name: Test rate limiter activation boundary
+        run: node --test worker/rate-limiter-adapter.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Test service worker cache boundaries
