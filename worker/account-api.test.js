@@ -127,3 +127,36 @@ test("rejects malformed JSON and oversized project requests before repository wr
   assert.equal((await handler(oversized)).status, 413);
   assert.equal(calls.length, 0);
 });
+
+
+test("exports only the signed-in owner's data as a no-store attachment", async () => {
+  const { handler } = makeApi({ repository: {
+    ...makeApi().repository,
+    exportAccountData: async (_pool, userId) => ({ id: userId, email: "owner@example.com", projects: [] })
+  }});
+  const denied = await handler(req("/api/account/export"));
+  assert.equal(denied.status, 401);
+  const response = await handler(req("/api/account/export", { cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Disposition"), /attachment/);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal((await response.json()).account.id, "101");
+});
+
+test("account deletion requires authentication and clears the session cookie", async () => {
+  const calls = [];
+  const base = makeApi();
+  const handler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) },
+    enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async (_pool, token) => token === SESSION ? { userId: "101", email: "owner@example.com" } : null,
+      deleteAccountData: async (_pool, userId) => { calls.push(userId); return true; }
+    }
+  });
+  assert.equal((await handler(req("/api/account", { method: "DELETE" }))).status, 401);
+  const response = await handler(req("/api/account", { method: "DELETE", cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ["101"]);
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+});
