@@ -44,6 +44,16 @@ Offer organisations optional tools that solve real operational problems, such as
 
 Start with small, transparent pilots. Do not promise custom delivery or service levels until TRAPA can support them.
 
+### 4. Meta Audience Network as a potential mobile-app ad partner
+
+Meta Audience Network is a candidate advertising partner for TRAPA's Android/iOS app, subject to Meta's current publisher eligibility, app review, supported-country/payment requirements and policy approval.
+
+Meta's published onboarding describes creating or using a Meta Business Manager account, adding the mobile app and ad placements in Monetization Manager, supplying payment-account details for review, choosing a supported mediation partner, integrating the Audience Network SDK and then going live. This is an app monetization flow; it is not simply a switch that can be turned on for the current website. Confirm current technical requirements directly with Meta before implementation.
+
+TRAPA's current Android preview build is not proof of Meta approval or SDK compatibility. First verify the app's final packaging, policy disclosures, store/distribution status, and Meta's current eligibility requirements. Do not insert Meta SDKs, create placements, or serve ads until the app is eligible and the owner has approved the integration.
+
+Official onboarding: https://audiencenetwork.atmeta.com/getting-started/
+
 ### 4. Clearly labelled advertising and sponsorships
 
 Advertising may support free access after the product has real users and privacy/legal reviews are complete.
