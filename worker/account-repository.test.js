@@ -9,7 +9,9 @@ import {
   getAccountProject,
   createAccountProject,
   updateAccountProject,
-  deleteAccountProject
+  deleteAccountProject,
+  exportAccountData,
+  deleteAccountData
 } from "./account-repository.js";
 
 function fakePool(handler) {
@@ -147,4 +149,38 @@ test("rejects malformed project IDs before update or delete database access", as
   await assert.rejects(() => updateAccountProject(pool, "42", "9223372036854775808", "Title", {}), /Invalid project ID/);
   await assert.rejects(() => deleteAccountProject(pool, "42", "1 OR 1=1"), /Invalid project ID/);
   assert.equal(pool.calls.length, 0);
+});
+
+
+test("exports only the requested account owner's profile and saved projects", async () => {
+  const pool = fakePool(sql => sql.includes("FROM trapa_users u")
+    ? { rows: [{ id: "42", email: "person@example.com", projects: [{ id: "7", title: "Water" }] }], rowCount: 1 }
+    : { rows: [], rowCount: 0 });
+  const result = await exportAccountData(pool, "42");
+  assert.equal(result.email, "person@example.com");
+  assert.equal(result.projects[0].id, "7");
+  const query = pool.calls.find(call => call.sql.includes("FROM trapa_users u"));
+  assert.deepEqual(query.params, ["42"]);
+  assert.match(query.sql, /p\.user_id = u\.id/);
+});
+
+test("deletes one account transactionally and relies on owner foreign-key cascades", async () => {
+  const pool = fakePool(sql => sql.startsWith("DELETE FROM trapa_users")
+    ? { rows: [{ id: "42" }], rowCount: 1 }
+    : { rows: [], rowCount: 1 });
+  assert.equal(await deleteAccountData(pool, "42"), true);
+  const deletion = pool.calls.find(call => call.sql.startsWith("DELETE FROM trapa_users"));
+  assert.deepEqual(deletion.params, ["42"]);
+  assert.ok(pool.calls.some(call => call.sql === "BEGIN"));
+  assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
+  assert.ok(pool.calls.some(call => call.sql === "RELEASE"));
+});
+
+test("rolls back failed account deletion", async () => {
+  const pool = fakePool(sql => {
+    if (sql.startsWith("DELETE FROM trapa_users")) throw new Error("database unavailable");
+    return { rows: [], rowCount: 1 };
+  });
+  await assert.rejects(() => deleteAccountData(pool, "42"), /database unavailable/);
+  assert.ok(pool.calls.some(call => call.sql === "ROLLBACK"));
 });
