@@ -1,42 +1,17 @@
 import { createServer } from "node:http";
 import app from "./index.js";
 import pg from "pg";
+import { createConfiguredRateLimiter } from "./rate-limiter-adapter.js";
 const { Pool } = pg;
 const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
 
-// This in-process limiter is a lightweight single-replica safeguard, not a
-// substitute for a shared production rate-limit service.
-const hits = new Map();
-const RATE_WINDOW_MS = 60_000;
-const MAX_RATE_KEYS = 10_000;
-const limiter = {
-  async limit({ key }) {
-    const now = Date.now();
-    let record = hits.get(key);
-
-    if (!record || now - record.startedAt >= RATE_WINDOW_MS) {
-      hits.set(key, { startedAt: now, count: 1 });
-      record = hits.get(key);
-    } else {
-      record.count += 1;
-    }
-
-    // Bound memory use if many distinct client IPs reach the service.
-    if (hits.size > MAX_RATE_KEYS) {
-      for (const [storedKey, storedRecord] of hits) {
-        if (now - storedRecord.startedAt >= RATE_WINDOW_MS) hits.delete(storedKey);
-        if (hits.size <= MAX_RATE_KEYS) break;
-      }
-      while (hits.size > MAX_RATE_KEYS) {
-        const oldestKey = hits.keys().next().value;
-        if (oldestKey === undefined) break;
-        hits.delete(oldestKey);
-      }
-    }
-
-    return { success: record.count <= 5 };
-  }
-};
+// Shared mode is deliberately opt-in. It fails startup if the database or
+// private HMAC secret is missing; it never silently falls back to local memory.
+const limiter = createConfiguredRateLimiter({
+  pool: databasePool,
+  keySecret: process.env.TRAPA_RATE_LIMIT_KEY_SECRET || "",
+  sharedEnabled: process.env.TRAPA_SHARED_RATE_LIMITING_ENABLED === "true"
+});
 
 const env = {
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
