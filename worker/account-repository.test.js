@@ -71,6 +71,14 @@ test("verifies a single-use challenge transactionally and creates a hashed sessi
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
 });
 
+test("rejects malformed sign-in challenge tokens before hashing or database access", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  for (const token of [null, undefined, "", "A".repeat(40), "A".repeat(44), "A".repeat(42) + "!", "A".repeat(43) + "x"]) {
+    await assert.rejects(() => verifySignInChallenge(pool, token), /Invalid sign-in challenge token/);
+  }
+  assert.equal(pool.calls.length, 0);
+});
+
 test("rolls back when a challenge is invalid and never creates a session", async () => {
   const pool = fakePool(sql => sql.startsWith("SELECT id, user_id")
     ? { rows: [], rowCount: 0 }
