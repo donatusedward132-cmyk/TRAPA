@@ -159,8 +159,11 @@ export function createAccountApi({
       try {
         const verified = await repository.verifySignInChallenge(pool, body.value.token);
         return reply({ authenticated: true }, 200, { "Set-Cookie": formatSessionCookie(verified.sessionToken, verified.expiresInSeconds) });
-      } catch {
-        return reply({ error: "Sign-in link is invalid or expired." }, 400);
+      } catch (error) {
+        if (error instanceof TypeError || error?.message === "Sign-in link is invalid or expired") {
+          return reply({ error: "Sign-in link is invalid or expired." }, 400);
+        }
+        return reply({ error: "Sign-in is temporarily unavailable." }, 503);
       }
     }
 
