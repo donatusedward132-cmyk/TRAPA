@@ -1,9 +1,16 @@
 const DEFAULT_WINDOW_MS = 60_000;
 const DEFAULT_MAX_HITS = 5;
 
-async function digestKey(key) {
-  const bytes = new TextEncoder().encode(key);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+async function digestKey(key, secret) {
+  const crypto = globalThis.crypto;
+  if (!crypto?.subtle?.importKey || !crypto?.subtle?.sign) {
+    throw new Error("Secure rate-limit key hashing is unavailable");
+  }
+  const signingKey = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const digest = await crypto.subtle.sign("HMAC", signingKey, new TextEncoder().encode(key));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -11,8 +18,9 @@ async function digestKey(key) {
  * PostgreSQL-backed fixed-window limiter.
  *
  * Each call uses one atomic INSERT ... ON CONFLICT statement, so concurrent
- * Railway replicas share the same counter. Only a SHA-256 digest of the
+ * Railway replicas share the same counter. A keyed HMAC-SHA-256 digest of the
  * caller-supplied key is stored; raw IP/email identifiers are not persisted.
+ * The secret must remain private and stable across all replicas.
  *
  * The required migration is 002_shared_rate_limit_buckets.sql. Do not wire
  * this into production until that migration has been reviewed and applied.
@@ -20,9 +28,13 @@ async function digestKey(key) {
 export function createPostgresRateLimiter(pool, options = {}) {
   const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
   const maxHits = options.maxHits ?? DEFAULT_MAX_HITS;
+  const keySecret = options.keySecret;
 
   if (!pool || typeof pool.query !== "function") {
     throw new TypeError("A PostgreSQL query pool is required");
+  }
+  if (typeof keySecret !== "string" || new TextEncoder().encode(keySecret).byteLength < 32) {
+    throw new TypeError("A rate-limit key secret of at least 32 bytes is required");
   }
   if (!Number.isSafeInteger(windowMs) || windowMs < 1 || windowMs > 86_400_000) {
     throw new TypeError("Invalid rate-limit window");
@@ -37,7 +49,7 @@ export function createPostgresRateLimiter(pool, options = {}) {
         throw new TypeError("Invalid rate-limit key");
       }
 
-      const bucketKey = await digestKey(key);
+      const bucketKey = await digestKey(key, keySecret);
       const result = await pool.query(
         `INSERT INTO trapa_rate_limit_buckets
            (bucket_key, window_started_at, hit_count, expires_at)
