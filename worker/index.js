@@ -61,6 +61,9 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+    // Browser state-changing requests must carry an exact allowlisted Origin.
+    // Requests without Origin are rejected rather than treated as trusted.
+    if (request.method === "POST" && !origin) return json({ error: "A trusted Origin is required." }, 403, origin);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
