@@ -100,3 +100,22 @@ The follow-on migration [002_push_subscriptions.sql](../worker/migrations/002_pu
 - Before sending, decrypt only on the server, validate endpoint scheme/host against the Web Push endpoint rules to prevent SSRF, use strict outbound timeouts and rate limits, and never return endpoint/key material to the browser.
 - Do not store a subscription or send a notification until account authentication, key management, rate limiting and privacy controls are implemented and tested.
 
+
+
+## Initial transactional email provider shortlist — 13 December 2026
+
+A preliminary public-pricing check identifies two candidates for a low-volume pilot. This is a shortlist, not a vendor selection or authorization to create an account, verify a domain, add credentials, or send messages.
+
+| Provider | Published free allowance checked 13 December 2026 | Relevant limitation / consideration |
+|---|---:|---|
+| Resend | 3,000 transactional emails per month; 100 per day; $0/month | 30-day data retention is listed on the pricing page. The daily cap may constrain login bursts. |
+| Brevo | 300 email sends per day; $0/month | Free-plan emails include Brevo branding; transactional email is listed among the free-plan features. |
+
+Official pricing and plan references:
+- Resend: https://resend.com/pricing
+- Brevo plan details: https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans
+- Brevo free-plan limits: https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan
+
+Preliminary engineering view: Resend appears to be a simple first candidate for a small authentication-email pilot because it advertises a free plan without a credit card and a transactional-email API. Brevo remains a valid alternative where a higher daily allowance matters more than branded footer presentation. Neither has been checked for TRAPA account eligibility, regional data-processing suitability, verified-domain readiness, or actual deliverability. Recheck all terms and limits immediately before any decision.
+
+No provider has been selected. The founder must explicitly approve the vendor, domain, privacy terms and any charges before signup/configuration or production use. A free allowance is not a guarantee of deliverability or permanent availability.
