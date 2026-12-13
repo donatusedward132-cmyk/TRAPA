@@ -12,7 +12,9 @@ import {
   getAccountProject,
   createAccountProject,
   updateAccountProject,
-  deleteAccountProject
+  deleteAccountProject,
+  exportAccountData,
+  deleteAccountData
 } from "./account-repository.js";
 
 const MAX_REQUEST_BYTES = 70 * 1024;
@@ -82,7 +84,9 @@ export function createAccountApi({
     getAccountProject,
     createAccountProject,
     updateAccountProject,
-    deleteAccountProject
+    deleteAccountProject,
+    exportAccountData,
+    deleteAccountData
   }
 } = {}) {
   const origin = typeof allowedOrigin === "string" ? allowedOrigin : "";
@@ -164,6 +168,34 @@ export function createAccountApi({
           return reply({ error: "Sign-in link is invalid or expired." }, 400);
         }
         return reply({ error: "Sign-in is temporarily unavailable." }, 503);
+      }
+    }
+
+
+    if (path === "/api/account/export" && request.method === "GET") {
+      try {
+        const account = await authenticate(request);
+        if (!account) return reply({ error: "Sign-in required." }, 401);
+        const data = await repository.exportAccountData(pool, account.userId);
+        if (!data) return reply({ error: "Account not found." }, 404);
+        return reply({ account: data }, 200, {
+          "Content-Disposition": 'attachment; filename="trapa-account-export.json"'
+        });
+      } catch {
+        return reply({ error: "Account data could not be exported." }, 503);
+      }
+    }
+
+    if (path === "/api/account" && request.method === "DELETE") {
+      const account = await authenticate(request);
+      if (!account) return reply({ error: "Sign-in required." }, 401);
+      try {
+        const deleted = await repository.deleteAccountData(pool, account.userId);
+        return deleted
+          ? reply({ deleted: true }, 200, { "Set-Cookie": formatExpiredSessionCookie() })
+          : reply({ error: "Account not found." }, 404);
+      } catch {
+        return reply({ error: "Account deletion could not be completed." }, 503);
       }
     }
 
