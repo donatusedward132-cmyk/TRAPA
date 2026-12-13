@@ -40,7 +40,7 @@ test("creates a normalized sign-in challenge and persists only a SHA-256 digest"
   assert.match(result.token, /^[A-Za-z0-9_-]{43}$/);
   const insert = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_auth_challenges"));
   assert.ok(insert);
-  assert.ok(insert.params[1].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(insert.params[1].slice(2)));
+  assert.ok(insert.params[1].startsWith("\\x") && /^[a-f0-9]{64}$/.test(insert.params[1].slice(2)));
   assert.notEqual(insert.params[1], result.token);
   assert.ok(pool.calls.some(call => call.sql === "BEGIN"));
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
@@ -66,7 +66,7 @@ test("verifies a single-use challenge transactionally and creates a hashed sessi
   assert.match(result.sessionToken, /^[A-Za-z0-9_-]{43}$/);
   const sessionInsert = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_sessions"));
   assert.ok(sessionInsert);
-  assert.ok(sessionInsert.params[1].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(sessionInsert.params[1].slice(2)));
+  assert.ok(sessionInsert.params[1].startsWith("\\x") && /^[a-f0-9]{64}$/.test(sessionInsert.params[1].slice(2)));
   assert.notEqual(sessionInsert.params[1], result.sessionToken);
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
 });
@@ -89,11 +89,11 @@ test("session lookup and revocation use only a digest of the cookie token", asyn
   assert.equal(session.userId, "42");
   assert.equal(session.email, "person@example.com");
   const lookup = pool.calls.find(call => call.sql.startsWith("SELECT u.id"));
-  assert.ok(lookup.params[0].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(lookup.params[0].slice(2)));
+  assert.ok(lookup.params[0].startsWith("\\x") && /^[a-f0-9]{64}$/.test(lookup.params[0].slice(2)));
   assert.notEqual(lookup.params[0], token);
   assert.equal(await revokeAccountSession(pool, token), true);
   const revoke = pool.calls.find(call => call.sql.startsWith("UPDATE trapa_sessions"));
-  assert.ok(revoke.params[0].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(revoke.params[0].slice(2)));
+  assert.ok(revoke.params[0].startsWith("\\x") && /^[a-f0-9]{64}$/.test(revoke.params[0].slice(2)));
 });
 
 test("every cloud project operation scopes access to the authenticated owner", async () => {
