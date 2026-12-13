@@ -53,22 +53,22 @@ export function createPostgresRateLimiter(pool, options = {}) {
       const result = await pool.query(
         `INSERT INTO trapa_rate_limit_buckets
            (bucket_key, window_started_at, hit_count, expires_at)
-         VALUES ($1, clock_timestamp(), 1,
-           clock_timestamp() + ($2::bigint * INTERVAL '1 millisecond'))
+         VALUES ($1, statement_timestamp(), 1,
+           statement_timestamp() + ($2::bigint * INTERVAL '1 millisecond'))
          ON CONFLICT (bucket_key) DO UPDATE SET
            hit_count = CASE
              WHEN trapa_rate_limit_buckets.window_started_at
-               <= clock_timestamp() - ($2::bigint * INTERVAL '1 millisecond')
+               <= statement_timestamp() - ($2::bigint * INTERVAL '1 millisecond')
              THEN 1
              ELSE trapa_rate_limit_buckets.hit_count + 1
            END,
            window_started_at = CASE
              WHEN trapa_rate_limit_buckets.window_started_at
-               <= clock_timestamp() - ($2::bigint * INTERVAL '1 millisecond')
-             THEN clock_timestamp()
+               <= statement_timestamp() - ($2::bigint * INTERVAL '1 millisecond')
+             THEN statement_timestamp()
              ELSE trapa_rate_limit_buckets.window_started_at
            END,
-           expires_at = clock_timestamp() + ($2::bigint * INTERVAL '1 millisecond')
+           expires_at = statement_timestamp() + ($2::bigint * INTERVAL '1 millisecond')
          RETURNING hit_count <= $3::integer AS success, hit_count`,
         [bucketKey, windowMs, maxHits]
       );
@@ -98,7 +98,7 @@ export async function pruneExpiredRateLimitBuckets(pool, batchSize = 1000) {
      WHERE bucket_key IN (
        SELECT bucket_key
        FROM trapa_rate_limit_buckets
-       WHERE expires_at <= clock_timestamp()
+       WHERE expires_at <= statement_timestamp()
        ORDER BY expires_at
        LIMIT $1
      )`,
