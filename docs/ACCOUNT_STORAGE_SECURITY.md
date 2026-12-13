@@ -6,6 +6,27 @@ This document defines the security requirements for the next account milestone. 
 
 TRAPA must not collect passwords or pretend accounts work before a complete authentication and recovery flow exists. A passwordless email sign-in flow is the proposed first option, but it depends on selecting and configuring a transactional email provider. No provider is selected or configured yet. Do not send authentication links or codes until delivery, abuse controls, privacy disclosures, and account recovery have been tested.
 
+## Email delivery decision — required before implementation
+
+The first customer sign-in option remains passwordless email verification. No email delivery vendor has been selected, connected or paid for. Before choosing one, compare providers against these requirements:
+
+- Explicit support for transactional authentication messages and the intended sender domain.
+- Ability to verify the sender domain with DNS records controlled by the founder.
+- Published pricing, free-tier limits, overage charges and account suspension rules; no paid plan or recurring charge without the founder's approval.
+- Delivery and bounce reporting without exposing sign-in tokens in logs or analytics.
+- Data-processing terms, retention controls, subprocessors and regional/privacy documentation suitable for the first launch countries.
+- A clear account recovery and support route if a user cannot receive email.
+
+Implementation requirements after provider approval:
+- Keep API credentials only in Railway service secrets; never commit them or send them to the browser.
+- Send short-lived, single-use sign-in links using high-entropy tokens; store only SHA-256 token hashes.
+- Use a generic response for sign-in requests so the endpoint does not reveal whether an email is registered.
+- Apply per-IP and per-email throttling, resend cooldowns, bounded challenge attempts and request-size limits.
+- Do not include user project content or sensitive details in authentication emails.
+- Do not enable public signup until delivery, verification, session rotation, sign-out, revocation, account deletion and two-account isolation tests pass.
+
+The founder must approve the selected provider, sender-domain setup and any cost before credentials are added or messages are sent.
+
 ## Data model
 
 - `trapa_users`: normalized unique email and verification timestamp.
