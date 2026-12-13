@@ -84,6 +84,32 @@ TRAPA helps people and organisations turn difficult real-world problems into cle
 - Build partnerships with builders, universities, NGOs and responsible organisations.
 - Expand only where support, reliability and safety can be maintained.
 
+## Near-term delivery and first-revenue target
+
+The founder's preferred working target is to complete the essential launch work by the end of February 2027, prepare a controlled pilot during March–April 2027, and aim to begin receiving genuine customer or subscription revenue notifications from May 2027 if the release gates are passed. These are ambitious planning dates, not guarantees.
+
+### By 28 February 2027 — launch foundation
+- Restore and verify successful live AI responses using an approved provider configuration.
+- Complete essential safety, evidence, privacy and error-handling work for the first supported use cases.
+- Implement and test secure customer accounts and private saved projects, or clearly limit the pilot to the features that are genuinely ready.
+- Select a suitable payment provider for the founder's country and intended customer markets, after reviewing eligibility, fees, payout requirements and legal/tax obligations.
+- Build server-side payment event handling and a private owner notification/dashboard design; do not expose credentials or invent balances.
+- Run security, reliability and end-to-end checks before inviting paying customers.
+
+### March–April 2027 — controlled pilot and payment readiness
+- Invite a small group of real testers and measure whether TRAPA solves a recurring problem.
+- Test checkout, subscription creation, cancellation, refunds, signed payment webhooks and payout reconciliation in sandbox/test mode.
+- Publish clear pricing and terms only after the paid feature is ready and support can be provided.
+- Ask the founder for explicit approval before switching on live payments, paid provider usage, advertising or any recurring expense.
+
+### From May 2027 — target for first real revenue notifications
+- Aim to have a limited paid offer available and receive notifications only when a real payment provider confirms a successful subscription or transaction.
+- Show the event type, amount, currency, status, fees/refunds where available and provider reference in the private owner dashboard.
+- Distinguish successful payments from pending payments, failed attempts, cancellations, estimates and available payout balances.
+- Review actual customer feedback, retention, costs and net margin before increasing promotion or spending.
+
+If any security, payment, product-quality or legal gate is not ready by the target date, delay live collection rather than risk customer funds or mislead users. The first-revenue target is a goal, not a promise of income by a particular month.
+
 ## Four-year commercial ambition (target window: 2027–2030)
 
 The founder's ambition is to build a business that can provide meaningful personal income within four years. This is an ambitious target, not a forecast or guarantee. The plan must be reviewed quarterly against actual customer evidence, cash flow and product reliability.
