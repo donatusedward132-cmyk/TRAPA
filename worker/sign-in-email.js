@@ -21,6 +21,7 @@ export function createSignInEmailDelivery({
   sendEmail,
   buildSignInUrl,
   from,
+  allowedOrigins,
   subject = "Your TRAPA sign-in link"
 } = {}) {
   if (typeof sendEmail !== "function") throw new TypeError("Email transport is required");
@@ -28,6 +29,18 @@ export function createSignInEmailDelivery({
   if (typeof from !== "string" || !from.trim() || from.length > 320) {
     throw new TypeError("A valid sender address is required");
   }
+  if (!Array.isArray(allowedOrigins) || allowedOrigins.length === 0 || allowedOrigins.length > 10) {
+    throw new TypeError("Explicit sign-in URL origins are required");
+  }
+  const approvedOrigins = new Set(allowedOrigins.map(value => {
+    if (typeof value !== "string") throw new TypeError("Invalid approved sign-in origin");
+    let parsed;
+    try { parsed = new URL(value); } catch { throw new TypeError("Invalid approved sign-in origin"); }
+    if (parsed.protocol !== "https:" || parsed.origin !== value || parsed.username || parsed.password) {
+      throw new TypeError("Approved sign-in origins must be exact HTTPS origins");
+    }
+    return parsed.origin;
+  }));
   if (typeof subject !== "string" || !subject.trim() || subject.length > 160) {
     throw new TypeError("A valid email subject is required");
   }
@@ -46,7 +59,7 @@ export function createSignInEmailDelivery({
     try {
       signInUrl = await buildSignInUrl({ token, expiresInSeconds });
       const parsed = new URL(signInUrl);
-      if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || !approvedOrigins.has(parsed.origin)) {
         throw new Error("Unsafe sign-in URL");
       }
     } catch {
