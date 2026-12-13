@@ -26,7 +26,7 @@ export function createSignInEmailDelivery({
 } = {}) {
   if (typeof sendEmail !== "function") throw new TypeError("Email transport is required");
   if (typeof buildSignInUrl !== "function") throw new TypeError("Sign-in URL builder is required");
-  if (typeof from !== "string" || !from.trim() || from.length > 320) {
+  if (typeof from !== "string" || !from.trim() || from.length > 320 || /[\r\n]/.test(from)) {
     throw new TypeError("A valid sender address is required");
   }
   if (!Array.isArray(allowedOrigins) || allowedOrigins.length === 0 || allowedOrigins.length > 10) {
@@ -41,7 +41,7 @@ export function createSignInEmailDelivery({
     }
     return parsed.origin;
   }));
-  if (typeof subject !== "string" || !subject.trim() || subject.length > 160) {
+  if (typeof subject !== "string" || !subject.trim() || subject.length > 160 || /[\r\n]/.test(subject)) {
     throw new TypeError("A valid email subject is required");
   }
 
