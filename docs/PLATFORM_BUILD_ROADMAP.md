@@ -88,6 +88,16 @@ TRAPA helps people and organisations turn difficult real-world problems into cle
 
 The founder's preferred working target is to complete the essential launch work by the end of February 2027, prepare a controlled pilot during March–April 2027, and aim to begin receiving genuine customer or subscription revenue notifications from May 2027 if the release gates are passed. These are ambitious planning dates, not guarantees.
 
+### By 20 January 2027 — working release candidate for testing
+
+This is an ambitious internal checkpoint, not a promise of a public launch or guaranteed income. The goal is to have a coherent release candidate that can be tested end to end.
+
+- Verify the public website and API health, including clear user-facing handling when AI providers are unavailable.
+- Test the core problem-solving journey with safe fictional examples and document what is genuinely live versus template-based.
+- Review the account and saved-project implementation status; do not expose customer registration until authentication, session security and data isolation pass tests.
+- Prepare a test checklist for mobile usability, accessibility, error handling and basic security.
+- Record remaining blockers openly. If a critical feature is not ready, keep it labelled as preview functionality rather than presenting it as complete.
+
 ### By 28 February 2027 — launch foundation
 - Restore and verify successful live AI responses using an approved provider configuration.
 - Complete essential safety, evidence, privacy and error-handling work for the first supported use cases.
