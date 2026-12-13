@@ -114,11 +114,11 @@ export async function findActiveAccountSession(pool, sessionToken, options = {})
   const hash = byteaHex(await hashOpaqueToken(sessionToken, options.cryptoProvider));
   requirePool(pool);
   const result = await pool.query(
-    "SELECT u.id, u.email, s.expires_at FROM trapa_sessions s JOIN trapa_users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.email_verified_at IS NOT NULL LIMIT 1",
+    "SELECT u.id, u.email, s.expires_at, s.created_at FROM trapa_sessions s JOIN trapa_users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.email_verified_at IS NOT NULL LIMIT 1",
     [hash]
   );
   const row = result.rows?.[0];
-  return row ? { userId: String(row.id), email: row.email, expiresAt: row.expires_at } : null;
+  return row ? { userId: String(row.id), email: row.email, expiresAt: row.expires_at, createdAt: row.created_at } : null;
 }
 
 export async function revokeAccountSession(pool, sessionToken, options = {}) {
