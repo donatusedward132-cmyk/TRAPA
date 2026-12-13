@@ -141,3 +141,10 @@ test("returns no project for a non-owner and rejects malformed IDs before databa
   }
   assert.equal(pool.calls.length, callsBeforeInvalidIds);
 });
+
+test("rejects malformed project IDs before update or delete database access", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  await assert.rejects(() => updateAccountProject(pool, "42", "9223372036854775808", "Title", {}), /Invalid project ID/);
+  await assert.rejects(() => deleteAccountProject(pool, "42", "1 OR 1=1"), /Invalid project ID/);
+  assert.equal(pool.calls.length, 0);
+});
