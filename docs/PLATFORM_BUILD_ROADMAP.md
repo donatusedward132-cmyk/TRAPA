@@ -99,3 +99,13 @@ TRAPA helps people and organisations turn difficult real-world problems into cle
 4. Do not place ads or paywalls in emergency or safety-critical guidance.
 5. Do not incur costs, enable billing or commit the owner to a contract without explicit approval.
 6. Keep the owner in control of accounts, identity, credentials, payment details and release approvals.
+
+
+## Founder privacy and ownership
+
+- Keep the founder's personal identity, home details, personal photos and private contact information out of public-facing pages by default.
+- Use TRAPA's brand and official business contact channels for public communication.
+- Keep accurate legal ownership and beneficial-owner records. Banks, payment providers, tax authorities and regulators must receive truthful identity information whenever legally required.
+- Keep founder/admin access separate from public user accounts; enforce least privilege, strong authentication and audit logs.
+- Never promise absolute anonymity or use nominees, false details or misleading structures to conceal the true owner.
+- The founder approves company registration, contracts, ownership transfers, payout destinations and material spending.
