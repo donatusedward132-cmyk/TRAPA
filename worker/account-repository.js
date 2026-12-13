@@ -188,20 +188,22 @@ export async function getAccountProject(pool, userId, projectId) {
 }
 
 export async function updateAccountProject(pool, userId, projectId, title, payload) {
+  const id = validateProjectId(projectId);
   const project = validateProject(title, payload);
   requirePool(pool);
   const result = await pool.query(
     "UPDATE trapa_projects SET title = $3, payload = $4::jsonb, updated_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING id, title, payload, created_at, updated_at",
-    [projectId, userId, project.title, project.serialized]
+    [id, userId, project.title, project.serialized]
   );
   return result.rows?.[0] || null;
 }
 
 export async function deleteAccountProject(pool, userId, projectId) {
+  const id = validateProjectId(projectId);
   requirePool(pool);
   const result = await pool.query(
     "DELETE FROM trapa_projects WHERE id = $1 AND user_id = $2 RETURNING id",
-    [projectId, userId]
+    [id, userId]
   );
   return result.rowCount === 1;
 }
