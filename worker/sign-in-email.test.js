@@ -5,6 +5,7 @@ import { createSignInEmailDelivery } from "./sign-in-email.js";
 const token = "A".repeat(43);
 const validOptions = {
   from: "TRAPA <sign-in@example.com>",
+  allowedOrigins: ["https://trapa.example"],
   buildSignInUrl: ({ token: value }) => `https://trapa.example/verify?token=${encodeURIComponent(value)}`
 };
 
@@ -55,6 +56,22 @@ test("rejects non-HTTPS sign-in links and never calls the transport", async () =
     expiresInSeconds: 900
   }), /could not be prepared/);
   assert.equal(sends, 0);
+});
+
+test("rejects HTTPS links on unapproved origins and never calls the transport", async () => {
+  let sends = 0;
+  const deliver = createSignInEmailDelivery({
+    ...validOptions,
+    buildSignInUrl: () => `https://attacker.example/verify?token=${token}`,
+    sendEmail: async () => { sends++; }
+  });
+  await assert.rejects(() => deliver({ email: "person@example.com", token, expiresInSeconds: 900 }), /could not be prepared/);
+  assert.equal(sends, 0);
+});
+
+test("requires exact HTTPS origins at construction", () => {
+  assert.throws(() => createSignInEmailDelivery({ ...validOptions, allowedOrigins: ["https://trapa.example/path"], sendEmail: async () => {} }), /exact HTTPS origins/);
+  assert.throws(() => createSignInEmailDelivery({ ...validOptions, allowedOrigins: [], sendEmail: async () => {} }), /origins are required/);
 });
 
 test("does not expose provider error details", async () => {
