@@ -40,7 +40,7 @@ test("creates a normalized sign-in challenge and persists only a SHA-256 digest"
   assert.match(result.token, /^[A-Za-z0-9_-]{43}$/);
   const insert = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_auth_challenges"));
   assert.ok(insert);
-  assert.match(insert.params[1], /^\\\\x[a-f0-9]{64}$/);
+  assert.ok(insert.params[1].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(insert.params[1].slice(2)));
   assert.notEqual(insert.params[1], result.token);
   assert.ok(pool.calls.some(call => call.sql === "BEGIN"));
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
@@ -66,7 +66,7 @@ test("verifies a single-use challenge transactionally and creates a hashed sessi
   assert.match(result.sessionToken, /^[A-Za-z0-9_-]{43}$/);
   const sessionInsert = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_sessions"));
   assert.ok(sessionInsert);
-  assert.match(sessionInsert.params[1], /^\\\\x[a-f0-9]{64}$/);
+  assert.ok(sessionInsert.params[1].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(sessionInsert.params[1].slice(2)));
   assert.notEqual(sessionInsert.params[1], result.sessionToken);
   assert.ok(pool.calls.some(call => call.sql === "COMMIT"));
 });
@@ -89,11 +89,11 @@ test("session lookup and revocation use only a digest of the cookie token", asyn
   assert.equal(session.userId, "42");
   assert.equal(session.email, "person@example.com");
   const lookup = pool.calls.find(call => call.sql.startsWith("SELECT u.id"));
-  assert.match(lookup.params[0], /^\\\\x[a-f0-9]{64}$/);
+  assert.ok(lookup.params[0].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(lookup.params[0].slice(2)));
   assert.notEqual(lookup.params[0], token);
   assert.equal(await revokeAccountSession(pool, token), true);
   const revoke = pool.calls.find(call => call.sql.startsWith("UPDATE trapa_sessions"));
-  assert.match(revoke.params[0], /^\\\\x[a-f0-9]{64}$/);
+  assert.ok(revoke.params[0].startsWith("\\\\x") && /^[a-f0-9]{64}$/.test(revoke.params[0].slice(2)));
 });
 
 test("every cloud project operation scopes access to the authenticated owner", async () => {
@@ -104,10 +104,10 @@ test("every cloud project operation scopes access to the authenticated owner", a
   await deleteAccountProject(pool, "42", "3");
   const projectCalls = pool.calls.filter(call => /trapa_projects/.test(call.sql));
   assert.equal(projectCalls.length, 4);
-  assert.match(projectCalls[0].sql, /WHERE user_id = \\$1/);
-  assert.match(projectCalls[1].sql, /INSERT INTO trapa_projects \\(user_id, title, payload\\)/);
-  assert.match(projectCalls[2].sql, /WHERE id = \\$1 AND user_id = \\$2/);
-  assert.match(projectCalls[3].sql, /WHERE id = \\$1 AND user_id = \\$2/);
+  assert.ok(projectCalls[0].sql.includes("WHERE user_id = $1"));
+  assert.ok(projectCalls[1].sql.includes("INSERT INTO trapa_projects (user_id, title, payload)"));
+  assert.ok(projectCalls[2].sql.includes("WHERE id = $1 AND user_id = $2"));
+  assert.ok(projectCalls[3].sql.includes("WHERE id = $1 AND user_id = $2"));
   assert.deepEqual(projectCalls[1].params, ["42", "Water project", JSON.stringify({ goal: "Clean water" })]);
   assert.deepEqual(projectCalls[2].params, ["3", "42", "Updated", JSON.stringify({ goal: "Safe water" })]);
 });
