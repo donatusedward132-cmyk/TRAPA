@@ -127,3 +127,36 @@ test("rejects malformed JSON and oversized project requests before repository wr
   assert.equal((await handler(oversized)).status, 413);
   assert.equal(calls.length, 0);
 });
+
+
+test("rejects state-changing requests when the Origin header is missing", async () => {
+  const { handler, calls } = makeApi();
+  const response = await handler(req("/api/account/logout", { method: "POST", origin: null, cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(response.status, 403);
+  assert.equal(calls.length, 0);
+});
+
+test("fails closed when the configured app origin is not a clean HTTPS origin", async () => {
+  for (const allowedOrigin of [
+    "http://app.trapa.example",
+    "https://app.trapa.example.attacker.test",
+    "https://user:pass@app.trapa.example",
+    "https://app.trapa.example/path"
+  ]) {
+    const { handler } = makeApi({ allowedOrigin });
+    const response = await handler(req("/api/account/me"));
+    assert.equal(response.status, 503, allowedOrigin);
+  }
+});
+
+test("uses a digest rather than the raw email address in sign-in rate-limit keys", async () => {
+  const { handler, limits } = makeApi();
+  const response = await handler(req("/api/account/sign-in/request", {
+    method: "POST",
+    body: { email: "Private.Owner@example.com" }
+  }));
+  assert.equal(response.status, 202);
+  assert.ok(limits.some(key => key.startsWith("account:sign-in-request-email-")));
+  assert.ok(limits.every(key => !key.includes("Private.Owner@example.com")));
+  assert.ok(limits.every(key => !key.includes("private.owner@example.com")));
+});
