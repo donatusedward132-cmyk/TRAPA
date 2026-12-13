@@ -209,3 +209,23 @@ test("account deletion rejects invalid and future session creation timestamps", 
     assert.equal(deleteCalls, 0);
   }
 });
+
+
+test("project write routes return a controlled service error when session lookup fails", async () => {
+  const cookie = `__Host-trapa_session=${SESSION}`;
+  const routes = [
+    { path: "/api/account/projects", method: "POST", body: { title: "Water", payload: {} } },
+    { path: "/api/account/projects/7", method: "PATCH", body: { title: "Water", payload: {} } },
+    { path: "/api/account/projects/7", method: "DELETE" }
+  ];
+  for (const route of routes) {
+    const { handler } = makeApi({
+      repository: {
+        findActiveAccountSession: async () => { throw new Error("database unavailable"); }
+      }
+    });
+    const response = await handler(req(route.path, { ...route, cookie }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Account service is temporarily unavailable." });
+  }
+});
