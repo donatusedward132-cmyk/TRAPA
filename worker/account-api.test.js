@@ -172,3 +172,40 @@ test("account deletion requires authentication and clears the session cookie", a
   assert.deepEqual(calls, ["101"]);
   assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
 });
+
+
+test("account deletion returns a safe service error when session lookup fails", async () => {
+  let deleteCalls = 0;
+  const handler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) },
+    enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async () => { throw new Error("database unavailable"); },
+      deleteAccountData: async () => { deleteCalls += 1; return true; }
+    }
+  });
+  const response = await handler(req("/api/account", {
+    method: "DELETE", cookie: `__Host-trapa_session=${SESSION}`
+  }));
+  assert.equal(response.status, 503);
+  assert.equal(deleteCalls, 0);
+});
+
+test("account deletion rejects invalid and future session creation timestamps", async () => {
+  for (const createdAt of ["not-a-date", new Date(Date.now() + 60_000).toISOString()]) {
+    let deleteCalls = 0;
+    const handler = createAccountApi({
+      pool, rateLimiter: { limit: async () => ({ success: true }) },
+      enabled: true, allowedOrigin: ORIGIN,
+      repository: {
+        findActiveAccountSession: async () => ({ userId: "101", email: "owner@example.com", createdAt }),
+        deleteAccountData: async () => { deleteCalls += 1; return true; }
+      }
+    });
+    const response = await handler(req("/api/account", {
+      method: "DELETE", cookie: `__Host-trapa_session=${SESSION}`
+    }));
+    assert.equal(response.status, 403);
+    assert.equal(deleteCalls, 0);
+  }
+});
