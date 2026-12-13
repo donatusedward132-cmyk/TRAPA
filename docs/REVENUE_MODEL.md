@@ -117,3 +117,15 @@ Security and integrity requirements:
 - Support a payout destination only after the provider confirms the owner's identity, country, currency and payout eligibility.
 
 Implementation gate: this dashboard is a specification only. It must not display invented balances or offer a working withdrawal control until an eligible provider is connected, server-side authorization and reconciliation are implemented, and test deposits, refunds and payouts pass. The owner must approve the provider and any fees before activation.
+
+
+## Founder privacy and owner control
+
+The intended public posture is a founder who may remain out of the spotlight while TRAPA is represented publicly by its brand. This is privacy from unnecessary public exposure, not anonymity from lawful verification.
+
+- Do not publish the founder's personal name, face, home address or personal contact details unless the founder explicitly chooses to do so or disclosure is legally required.
+- Use official TRAPA contact channels and role-based business accounts for public operations.
+- Keep the founder's true identity and beneficial ownership accurate in company, banking, payment, tax and regulatory records whenever required.
+- Do not use false identities, misleading nominee arrangements or concealment to evade legal obligations.
+- The founder retains approval over company ownership changes, contracts, payout-account changes and material financial commitments.
+- A dashboard is a reporting and control interface, not a bank account or a guarantee that funds can remain with a processor indefinitely. Large retained balances should be held through an appropriate regulated business banking or treasury arrangement after professional advice.
