@@ -188,14 +188,14 @@ export function createAccountApi({
     }
 
     if (path === "/api/account" && request.method === "DELETE") {
-      const account = await authenticate(request);
-      if (!account) return reply({ error: "Sign-in required." }, 401);
-      const signedInAt = Date.parse(account.createdAt);
-      const sessionAge = Date.now() - signedInAt;
-      if (!Number.isFinite(signedInAt) || sessionAge < 0 || sessionAge > RECENT_SIGN_IN_WINDOW_MS) {
-        return reply({ error: "Please sign in again before deleting your account." }, 403);
-      }
       try {
+        const account = await authenticate(request);
+        if (!account) return reply({ error: "Sign-in required." }, 401);
+        const signedInAt = Date.parse(account.createdAt);
+        const sessionAge = Date.now() - signedInAt;
+        if (!Number.isFinite(signedInAt) || sessionAge < 0 || sessionAge > RECENT_SIGN_IN_WINDOW_MS) {
+          return reply({ error: "Please sign in again before deleting your account." }, 403);
+        }
         const deleted = await repository.deleteAccountData(pool, account.userId);
         return deleted
           ? reply({ deleted: true }, 200, { "Set-Cookie": formatExpiredSessionCookie() })
