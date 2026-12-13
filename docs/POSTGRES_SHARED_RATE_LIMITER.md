@@ -23,6 +23,20 @@ Before wiring it in:
 
 The migration is not run automatically at startup. The helper must not be enabled until the table exists in the target database.
 
+## Application adapter
+
+`worker/rate-limiter-adapter.js` selects the PostgreSQL limiter only when
+`TRAPA_SHARED_RATE_LIMITING_ENABLED=true`. In that mode the Railway process
+requires both `DATABASE_URL` and `TRAPA_RATE_LIMIT_KEY_SECRET` (at least 32 bytes);
+missing configuration prevents startup rather than silently reverting to
+per-process limits. Keep the flag unset or false until the staging migration,
+secret, and multi-instance tests are complete. The default remains the existing
+bounded in-memory limiter.
+
+The adapter is covered by tests for both modes and for fail-fast configuration.
+This is still draft code: no Railway variables have been changed, no migration
+has been applied, and production continues to use its current configuration.
+
 ## Operational notes
 
 - Defaults: five requests per key per 60-second fixed window.
