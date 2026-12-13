@@ -130,10 +130,14 @@ test("rejects malformed JSON and oversized project requests before repository wr
 
 
 test("exports only the signed-in owner's data as a no-store attachment", async () => {
-  const { handler } = makeApi({ repository: {
-    ...makeApi().repository,
-    exportAccountData: async (_pool, userId) => ({ id: userId, email: "owner@example.com", projects: [] })
-  }});
+  const handler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) },
+    enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async (_pool, token) => token === SESSION ? { userId: "101", email: "owner@example.com" } : null,
+      exportAccountData: async (_pool, userId) => ({ id: userId, email: "owner@example.com", projects: [] })
+    }
+  });
   const denied = await handler(req("/api/account/export"));
   assert.equal(denied.status, 401);
   const response = await handler(req("/api/account/export", { cookie: `__Host-trapa_session=${SESSION}` }));
