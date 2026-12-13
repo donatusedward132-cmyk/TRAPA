@@ -1,0 +1,85 @@
+# TRAPA sustainable revenue model
+
+Last reviewed: 13 December 2026.
+
+## Purpose
+
+TRAPA should earn money by providing useful services while keeping its core problem-solving mission accessible worldwide. This model is inspired by the broad business pattern used by large platforms such as Meta—free access supported by business revenue and optional paid services—but TRAPA must use its own pricing, product design and safeguards.
+
+This is a strategy document, not a statement that any revenue feature is live.
+
+## Proposed revenue streams
+
+### 1. Free core access
+
+- Let visitors explore TRAPA and use a useful, limited set of basic planning tools without paying.
+- Make limits clear before a user spends time preparing a project.
+- Keep emergency and safety-critical information accessible; never put it behind a paywall.
+- Do not imply that the current local worksheets are live AI research or verified expert advice.
+
+### 2. Optional premium subscriptions
+
+Consider a paid tier only after live AI answers, account security, private cloud projects, usage metering and support are working end-to-end.
+
+Possible premium value:
+- Higher fair-use AI limits and longer problem-solving sessions.
+- Saved projects and cross-device access with clear privacy controls.
+- Structured project plans, revision history and collaboration.
+- Research features with traceable sources, once retrieval and citation quality are implemented.
+
+Requirements:
+- Publish clear prices, billing intervals, limits, cancellation and refund terms.
+- Show the price and renewal terms before checkout.
+- Provide a free alternative and do not use deceptive countdowns or forced upgrades.
+- Meter usage to protect service costs and prevent surprise charges.
+- Never sell a subscription as expert, medical, legal or emergency assurance.
+
+### 3. Business services
+
+Offer organisations optional tools that solve real operational problems, such as:
+- Team workspaces for managing problem-solving projects.
+- Shared project briefs, roles and progress tracking.
+- Carefully scoped research and planning workflows.
+- Paid pilots or service agreements for organisations, with written scope and support terms.
+
+Start with small, transparent pilots. Do not promise custom delivery or service levels until TRAPA can support them.
+
+### 4. Clearly labelled advertising and sponsorships
+
+Advertising may support free access after the product has real users and privacy/legal reviews are complete.
+
+Rules:
+- Ads must be clearly labelled and separate from AI answers, evidence and recommendations.
+- Never target ads using private problem briefs, health concerns, precise location or other sensitive information.
+- Never interrupt emergency or safety-critical guidance.
+- No forced clicks, misleading placements or hidden tracking.
+- Provide a usable experience when ads are blocked, unavailable or declined.
+- Sponsorships must be disclosed and must not influence TRAPA's independent problem-solving conclusions.
+
+No advertising provider or SDK is selected or active today. See [AD_MONETIZATION_SAFETY.md](AD_MONETIZATION_SAFETY.md).
+
+## Suggested sequence
+
+1. **Reliability first:** restore usable AI-provider capacity and verify successful, safe end-to-end responses.
+2. **Trust and accounts:** complete privacy, security, account, deletion, support and cloud-project workflows.
+3. **Learn from users:** run a small controlled pilot; understand which features people actually use and value.
+4. **Test willingness to pay:** interview users and organisations; test simple pricing concepts without collecting money.
+5. **Payments readiness:** confirm eligible provider, supported countries, currencies, payout route, fees, taxes, refunds and legal requirements.
+6. **Owner approval:** obtain explicit approval before enabling checkout, subscriptions, advertising, paid contracts or any recurring cost.
+7. **Limited launch:** run test payments and refunds, verify signed webhooks, subscription changes, cancellation, payout reconciliation and support.
+8. **Scale carefully:** expand countries and capacity only when reliability, economics and local requirements are understood.
+
+## Revenue integrity
+
+- Revenue examples and targets are scenarios, never forecasts or money already earned.
+- Distinguish gross sales, provider fees, refunds, taxes, operating costs, net revenue and actual payouts.
+- Show only figures backed by authenticated provider records.
+- Never display a hypothetical balance as available cash.
+- Do not assume every user, app opening, ad impression or click generates income.
+- Do not commit the founder to paid services or billing without explicit approval.
+
+## Current verified position
+
+As of this review, TRAPA is a public preview in active development. Live AI provider capacity is blocked; customer accounts and cloud project storage are not ready; subscriptions, payment collection, advertising and payouts are not connected. No TRAPA earnings are verified.
+
+**Launch rule:** TRAPA may describe these streams as planned possibilities, but must not advertise them as available until each feature has been implemented, tested and approved.
