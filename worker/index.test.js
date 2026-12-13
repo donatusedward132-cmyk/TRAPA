@@ -234,6 +234,7 @@ test("AI route calls the provider server-side and returns preliminary answer", a
   }), { ...testEnv, OPENAI_API_KEY: "server-only-secret" });
 
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
   const body = await response.json();
   assert.match(body.answer, /mapping the crossing risks/);
   assert.equal(body.researched, false);
