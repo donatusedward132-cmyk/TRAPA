@@ -15,6 +15,15 @@ At the time this runbook was added:
 
 Do not describe customer registration, email sign-in, cloud project storage, or account recovery as live until the relevant end-to-end checks pass.
 
+### Integration and browser-security review — 2026-12-14
+
+A source review of the current PR #23 head found two additional release blockers:
+
+- `worker/account-api.js` exports a `createAccountApi()` handler, but the reviewed `worker/index.js` does not import or invoke that handler. The account routes therefore are not reachable through the deployed Worker entry point in this branch. Treat the account API as isolated implementation until an explicit, tested integration is added.
+- The account handler's `OPTIONS` response currently returns only no-store headers; it does not provide an exact `Access-Control-Allow-Origin`, credential allowance, or allowed request headers/methods. The main Worker CORS helper also does not enable credentialed requests. Browser sign-in using an HttpOnly session cookie therefore must remain disabled until the approved first-party domain design, exact-origin credentialed CORS, preflight behavior, and fetch `credentials: include` are implemented and tested together.
+
+The account handler also deliberately fails closed while disabled, while its configured rate limiter is unavailable, or while its allowed origin is invalid. Preserve those fail-closed behaviors. Do not enable the account feature flag or apply the migration as a workaround for missing integration or CORS configuration.
+
 ## Gate 1 — Approve the hosting and domain design
 
 Founder decisions required:
