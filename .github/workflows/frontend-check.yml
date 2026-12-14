@@ -1,0 +1,56 @@
+name: TRAPA frontend checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/frontend-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/frontend-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inline-script-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate inline JavaScript in index.html
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import { spawnSync } from "node:child_process";
+
+          const html = readFileSync("index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+            .filter(match => !/\\bsrc\\s*=/.test(match[0].slice(0, match[0].indexOf(">"))));
+
+          if (scripts.length === 0) {
+            console.error("No inline scripts found to validate.");
+            process.exit(1);
+          }
+
+          for (let i = 0; i < scripts.length; i++) {
+            const result = spawnSync(process.execPath, ["--check"], {
+              input: scripts[i][1],
+              encoding: "utf8"
+            });
+            if (result.status !== 0) {
+              console.error(`Inline script ${i + 1} has a syntax error:`);
+              console.error(result.stderr || result.stdout);
+              process.exit(result.status || 1);
+            }
+          }
+          console.log(`PASS: ${scripts.length} inline script(s) passed Node.js syntax checks.`);
+          NODE
