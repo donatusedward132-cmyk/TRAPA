@@ -33,8 +33,8 @@ jobs:
           import { spawnSync } from "node:child_process";
 
           const html = readFileSync("index.html", "utf8");
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
-            .filter(match => !/\\bsrc\\s*=/.test(match[0].slice(0, match[0].indexOf(">"))));
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+            .filter(match => !/\bsrc\s*=/.test(match[0].slice(0, match[0].indexOf(">"))));
 
           if (scripts.length === 0) {
             console.error("No inline scripts found to validate.");
@@ -47,10 +47,10 @@ jobs:
               encoding: "utf8"
             });
             if (result.status !== 0) {
-              console.error(`Inline script ${i + 1} has a syntax error:`);
+              console.error("Inline script " + (i + 1) + " has a syntax error:");
               console.error(result.stderr || result.stdout);
               process.exit(result.status || 1);
             }
           }
-          console.log(`PASS: ${scripts.length} inline script(s) passed Node.js syntax checks.`);
+          console.log("PASS: " + scripts.length + " inline script(s) passed Node.js syntax checks.");
           NODE
