@@ -19,6 +19,7 @@ Do not describe customer registration, email sign-in, cloud project storage, or 
 
 A source review of the current PR #23 head found two additional release blockers:
 
+- `worker/sign-in-email.js` contains a provider-neutral email-delivery adapter, but the reviewed `worker/index.js` does not import or instantiate it and no production email transport is configured. Treat email delivery as unimplemented until a provider is explicitly approved, credentials and sender-domain controls are configured, the adapter is wired through the Worker entry point, and end-to-end delivery and token-redaction tests pass.
 - `worker/account-api.js` exports a `createAccountApi()` handler, but the reviewed `worker/index.js` does not import or invoke that handler. The account routes therefore are not reachable through the deployed Worker entry point in this branch. Treat the account API as isolated implementation until an explicit, tested integration is added.
 - The account handler's `OPTIONS` response currently returns only no-store headers; it does not provide an exact `Access-Control-Allow-Origin`, credential allowance, or allowed request headers/methods. The main Worker CORS helper also does not enable credentialed requests. Browser sign-in using an HttpOnly session cookie therefore must remain disabled until the approved first-party domain design, exact-origin credentialed CORS, preflight behavior, and fetch `credentials: include` are implemented and tested together.
 
