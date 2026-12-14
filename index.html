@@ -99,13 +99,22 @@ const askAiButton=document.getElementById('ask-ai');
 const aiConsent=document.getElementById('ai-consent');
 const aiConsentWrap=document.getElementById('ai-consent-wrap');
 let aiReady=false;
+let aiRequestVersion=0;
+let aiRequestController=null;
 if(TRAPA_API_URL){
   aiConsentWrap.hidden=false;
   askAiButton.textContent='Ask TRAPA AI to explore solutions';
   askAiButton.disabled=true;
   const aiStatus=document.getElementById('ai-status');
   aiStatus.textContent='Checking the secure TRAPA AI connection...';
-  aiConsent.addEventListener('change',()=>{askAiButton.disabled=!aiReady||!aiConsent.checked;});
+  aiConsent.addEventListener('change',()=>{
+    if(!aiConsent.checked&&aiRequestController){
+      aiRequestVersion++;
+      aiRequestController.abort();
+      aiRequestController=null;
+    }
+    askAiButton.disabled=!aiReady||!aiConsent.checked;
+  });
   fetch(TRAPA_API_URL+'/health')
     .then(response=>{if(!response.ok)throw new Error('API health check failed');return response.json();})
     .then(data=>{
@@ -132,6 +141,8 @@ document.getElementById('load-night-test').addEventListener('click',()=>{
 
 document.getElementById('problem').addEventListener('submit',e=>{
 e.preventDefault();
+if(aiRequestController){aiRequestController.abort();aiRequestController=null;}
+aiRequestVersion++;
 const get=id=>document.getElementById(id).value.trim();
 const area=get('area')==='Other'?get('custom-area'):get('area'),detail=get('detail'),people=get('people')||'Not specified',place=get('place')||'Not specified',goal=get('goal')||'Not specified',sources=get('sources')||'None supplied',limits=get('limits')||'Not specified';
 latestBrief={area,problem:detail,people,place,goal,sources,constraints:limits};
@@ -206,16 +217,31 @@ try{return JSON.parse(new TextDecoder().decode(bytes));}catch{return {};}
 }
 askAiButton.addEventListener('click',async()=>{
 if(!TRAPA_API_URL||!latestBrief||!aiConsent.checked)return;
+const requestVersion=aiRequestVersion;
+const requestBrief={...latestBrief};
+const requestController=new AbortController();
+aiRequestController=requestController;
 const status=document.getElementById('ai-status'),answerBox=document.getElementById('ai-answer');
 askAiButton.disabled=true;askAiButton.textContent='TRAPA is thinking...';status.textContent='Sending your problem brief securely to the configured AI service...';answerBox.style.display='block';answerBox.textContent='';
 try{
-const response=await fetch(TRAPA_API_URL+'/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestBrief),signal:AbortSignal.timeout(20000)});
+const response=await fetch(TRAPA_API_URL+'/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBrief),signal:AbortSignal.any([requestController.signal,AbortSignal.timeout(20000)])});
 const data=await readApiJson(response);
+if(requestVersion!==aiRequestVersion)return;
 if(!response.ok)throw new Error(data.error||'The AI service could not complete this request.');
 answerBox.textContent=data.answer+'\n\n'+(data.disclaimer||'AI-generated preliminary ideas. Verify important claims independently.');
 status.textContent='AI response received. It has not been independently researched or professionally certified.';
-}catch(error){answerBox.textContent=error.name==='TimeoutError'?'TRAPA took too long to respond. Your brief is still available; please try again.':(error.message||'TRAPA could not reach the AI service. Please try again later.');status.textContent='No answer was received. Your local problem brief is still available to save.';}
-finally{askAiButton.disabled=!aiReady||!aiConsent.checked;askAiButton.textContent='Ask TRAPA AI to explore solutions';}
+}catch(error){
+if(requestVersion!==aiRequestVersion||error.name==='AbortError')return;
+answerBox.textContent=error.name==='TimeoutError'?'TRAPA took too long to respond. Your brief is still available; please try again.':(error.message||'TRAPA could not reach the AI service. Please try again later.');
+status.textContent='No answer was received. Your local problem brief is still available to save.';
+}
+finally{
+if(requestVersion===aiRequestVersion){
+  aiRequestController=null;
+  askAiButton.disabled=!aiReady||!aiConsent.checked;
+  askAiButton.textContent='Ask TRAPA AI to explore solutions';
+}
+}
 });
 document.getElementById('make-solution-plan').addEventListener('click',()=>{
 if(!latestBrief)return;
@@ -306,6 +332,8 @@ status.textContent='Automatic copying is unavailable here. You can still use “
 });
 document.getElementById('clear-brief').addEventListener('click',()=>{
 document.getElementById('problem').reset();
+if(aiRequestController){aiRequestController.abort();aiRequestController=null;}
+aiRequestVersion++;
 customAreaWrap.hidden=true;
 document.getElementById('custom-area').required=false;
 savedBrief='';
