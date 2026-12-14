@@ -2,7 +2,7 @@
 
 ## Status
 
-This is an implementation contract for the customer-account milestone. It does not activate routes, create tables, send email, or authorize a production migration. The migration in `worker/migrations/001_user_accounts_and_projects.sql` remains unapplied. All routes described below are planned until implemented and tested.
+This document describes the customer-account API implementation on draft pull requests. It does not mean the routes are deployed or enabled in production, create tables, send email, or authorize a production migration. The migration in `worker/migrations/001_user_accounts_and_projects.sql` remains unapplied. The implementation is still subject to review, first-party domain/CORS work, email-provider approval, database recovery proof and explicit release approval.
 
 ## Authentication model
 
@@ -12,7 +12,7 @@ The transactional email provider is intentionally abstracted behind a server-onl
 
 ## Planned endpoints
 
-### `POST /api/account/request-sign-in`
+### `POST /api/account/sign-in/request`
 
 Request JSON:
 
@@ -29,7 +29,7 @@ Expected behavior:
 - Return the same generic response for valid existing and new addresses, for example `202 { "message": "If the address can receive TRAPA sign-in email, instructions will be sent." }`.
 - Do not create a session at this stage.
 
-### `POST /api/account/verify`
+### `POST /api/account/sign-in/verify`
 
 Request JSON:
 
@@ -56,13 +56,19 @@ Expected behavior:
 - Revoke the current database session, then clear the cookie using matching Secure, HttpOnly, SameSite and Path attributes.
 - A failed revocation must not be reported as a successful sign-out.
 
-## Planned private-project API
+## Implemented private-project route shape (draft branch)
 
-- `GET /api/projects`: list only projects owned by the authenticated account.
-- `POST /api/projects`: create a project; derive owner ID from the validated session, never from request JSON.
-- `GET /api/projects/:id`: return only a project owned by the authenticated account.
-- `PUT /api/projects/:id`: update only a project owned by the authenticated account.
-- `DELETE /api/projects/:id`: delete only a project owned by the authenticated account.
+- `GET /api/account/projects`: list only projects owned by the authenticated account.
+- `POST /api/account/projects`: create a project; derive owner ID from the validated session, never from request JSON.
+- `GET /api/account/projects/:id`: return only a project owned by the authenticated account.
+- `PUT` or `PATCH /api/account/projects/:id`: update only a project owned by the authenticated account.
+- `DELETE /api/account/projects/:id`: delete only a project owned by the authenticated account.
+
+## Account data export and deletion (draft branch)
+
+- `GET /api/account/export`: requires an authenticated session; returns only that account's profile and saved projects as a JSON attachment with `Cache-Control: no-store`. Session tokens, token hashes and provider credentials are not included.
+- `DELETE /api/account`: requires the authenticated session to have been created within the previous 10 minutes. Missing, invalid, future-dated or older sessions are rejected; the server deletes only the authenticated account inside a database transaction. The account migration's foreign-key cascades are expected to remove related projects, sessions and sign-in challenges. On successful deletion, the session cookie is expired.
+- The 10-minute freshness rule is a safeguard in the current draft implementation, not proof of production readiness. Keep account deletion disabled until the migration and cascade behavior are verified in staging, and test restore/recovery before production.
 
 Every SQL read, update and delete must constrain both project ID and authenticated user ID. Use parameterized SQL, bounded payloads and generic not-found responses for non-owned projects. Keep existing local-browser projects on the device unless the user deliberately chooses cloud upload after a clear disclosure.
 
@@ -75,8 +81,9 @@ Every SQL read, update and delete must constrain both project ID and authenticat
 5. Session cookie attributes, session lookup, rotation, expiry, revocation and logout.
 6. Two-account isolation for every project operation, including guessed IDs and owner-ID tampering.
 7. Database failure, email delivery failure and provider timeout handling without leaking tokens or secrets.
-8. Account export and verified deletion, including cascaded project/session/challenge deletion.
-9. End-to-end tests against a staging database and a verified restore before any production migration.
+8. Account export owner scope, no-store headers and omission of credentials/tokens.
+9. Account deletion with fresh, stale, invalid and future-dated session timestamps; transactional deletion and verified cascades for projects, sessions and challenges.
+10. End-to-end tests against a staging database and a verified restore before any production migration.
 
 ## Release gates
 

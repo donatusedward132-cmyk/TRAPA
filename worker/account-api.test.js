@@ -127,3 +127,105 @@ test("rejects malformed JSON and oversized project requests before repository wr
   assert.equal((await handler(oversized)).status, 413);
   assert.equal(calls.length, 0);
 });
+
+
+test("exports only the signed-in owner's data as a no-store attachment", async () => {
+  const handler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) },
+    enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async (_pool, token) => token === SESSION ? { userId: "101", email: "owner@example.com" } : null,
+      exportAccountData: async (_pool, userId) => ({ id: userId, email: "owner@example.com", projects: [] })
+    }
+  });
+  const denied = await handler(req("/api/account/export"));
+  assert.equal(denied.status, 401);
+  const response = await handler(req("/api/account/export", { cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Disposition"), /attachment/);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal((await response.json()).account.id, "101");
+});
+
+test("account deletion requires authentication and clears the session cookie", async () => {
+  const calls = [];
+  const handler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) },
+    enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async (_pool, token) => token === SESSION ? { userId: "101", email: "owner@example.com", createdAt: new Date().toISOString() } : null,
+      deleteAccountData: async (_pool, userId) => { calls.push(userId); return true; }
+    }
+  });
+  assert.equal((await handler(req("/api/account", { method: "DELETE" }))).status, 401);
+  const staleHandler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) }, enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async () => ({ userId: "101", email: "owner@example.com", createdAt: new Date(Date.now() - 11 * 60 * 1000).toISOString() }),
+      deleteAccountData: async () => { throw new Error("must not delete"); }
+    }
+  });
+  const stale = await staleHandler(req("/api/account", { method: "DELETE", cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(stale.status, 403);
+  const response = await handler(req("/api/account", { method: "DELETE", cookie: `__Host-trapa_session=${SESSION}` }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ["101"]);
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+});
+
+
+test("account deletion returns a safe service error when session lookup fails", async () => {
+  let deleteCalls = 0;
+  const handler = createAccountApi({
+    pool, rateLimiter: { limit: async () => ({ success: true }) },
+    enabled: true, allowedOrigin: ORIGIN,
+    repository: {
+      findActiveAccountSession: async () => { throw new Error("database unavailable"); },
+      deleteAccountData: async () => { deleteCalls += 1; return true; }
+    }
+  });
+  const response = await handler(req("/api/account", {
+    method: "DELETE", cookie: `__Host-trapa_session=${SESSION}`
+  }));
+  assert.equal(response.status, 503);
+  assert.equal(deleteCalls, 0);
+});
+
+test("account deletion rejects invalid and future session creation timestamps", async () => {
+  for (const createdAt of ["not-a-date", new Date(Date.now() + 60_000).toISOString()]) {
+    let deleteCalls = 0;
+    const handler = createAccountApi({
+      pool, rateLimiter: { limit: async () => ({ success: true }) },
+      enabled: true, allowedOrigin: ORIGIN,
+      repository: {
+        findActiveAccountSession: async () => ({ userId: "101", email: "owner@example.com", createdAt }),
+        deleteAccountData: async () => { deleteCalls += 1; return true; }
+      }
+    });
+    const response = await handler(req("/api/account", {
+      method: "DELETE", cookie: `__Host-trapa_session=${SESSION}`
+    }));
+    assert.equal(response.status, 403);
+    assert.equal(deleteCalls, 0);
+  }
+});
+
+
+test("project write routes return a controlled service error when session lookup fails", async () => {
+  const cookie = `__Host-trapa_session=${SESSION}`;
+  const routes = [
+    { path: "/api/account/projects", method: "POST", body: { title: "Water", payload: {} } },
+    { path: "/api/account/projects/7", method: "PATCH", body: { title: "Water", payload: {} } },
+    { path: "/api/account/projects/7", method: "DELETE" }
+  ];
+  for (const route of routes) {
+    const { handler } = makeApi({
+      repository: {
+        findActiveAccountSession: async () => { throw new Error("database unavailable"); }
+      }
+    });
+    const response = await handler(req(route.path, { ...route, cookie }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Account service is temporarily unavailable." });
+  }
+});

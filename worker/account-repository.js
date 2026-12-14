@@ -114,11 +114,11 @@ export async function findActiveAccountSession(pool, sessionToken, options = {})
   const hash = byteaHex(await hashOpaqueToken(sessionToken, options.cryptoProvider));
   requirePool(pool);
   const result = await pool.query(
-    "SELECT u.id, u.email, s.expires_at FROM trapa_sessions s JOIN trapa_users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.email_verified_at IS NOT NULL LIMIT 1",
+    "SELECT u.id, u.email, s.expires_at, s.created_at FROM trapa_sessions s JOIN trapa_users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.email_verified_at IS NOT NULL LIMIT 1",
     [hash]
   );
   const row = result.rows?.[0];
-  return row ? { userId: String(row.id), email: row.email, expiresAt: row.expires_at } : null;
+  return row ? { userId: String(row.id), email: row.email, expiresAt: row.expires_at, createdAt: row.created_at } : null;
 }
 
 export async function revokeAccountSession(pool, sessionToken, options = {}) {
@@ -206,4 +206,26 @@ export async function deleteAccountProject(pool, userId, projectId) {
     [id, userId]
   );
   return result.rowCount === 1;
+}
+
+
+// Export only the authenticated owner's account profile and saved projects.
+export async function exportAccountData(pool, userId) {
+  requirePool(pool);
+  const result = await pool.query(
+    "SELECT u.id, u.email, u.email_verified_at, u.created_at, u.updated_at, COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'payload', p.payload, 'created_at', p.created_at, 'updated_at', p.updated_at) ORDER BY p.updated_at DESC, p.id DESC) FROM trapa_projects p WHERE p.user_id = u.id), '[]'::jsonb) AS projects FROM trapa_users u WHERE u.id = $1 LIMIT 1",
+    [userId]
+  );
+  return result.rows?.[0] || null;
+}
+
+// Deleting the user cascades to projects, sessions, and sign-in challenges.
+export async function deleteAccountData(pool, userId) {
+  return inTransaction(pool, async client => {
+    const result = await client.query(
+      "DELETE FROM trapa_users WHERE id = $1 RETURNING id",
+      [userId]
+    );
+    return result.rowCount === 1;
+  });
 }
