@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -41,9 +41,8 @@ jobs:
           mkdir -p _site
           cp index.html manifest.webmanifest icon.svg sw.js robots.txt sitemap.xml _site/
 
-      # Each new workflow run must create its own single github-pages artifact.
-      # If deployment fails after upload, trigger a fresh run instead of rerunning
-      # this job, which can leave duplicate same-name artifacts in the run.
+      # Each workflow run creates its own Pages artifact. Keep deployments
+      # queued rather than cancelling an in-progress upload or deployment.
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3
         with:
