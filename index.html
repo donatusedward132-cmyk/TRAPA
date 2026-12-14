@@ -133,17 +133,6 @@ if(TRAPA_API_URL){
     })
     .catch(()=>{aiStatus.textContent='TRAPA AI connection is not reachable yet. Your local problem brief still works.';});
 }
-document.getElementById('load-night-test').addEventListener('click',()=>{
-  document.getElementById('area').value='Night Safety';
-  document.getElementById('detail').value='People may be at risk when walking or travelling after dark because of poor street lighting, isolated routes, limited safe transport and difficulty getting help.';
-  document.getElementById('people').value='Pedestrians, commuters, students and people returning home after dark';
-  document.getElementById('place').value='Urban and rural communities';
-  document.getElementById('goal').value='Safer walking and travel after dark';
-  document.getElementById('sources').value='';
-  document.getElementById('limits').value='Affordable, practical solutions that are easy to maintain and do not create new safety risks';
-  document.getElementById('problem').requestSubmit();
-});
-
 document.getElementById('problem').addEventListener('submit',e=>{
 e.preventDefault();
 const get=id=>document.getElementById(id).value.trim();
