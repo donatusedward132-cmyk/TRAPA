@@ -67,8 +67,8 @@ async function dispatch(type, event) {
 
 test("install caches only the four public app-shell assets", async () => {
   await dispatch("install", {});
-  assert.equal(store.has("trapa-shell-v4"), true);
-  const keys = [...store.get("trapa-shell-v4").keys()];
+  assert.equal(store.has("trapa-shell-v5"), true);
+  const keys = [...store.get("trapa-shell-v5").keys()];
   assert.deepEqual(keys.sort(), [
     new URL("./", scope).href,
     new URL("./index.html", scope).href,
@@ -83,7 +83,7 @@ test("activation removes older TRAPA shell caches", async () => {
   store.set("unrelated-cache", new Map());
   await dispatch("activate", {});
   assert.equal(store.has("trapa-shell-v3"), false);
-  assert.equal(store.has("trapa-shell-v4"), true);
+  assert.equal(store.has("trapa-shell-v5"), true);
   assert.equal(store.has("unrelated-cache"), true);
   assert.equal(calls.claim, 1);
 });
