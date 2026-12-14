@@ -1,4 +1,4 @@
-const CACHE = 'trapa-shell-v4';
+const CACHE = 'trapa-shell-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 const ASSET_URLS = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
