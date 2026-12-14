@@ -135,6 +135,12 @@ e.preventDefault();
 const get=id=>document.getElementById(id).value.trim();
 const area=get('area')==='Other'?get('custom-area'):get('area'),detail=get('detail'),people=get('people')||'Not specified',place=get('place')||'Not specified',goal=get('goal')||'Not specified',sources=get('sources')||'None supplied',limits=get('limits')||'Not specified';
 latestBrief={area,problem:detail,people,place,goal,sources,constraints:limits};
+// A new problem must not display plans generated for the previous problem.
+for(const id of ['solution-plan','prototype-plan']){
+  const previousPlan=document.getElementById(id);
+  previousPlan.style.display='none';
+  previousPlan.replaceChildren();
+}
 document.getElementById('ai-answer').style.display='none';
 if(TRAPA_API_URL){aiConsent.checked=false;askAiButton.disabled=true;}
 savedBrief=`TRAPA — PROBLEM STARTING BRIEF
