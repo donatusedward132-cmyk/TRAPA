@@ -27,7 +27,7 @@ html{color-scheme:dark}*{box-sizing:border-box}.skip-link{position:absolute;left
 <article class="tile"><h3>🌊 Flood safety</h3><p>Early warnings, safer routes and preparedness.</p></article><article class="tile"><h3>💧 Clean water</h3><p>Access, storage, testing and treatment ideas.</p></article><article class="tile"><h3>🩺 Healthcare access</h3><p>Better ways to reach information and services.</p></article><article class="tile"><h3>🏠 Home safety</h3><p>Practical improvements for safer homes.</p></article><article class="tile"><h3>⚡ Energy</h3><p>Reliable and affordable energy concepts.</p></article><article class="tile"><h3>🌱 Agriculture</h3><p>Ideas for growing and distributing food.</p></article><article class="tile"><h3>🌙 Night Safety</h3><p>Practical ways to make walking and travelling after dark safer.</p></article><article class="tile"><h3>💡 Any real-world problem</h3><p>Bring a challenge that matters to you.</p></article>
 </div></section>
 <section id="try-trapa"><div class="layout"><form id="problem"><div class="tag">Try TRAPA now · Free preview</div><h2>What problem would you like to solve?</h2><p class="muted">Answer what you can. TRAPA will organise your answers into a problem brief you can save and discuss. Research and verification are not yet built into this preview.</p>
-<button type="button" id="load-night-test" class="secondary">Show me an example instead</button>
+<button type="button" id="load-night-test" class="secondary">Load the Night Safety example</button>
 <label for="area">Problem area</label><select id="area"><option>Flood safety</option><option>Clean water</option><option>Healthcare access</option><option>Home safety</option><option>Energy</option><option>Agriculture</option><option>Night Safety</option><option>Other</option></select>
 <div id="custom-area-wrap" hidden><label for="custom-area">Name the problem area</label><input dir="auto" id="custom-area" maxlength="100" placeholder="For example: public transport, disability access, waste management"></div>
 <label for="detail">Describe the problem</label><textarea dir="auto" id="detail" required maxlength="1500" placeholder="What is happening? Who is affected? Where does it happen?"></textarea>
@@ -51,6 +51,20 @@ const customAreaWrap=document.getElementById('custom-area-wrap');
 areaSelect.addEventListener('change',()=>{
   customAreaWrap.hidden=areaSelect.value!=='Other';
   document.getElementById('custom-area').required=areaSelect.value==='Other';
+});
+
+document.getElementById('load-night-test').addEventListener('click',()=>{
+  document.getElementById('clear-brief').click();
+  areaSelect.value='Night Safety';
+  customAreaWrap.hidden=true;
+  document.getElementById('custom-area').required=false;
+  document.getElementById('detail').value='People travelling or walking after dark can face poorly lit streets, isolated public areas and limited access to reliable safety information. Explore practical, privacy-respecting ways to help people make informed choices and reach support when needed.';
+  document.getElementById('people').value='Night-shift workers, commuters, students and other people travelling after dark';
+  document.getElementById('place').value='A pilot community in Durban, KwaZulu-Natal, South Africa';
+  document.getElementById('goal').value='Help people access trusted local safety information and know how to contact support, without tracking live locations or promising any route is guaranteed safe.';
+  document.getElementById('sources').value='';
+  document.getElementById('limits').value='Keep it affordable, protect privacy, work on basic phones where possible, and do not publish live routes or personal reports.';
+  document.getElementById('detail').focus();
 });
 
 if('serviceWorker' in navigator){
