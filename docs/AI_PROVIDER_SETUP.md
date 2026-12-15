@@ -1,8 +1,8 @@
 # Configure TRAPA's live AI provider
 
-Last reviewed: 12 December 2026.
+Last reviewed: 15 December 2026.
 
-TRAPA's AI endpoint is deployed. The latest production smoke test confirms that an AI provider credential is configured and PostgreSQL is connected. A safe inspection of Railway's variable names (not their values) shows `OPENAI_API_KEY` and `OPENAI_MODEL` are configured; no Groq or Gemini key variable is present. The real solve request returned HTTP 503 because the configured provider account reported no available API credits. Live AI answers are therefore still blocked.
+TRAPA's AI endpoint is deployed and PostgreSQL health has previously returned connected. Railway variable-name inspection confirms that `GROQ_API_KEY`, `OPENAI_API_KEY`, and `OPENAI_MODEL` are present; no `GEMINI_API_KEY` variable was listed. The latest recorded production solve request (15 December 2026, 12:42 UTC) showed Groq rejecting its credential with HTTP 401 `invalid_api_key`, while OpenAI returned HTTP 429 `credit_balance_exhausted`. The key values are secret and cannot be inspected. A later user-reported key replacement has not yet appeared in a newer deployment or successful test. Live AI answers therefore remain unverified and blocked until a provider accepts its credential and a real end-to-end request succeeds.
 
 The application checks configured providers in this order: Groq, Gemini, then OpenAI. The health flag `aiConfigured: true` confirms only that at least one supported credential is present; it does not confirm quota, billing status, model access, or successful generation.
 
