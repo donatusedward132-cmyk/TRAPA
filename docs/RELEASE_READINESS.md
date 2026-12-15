@@ -60,7 +60,7 @@ The GitHub Pages website and Railway API are deployed. The website can create an
 - [ ] Confirm free-tier limits and spending controls before wider use.
 - [ ] Keep the UI clear that answers are preliminary and not independently researched.
 
-**Current blocker:** the latest production test returned `TRAPA AI is temporarily unavailable because the AI provider account has no available API credits.` The credential is configured, so adding another key is not the current known requirement. Check the configured provider account's quota/capacity first.
+**Current blocker (last observed production request, 15 December 2026):** Groq returned HTTP 401 `invalid_api_key`; OpenAI returned HTTP 429 `credit_balance_exhausted`; no Gemini key variable was listed. Railway confirms the `GROQ_API_KEY` variable name exists, but its secret value is hidden. The owner has reported replacing a key, but a newer deployment and successful end-to-end request have not yet been observed. Do not create more variables or assume the replacement worked; verify the current deployment and test one fictional brief after the key change is deployed.
 
 **Exit condition:** a real end-to-end request returns a useful answer, with no secret exposed and safe failure behaviour verified.
 
