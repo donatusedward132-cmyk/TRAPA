@@ -9,11 +9,11 @@ const sanitizeMatch = html.match(/function sanitizeTrapaSavedProjects\(value,max
 if (!recoverMatch || !sanitizeMatch) {
   throw new Error("Could not find the production saved-project recovery and validation functions in index.html");
 }
-const sanitize = runInNewContext(`(() => {
-  ${recoverMatch[0]}
-  ${sanitizeMatch[0]}
+const sanitize = runInNewContext(\`(() => {
+  \${recoverMatch[0]}
+  \${sanitizeMatch[0]}
   return sanitizeTrapaSavedProjects;
-})()`);
+})()\`);
 
 test("keeps valid saved projects and only returns approved fields", () => {
   const result = sanitize([{
@@ -28,6 +28,7 @@ test("keeps valid saved projects and only returns approved fields", () => {
     title: "Flood plan",
     savedAt: "2026-12-11T12:00:00.000Z",
     content: "A planning brief",
+    fields: null,
   }]);
 });
 
@@ -48,7 +49,7 @@ test("restores fields from older text-only saved projects", () => {
       "",
       "PROBLEM BRIEF",
       "Planning draft",
-    ].join("\\n"),
+    ].join("\n"),
   }]);
   assert.equal(result[0].fields.area, "Flood safety");
   assert.equal(result[0].fields.detail, "Heavy rainfall causes flooding in Durban.");
