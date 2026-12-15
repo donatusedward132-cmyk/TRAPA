@@ -4,8 +4,8 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const recoverMatch = html.match(/function recoverTrapaSavedFields\\(content\\)\\{[\\s\\S]*?\\n\\}/);
-const sanitizeMatch = html.match(/function sanitizeTrapaSavedProjects\\(value,maxProjects=20,maxChars=50000\\)\\{[\\s\\S]*?\\n\\}/);
+const recoverMatch = html.match(/function recoverTrapaSavedFields\(content\)\{[\s\S]*?\n\}/);
+const sanitizeMatch = html.match(/function sanitizeTrapaSavedProjects\(value,maxProjects=20,maxChars=50000\)\{[\s\S]*?\n\}/);
 if (!recoverMatch || !sanitizeMatch) {
   throw new Error("Could not find the production saved-project recovery and validation functions in index.html");
 }
