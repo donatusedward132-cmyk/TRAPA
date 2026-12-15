@@ -333,7 +333,17 @@ function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
       id:typeof item.id==='string'?item.id.slice(0,100):'',
       title:typeof item.title==='string'?item.title.slice(0,72):'TRAPA project',
       savedAt:item.savedAt,
-      content:item.content
+      content:item.content,
+      fields:item.fields&&typeof item.fields==='object'&&!Array.isArray(item.fields)?{
+        area:typeof item.fields.area==='string'?item.fields.area.slice(0,100):'Night Safety',
+        'custom-area':typeof item.fields['custom-area']==='string'?item.fields['custom-area'].slice(0,100):'',
+        detail:typeof item.fields.detail==='string'?item.fields.detail.slice(0,1500):'',
+        people:typeof item.fields.people==='string'?item.fields.people.slice(0,250):'',
+        place:typeof item.fields.place==='string'?item.fields.place.slice(0,250):'',
+        goal:typeof item.fields.goal==='string'?item.fields.goal.slice(0,300):'',
+        sources:typeof item.fields.sources==='string'?item.fields.sources.slice(0,3000):'',
+        limits:typeof item.fields.limits==='string'?item.fields.limits.slice(0,500):''
+      }:null
     }));
 }
 
@@ -389,6 +399,22 @@ function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
       heading.textContent=item.title||'TRAPA project';
       const date=document.createElement('p');
       date.className='muted';date.textContent=new Date(item.savedAt).toLocaleString();
+      if(item.fields){
+        const restoreButton=document.createElement('button');
+        restoreButton.type='button';restoreButton.className='secondary';
+        restoreButton.textContent='Load this project into the form';
+        restoreButton.addEventListener('click',()=>{
+          fieldIds.forEach(id=>{
+            const field=document.getElementById(id);
+            if(field)field.value=item.fields[id]||'';
+          });
+          areaSelect.dispatchEvent(new Event('change'));
+          document.getElementById('problem').requestSubmit();
+          document.getElementById('try-trapa').scrollIntoView({behavior:'smooth',block:'start'});
+          document.getElementById('copy-status').textContent='Saved project loaded. Your problem brief has been rebuilt; you can continue editing it.';
+        });
+        card.append(restoreButton);
+      }
       const downloadButton=document.createElement('button');
       downloadButton.type='button';downloadButton.className='secondary';
       downloadButton.textContent='Download saved project';
@@ -445,7 +471,8 @@ function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
         id:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),
         title:(values.detail||values['custom-area']||values.area||'TRAPA project').slice(0,72),
         savedAt:new Date().toISOString(),
-        content
+        content,
+        fields:values
       });
       writeProjects(items);
       render();
