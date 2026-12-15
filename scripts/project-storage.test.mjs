@@ -9,11 +9,9 @@ const sanitizeMatch = html.match(/function sanitizeTrapaSavedProjects\(value,max
 if (!recoverMatch || !sanitizeMatch) {
   throw new Error("Could not find the production saved-project recovery and validation functions in index.html");
 }
-const sanitize = runInNewContext(\`(() => {
-  \${recoverMatch[0]}
-  \${sanitizeMatch[0]}
-  return sanitizeTrapaSavedProjects;
-})()\`);
+const sanitize = runInNewContext(
+  recoverMatch[0] + "\n" + sanitizeMatch[0] + "\nsanitizeTrapaSavedProjects",
+);
 
 test("keeps valid saved projects and only returns approved fields", () => {
   const result = sanitize([{
