@@ -322,6 +322,29 @@ document.getElementById('download').addEventListener('click',()=>{
 downloadTextFile('TRAPA-problem-brief.txt',savedBrief);
 });
 
+function recoverTrapaSavedFields(content){
+  if(typeof content!=='string')return null;
+  const section=content.match(/PROBLEM DETAILS\n([\s\S]*?)\n\nPROBLEM BRIEF/);
+  if(!section)return null;
+  const source=section[1];
+  const keys=['area','custom-area','detail','people','place','goal','sources','limits'];
+  const recovered={};
+  keys.forEach(key=>{
+    const marker=key.toUpperCase()+': ';
+    const start=source.indexOf(marker);
+    if(start<0)return;
+    const valueStart=start+marker.length;
+    let end=source.length;
+    keys.forEach(nextKey=>{
+      if(nextKey===key)return;
+      const next=source.indexOf('\n'+nextKey.toUpperCase()+': ',valueStart);
+      if(next>=0&&next<end)end=next;
+    });
+    recovered[key]=source.slice(valueStart,end).trim();
+  });
+  return recovered.area||recovered.detail?recovered:null;
+}
+
 function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
   if(!Array.isArray(value))return [];
   return value
@@ -343,7 +366,7 @@ function sanitizeTrapaSavedProjects(value,maxProjects=20,maxChars=50000){
         goal:typeof item.fields.goal==='string'?item.fields.goal.slice(0,300):'',
         sources:typeof item.fields.sources==='string'?item.fields.sources.slice(0,3000):'',
         limits:typeof item.fields.limits==='string'?item.fields.limits.slice(0,500):''
-      }:null
+      }:recoverTrapaSavedFields(item.content)
     }));
 }
 
