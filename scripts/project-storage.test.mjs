@@ -4,11 +4,16 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const match = html.match(/function sanitizeTrapaSavedProjects\(value,maxProjects=20,maxChars=50000\)\{[\s\S]*?\n\}/);
-if (!match) {
-  throw new Error("Could not find the production saved-project validator in index.html");
+const recoverMatch = html.match(/function recoverTrapaSavedFields\\(content\\)\\{[\\s\\S]*?\\n\\}/);
+const sanitizeMatch = html.match(/function sanitizeTrapaSavedProjects\\(value,maxProjects=20,maxChars=50000\\)\\{[\\s\\S]*?\\n\\}/);
+if (!recoverMatch || !sanitizeMatch) {
+  throw new Error("Could not find the production saved-project recovery and validation functions in index.html");
 }
-const sanitize = runInNewContext("(" + match[0] + ")");
+const sanitize = runInNewContext(`(() => {
+  ${recoverMatch[0]}
+  ${sanitizeMatch[0]}
+  return sanitizeTrapaSavedProjects;
+})()`);
 
 test("keeps valid saved projects and only returns approved fields", () => {
   const result = sanitize([{
@@ -24,6 +29,34 @@ test("keeps valid saved projects and only returns approved fields", () => {
     savedAt: "2026-12-11T12:00:00.000Z",
     content: "A planning brief",
   }]);
+});
+
+test("restores fields from older text-only saved projects", () => {
+  const result = sanitize([{
+    id: "old-flood",
+    title: "Flood safety",
+    savedAt: "2026-12-11T12:00:00.000Z",
+    content: [
+      "PROBLEM DETAILS",
+      "AREA: Flood safety",
+      "DETAIL: Heavy rainfall causes flooding in Durban.",
+      "PEOPLE: Residents in flood-prone communities.",
+      "PLACE: Durban, KwaZulu-Natal, South Africa.",
+      "GOAL: Warn residents early.",
+      "SOURCES: Municipal warnings and SAWS.",
+      "LIMITS: Affordable and reliable.",
+      "",
+      "PROBLEM BRIEF",
+      "Planning draft",
+    ].join("\\n"),
+  }]);
+  assert.equal(result[0].fields.area, "Flood safety");
+  assert.equal(result[0].fields.detail, "Heavy rainfall causes flooding in Durban.");
+  assert.equal(result[0].fields.people, "Residents in flood-prone communities.");
+  assert.equal(result[0].fields.place, "Durban, KwaZulu-Natal, South Africa.");
+  assert.equal(result[0].fields.goal, "Warn residents early.");
+  assert.equal(result[0].fields.sources, "Municipal warnings and SAWS.");
+  assert.equal(result[0].fields.limits, "Affordable and reliable.");
 });
 
 test("rejects malformed records, invalid dates, arrays, and oversized content", () => {
