@@ -9,13 +9,25 @@ const fields = {
   signature: "0123456789abcdef0123456789abcdef"
 };
 
+function response(status, bodyText) {
+  return {
+    status,
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(bodyText));
+        controller.close();
+      }
+    })
+  };
+}
+
 test("posts ordered ITN fields to the fixed sandbox endpoint without the signature", async () => {
   let request;
   const valid = await validatePayFastItnWithServer({
     fields,
     fetchImpl: async (url, options) => {
       request = { url, options };
-      return { status: 200, body: {}, text: async () => "VALID" };
+      return response(200, "VALID");
     }
   });
   assert.equal(valid, true);
@@ -28,26 +40,20 @@ test("posts ordered ITN fields to the fixed sandbox endpoint without the signatu
 });
 
 test("rejects non-VALID, non-200, and oversized responses", async () => {
-  const fetchImpl = async (_url, options) => ({
-    status: 200,
-    body: {},
-    text: async () => options.body.includes("order-123") ? "INVALID" : "VALID"
-  });
-  assert.equal(await validatePayFastItnWithServer({ fields, fetchImpl }), false);
   assert.equal(await validatePayFastItnWithServer({
-    fields,
-    fetchImpl: async () => ({ status: 503, body: {}, text: async () => "VALID" })
+    fields, fetchImpl: async () => response(200, "INVALID")
   }), false);
   assert.equal(await validatePayFastItnWithServer({
-    fields,
-    fetchImpl: async () => ({ status: 200, body: {}, text: async () => "VALID".padEnd(40, " ") })
+    fields, fetchImpl: async () => response(503, "VALID")
+  }), false);
+  assert.equal(await validatePayFastItnWithServer({
+    fields, fetchImpl: async () => response(200, "VALID".padEnd(40, " "))
   }), false);
 });
 
 test("fails closed on missing response body and network errors", async () => {
   assert.equal(await validatePayFastItnWithServer({
-    fields,
-    fetchImpl: async () => ({ status: 200, body: null, text: async () => "VALID" })
+    fields, fetchImpl: async () => ({ status: 200, body: null })
   }), false);
   await assert.rejects(
     validatePayFastItnWithServer({ fields, fetchImpl: async () => { throw new Error("network down"); } }),
