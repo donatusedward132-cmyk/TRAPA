@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+// PayFast-published IPv4 sender ranges observed in its developer documentation.
+// Recheck this allowlist against PayFast's current documentation before launch.
 const PAYFAST_SOURCE_CIDRS = [
   "197.97.145.144/28",
   "41.74.179.192/27",
