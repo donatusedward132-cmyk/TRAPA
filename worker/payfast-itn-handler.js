@@ -63,13 +63,31 @@ export async function handlePayFastItn(request, {
 
   let rawBody;
   try {
-    rawBody = await request.text();
+    const reader = request.body?.getReader();
+    if (!reader) return response(400, "Invalid notification body");
+    const chunks = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_ITN_BYTES) {
+        await reader.cancel();
+        return response(413, "Notification too large");
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    rawBody = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     return response(400, "Invalid notification body");
   }
-  if (!rawBody || new TextEncoder().encode(rawBody).byteLength > MAX_ITN_BYTES) {
-    return response(413, "Notification too large");
-  }
+  if (!rawBody) return response(400, "Invalid notification body");
 
   let parsed;
   try {
