@@ -133,3 +133,14 @@ test("holds a PayFast provider ID already assigned to another TRAPA attempt", as
   assert.ok(calls.some(call => call.sql.includes("SET status = 'manual_review'")));
   assert.ok(!calls.some(call => call.sql.includes("SET provider_payment_id = $2")));
 });
+
+test("takes a transaction-scoped advisory lock before checking a provider ID owner", async () => {
+  const { pool, calls } = fixture();
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "recorded");
+  const lockIndex = calls.findIndex(call => call.sql.includes("pg_advisory_xact_lock(hashtext($1))"));
+  const ownerIndex = calls.findIndex(call => call.sql.includes("provider_payment_id = $1 AND id <> $2 FOR UPDATE"));
+  assert.ok(lockIndex > 0);
+  assert.ok(ownerIndex > lockIndex);
+  assert.deepEqual(calls[lockIndex].params, ["pf-123"]);
+});
