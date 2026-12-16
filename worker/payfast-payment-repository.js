@@ -133,14 +133,23 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     );
     if (existing.rows?.[0]) return { outcome: "duplicate", eventId: String(existing.rows[0].id) };
 
+    // PayFast provider IDs are globally unique in the attempts table. Check
+    // before assigning one so a duplicate ID cannot cause endless DB retries
+    // or accidentally attach one provider transaction to two TRAPA orders.
+    const providerIdOwner = await client.query(
+      "SELECT id FROM trapa_payment_attempts WHERE provider = 'payfast' AND provider_payment_id = $1 AND id <> $2 FOR UPDATE",
+      [event.providerPaymentId, row.attempt_id]
+    );
+    const providerIdUsedByAnotherAttempt = Boolean(providerIdOwner.rows?.[0]);
+
     let reconciliationStatus = "accepted";
     let reconciliationReason = null;
     let nextOrderStatus = row.order_status;
     let nextAttemptStatus = row.attempt_status;
     const now = Date.now();
     const expired = new Date(row.expires_at).getTime() <= now;
-    const providerIdConflict = row.provider_payment_id &&
-      row.provider_payment_id !== event.providerPaymentId;
+    const providerIdConflict = (row.provider_payment_id &&
+      row.provider_payment_id !== event.providerPaymentId) || providerIdUsedByAnotherAttempt;
 
     if (providerIdConflict) {
       reconciliationStatus = "manual_review";
