@@ -51,8 +51,9 @@ export function parsePayFastItnBody(body) {
     seen.add(name);
     entries.push([name, value]);
   }
-  const signatureEntry = entries.find(([name]) => name === "signature");
-  if (!signatureEntry || !/^[a-f0-9]{32}$/.test(signatureEntry[1])) {
+  const signatureIndex = entries.findIndex(([name]) => name === "signature");
+  const signatureEntry = signatureIndex >= 0 ? entries[signatureIndex] : null;
+  if (!signatureEntry || signatureIndex !== entries.length - 1 || !/^[a-f0-9]{32}$/.test(signatureEntry[1])) {
     throw new TypeError("PayFast notification signature is missing or malformed");
   }
   return { entries, signature: signatureEntry[1] };
@@ -68,7 +69,7 @@ export function verifyPayFastItnSignature(entries, suppliedSignature, passphrase
     if (!Array.isArray(entry) || entry.length !== 2) return false;
     const [name, rawValue] = entry;
     if (!/^[a-zA-Z0-9_]+$/.test(String(name))) return false;
-    if (name === "signature") break;
+    if (name === "signature") return entry === entries[entries.length - 1];
     if (seen.has(name)) return false;
     seen.add(name);
     const value = String(rawValue ?? "");
