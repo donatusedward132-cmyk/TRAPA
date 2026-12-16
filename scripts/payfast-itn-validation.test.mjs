@@ -5,6 +5,7 @@ import { comparePayFastItnToPendingOrder, payFastZarToMinorUnits } from "../work
 const order = {
   order_ref: "trapa_order_123456789",
   provider: "payfast",
+  provider_account_ref: "10000100",
   currency: "ZAR",
   amount_minor: 1299,
   status: "pending",
