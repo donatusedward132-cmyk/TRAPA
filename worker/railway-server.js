@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import app from "./index.js";
 import pg from "pg";
+import { applyRailwayClientIp } from "./railway-client-ip.mjs";
 const { Pool } = pg;
 const databasePool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 }) : null;
 
@@ -75,9 +76,7 @@ const server = createServer(async (incoming, outgoing) => {
     // Railway supplies the original public host and protocol through forwarded headers.
     // Preserve them so OAuth redirect_uri points to the deployed HTTPS callback,
     // rather than the internal http://localhost adapter URL.
-    const forwardedFor = incoming.headers["x-forwarded-for"];
-    const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
-    if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
+    applyRailwayClientIp(headers, incoming.headers);
 
     const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
     const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
