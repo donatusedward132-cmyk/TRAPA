@@ -46,7 +46,14 @@ export function comparePayFastItnToPendingOrder({ fields, order, merchantId, now
   } catch {
     return reject("invalid_gross_amount");
   }
-  if (!Number.isSafeInteger(order.amount_minor) || order.amount_minor <= 0 || grossMinor !== order.amount_minor) {
+  let expectedMinor;
+  if (Number.isSafeInteger(order.amount_minor) && order.amount_minor > 0) {
+    expectedMinor = order.amount_minor;
+  } else if (typeof order.amount_minor === "string" && /^[1-9][0-9]*$/.test(order.amount_minor)) {
+    const parsed = BigInt(order.amount_minor);
+    if (parsed > 0n && parsed <= MAX_MINOR) expectedMinor = Number(parsed);
+  }
+  if (expectedMinor === undefined || grossMinor !== expectedMinor) {
     return reject("amount_mismatch");
   }
   return {
