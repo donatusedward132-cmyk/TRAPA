@@ -1,6 +1,6 @@
 # PayFast integration plan — sandbox first
 
-Status: **not implemented; planning document only**. This document does not connect PayFast, create a merchant account, accept payments, or change the live Railway services.
+Status: **partial code groundwork only; no payment integration**. The isolated signature helper is implemented and has local unit-test coverage, but it is not connected to checkout, ITN routes, a database ledger, a merchant account, or live Railway services. No payments can be accepted.
 
 ## Non-negotiable safety rules
 
@@ -65,4 +65,4 @@ The dashboard should show only the founder's own money summary: total received, 
 
 ## Current repository facts
 
-The current `worker/index.js` contains GitHub founder sign-in and placeholder R0.00 money figures. It does not contain PayFast checkout, ITN handling, or a payment ledger. The API returns a not-connected response for founder payment data. This plan is not evidence that payments are connected.
+The current `worker/index.js` contains GitHub founder sign-in and placeholder R0.00 money figures. The separate `worker/payfast-signatures.js` module provides custom-form URL encoding, ordered MD5 signature generation and constant-time signature comparison, with focused tests in `worker/payfast-signatures.test.js`. These helpers are not connected to PayFast checkout, ITN handling, a payment ledger, or the founder dashboard. The API returns a not-connected response for founder payment data. No payment credentials are configured and no payments can be accepted.
