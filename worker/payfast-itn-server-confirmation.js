@@ -1,10 +1,13 @@
+import { buildPayFastItnValidationBody, parsePayFastItnBody } from "./payfast-itn-validation.js";
+
 const PAYFAST_VALIDATE_URLS = Object.freeze({
   sandbox: "https://sandbox.payfast.co.za/eng/query/validate",
   live: "https://www.payfast.co.za/eng/query/validate"
 });
 
 /**
- * Ask PayFast to validate the exact original ITN form body.
+ * Ask PayFast to validate the ordered ITN parameters, excluding the signature.
+ * Values are decoded and re-encoded using PayFast/PHP form-encoding semantics.
  * This is an additional check only: callers must still validate the
  * notification signature, trusted source address, merchant, order and amount.
  */
@@ -15,6 +18,12 @@ export async function confirmPayFastItn({
   timeoutMs = 5000
 } = {}) {
   if (typeof rawBody !== "string" || rawBody.length === 0 || rawBody.length > 12000) {
+    return { valid: false, reason: "invalid_body" };
+  }
+  let validationBody;
+  try {
+    validationBody = buildPayFastItnValidationBody(parsePayFastItnBody(rawBody).entries);
+  } catch {
     return { valid: false, reason: "invalid_body" };
   }
   if (!Object.hasOwn(PAYFAST_VALIDATE_URLS, mode)) {
@@ -31,7 +40,7 @@ export async function confirmPayFastItn({
     const response = await fetchImpl(PAYFAST_VALIDATE_URLS[mode], {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: rawBody,
+      body: validationBody,
       redirect: "error",
       signal: AbortSignal.timeout(timeoutMs)
     });
