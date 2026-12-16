@@ -145,7 +145,11 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     if (providerIdConflict) {
       reconciliationStatus = "manual_review";
       reconciliationReason = "provider_payment_id_conflict";
-      nextOrderStatus = "manual_review";
+      // Preserve an already credited/refunded/reversed order. Quarantine the
+      // conflicting event without erasing a previously confirmed payment.
+      nextOrderStatus = ["paid", "refunded", "reversed"].includes(row.order_status)
+        ? row.order_status
+        : "manual_review";
     } else if (event.providerStatus === "COMPLETE") {
       if (row.order_status === "pending" && !expired) {
         nextOrderStatus = "paid";
@@ -170,7 +174,10 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     } else {
       reconciliationStatus = "manual_review";
       reconciliationReason = "cancellation_order_state_conflict";
-      nextOrderStatus = "manual_review";
+      // A late cancellation must never undo an already credited transaction.
+      nextOrderStatus = ["paid", "refunded", "reversed"].includes(row.order_status)
+        ? row.order_status
+        : "manual_review";
     }
 
     const inserted = await client.query(
