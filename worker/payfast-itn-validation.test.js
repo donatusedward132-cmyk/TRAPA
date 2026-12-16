@@ -33,6 +33,8 @@ test("parses ordered ITN fields and rejects duplicates, malformed signatures and
   assert.equal(parsed.signature.length, 32);
   assert.throws(() => parsePayFastItnBody(makeItn(fields) + "&merchant_id=other"), /duplicate/);
   assert.throws(() => parsePayFastItnBody("merchant_id=1&signature=bad"), /signature/);
+  const valid = makeItn(fields);
+  assert.throws(() => parsePayFastItnBody(valid + "&extra=value"), /signature/);
   assert.throws(() => parsePayFastItnBody("x".repeat(12001)), /too large/);
 });
 
