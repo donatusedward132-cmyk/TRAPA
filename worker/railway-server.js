@@ -50,6 +50,10 @@ const env = {
   TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
   TRAPA_SESSION_SECRET: process.env.TRAPA_SESSION_SECRET || "",
   TRAPA_RATE_LIMITER: limiter,
+  PAYFAST_MODE: process.env.PAYFAST_MODE || "sandbox",
+  PAYFAST_MERCHANT_ID: process.env.PAYFAST_MERCHANT_ID || "",
+  PAYFAST_MERCHANT_KEY: process.env.PAYFAST_MERCHANT_KEY || "",
+  PAYFAST_PASSPHRASE: process.env.PAYFAST_PASSPHRASE || "",
   TRAPA_DB_POOL: databasePool
 };
 
