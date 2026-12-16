@@ -10,7 +10,7 @@ import {
 import { createHash } from "node:crypto";
 
 function encode(value) {
-  return encodeURIComponent(String(value)).replace(/%20/g, "+");
+  return encodeURIComponent(String(value)).replace(/[!'()*~]/g, character => '%' + character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).replace(/%20/g, '+');
 }
 function makeItn(fields, passphrase = "test-pass") {
   const body = fields.map(([k,v]) => k + "=" + encode(v)).join("&");
@@ -24,7 +24,8 @@ const fields = [
   ["amount_gross", "100.00"],
   ["amount_fee", "-4.60"],
   ["amount_net", "95.40"],
-  ["merchant_id", "10000100"]
+  ["merchant_id", "10000100"],
+  ["optional_blank", ""]
 ];
 
 test("parses ordered ITN fields and rejects duplicates, malformed signatures and oversized bodies", () => {
