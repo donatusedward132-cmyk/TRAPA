@@ -37,6 +37,8 @@ Use separate sandbox and live values. Do not add credentials until the integrati
 
 ## Database and reconciliation requirements
 
+The draft branch now contains `worker/payfast-itn-validation.js` and `worker/payfast-itn-validation.test.js`. These isolated primitives parse ordered ITN form fields, reject duplicates and a signature that is not the final field, verify the notification signature, check published IPv4 sender ranges, parse amounts into integer cents, and compare merchant/order/amount values. They deliberately return `canMarkPaid: false`: no route may mark an order paid until a trusted source-IP check and PayFast's remote `/eng/query/validate` request both pass. The helper is not connected to a route or database repository.
+
 The draft branch now contains `worker/migrations/003_payfast_payment_ledger.sql`. It defines pending orders, payment attempts and verified provider events; uses integer cents, ZAR-only currency checks, constrained statuses, unique references/fingerprints, restrictive foreign keys and no raw payload/card-data storage. A static schema-contract test is included. This migration is not automatically applied and has not been tested against a live PostgreSQL instance. A full status-transition audit log, refund/chargeback reconciliation and database-backed payment repository are still required before launch.
 
 The dashboard should show only the founder's own money summary: total received, received today, this month and provider-confirmed available-to-withdraw amount. It must not expose customer subscription-management controls or pretend TRAPA itself holds funds. If payout availability cannot be fetched reliably, display “not available from provider” rather than inventing a balance.
