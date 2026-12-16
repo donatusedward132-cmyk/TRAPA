@@ -31,6 +31,10 @@ jobs:
         run: node --check worker/payfast-itn-validation.js
       - name: Test PayFast ITN validation primitives
         run: node --test worker/payfast-itn-validation.test.js
+      - name: Check PayFast server confirmation helper syntax
+        run: node --check worker/payfast-itn-server-confirmation.js
+      - name: Test PayFast server confirmation helper
+        run: node --test worker/payfast-itn-server-confirmation.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
