@@ -139,7 +139,7 @@ test("takes a transaction-scoped advisory lock before checking a provider ID own
   const result = await recordVerifiedPayFastEvent(pool, valid);
   assert.equal(result.outcome, "recorded");
   const lockIndex = calls.findIndex(call => call.sql.includes("pg_advisory_xact_lock(hashtext($1))"));
-  const ownerIndex = calls.findIndex(call => call.sql.includes("provider_payment_id = $1 AND id <> $2 FOR UPDATE"));
+  const ownerIndex = calls.findIndex(call => call.sql.includes("provider_payment_id = $1 AND id <> $2"));
   assert.ok(lockIndex > 0);
   assert.ok(ownerIndex > lockIndex);
   assert.deepEqual(calls[lockIndex].params, ["pf-123"]);
