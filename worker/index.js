@@ -188,7 +188,7 @@ export default {
       if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin);
       if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
       if (!env.TRAPA_RATE_LIMITER) return json({ error: "Registration protection is unavailable." }, 503, origin);
-      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const clientIp = request.headers.get("X-Real-IP") || request.headers.get("CF-Connecting-IP") || "unknown";
       try {
         const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "signup:" + clientIp });
         if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
@@ -266,7 +266,7 @@ export default {
     if (!env.TRAPA_RATE_LIMITER) {
       return json({ error: "Service protection is not configured yet." }, 503, origin);
     }
-    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const clientIp = request.headers.get("X-Real-IP") || request.headers.get("CF-Connecting-IP") || "unknown";
     try {
       const rate = await env.TRAPA_RATE_LIMITER.limit({ key: clientIp });
       if (!rate.success) {
