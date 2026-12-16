@@ -69,7 +69,10 @@ export function verifyPayFastItnSignature(entries, suppliedSignature, passphrase
     if (!Array.isArray(entry) || entry.length !== 2) return false;
     const [name, rawValue] = entry;
     if (!/^[a-zA-Z0-9_]+$/.test(String(name))) return false;
-    if (name === "signature") return entry === entries[entries.length - 1];
+    if (name === "signature") {
+      if (entry !== entries[entries.length - 1]) return false;
+      break;
+    }
     if (seen.has(name)) return false;
     seen.add(name);
     const value = String(rawValue ?? "");
