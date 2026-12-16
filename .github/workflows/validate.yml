@@ -45,6 +45,8 @@ jobs:
         run: node --test scripts/payfast-signature.test.mjs
       - name: Test PayFast ITN form parsing safeguards
         run: node --test scripts/payfast-itn.test.mjs
+      - name: Test PayFast ITN order and amount validation
+        run: node --test scripts/payfast-itn-validation.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
