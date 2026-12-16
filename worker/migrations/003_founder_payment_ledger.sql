@@ -24,11 +24,35 @@ CREATE TABLE IF NOT EXISTS trapa_payment_events (
 CREATE INDEX IF NOT EXISTS trapa_payment_events_verified_idx
   ON trapa_payment_events (verified_at DESC, id DESC);
 
+-- An order is created only by trusted server code using a server-side price catalogue.
+-- It stores a price snapshot so a later client request cannot change the amount.
+CREATE TABLE IF NOT EXISTS trapa_payment_orders (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  order_ref TEXT NOT NULL UNIQUE CHECK (char_length(order_ref) BETWEEN 16 AND 100),
+  provider TEXT NOT NULL CHECK (char_length(provider) BETWEEN 2 AND 80),
+  provider_account_ref TEXT NOT NULL CHECK (char_length(provider_account_ref) BETWEEN 1 AND 160),
+  product_code TEXT NOT NULL CHECK (char_length(product_code) BETWEEN 1 AND 100),
+  currency CHAR(3) NOT NULL CHECK (currency = upper(currency)),
+  amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'cancelled', 'expired')),
+  expires_at TIMESTAMPTZ NOT NULL,
+  paid_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_payment_order_provider_ref_unique
+    UNIQUE (provider, provider_account_ref, order_ref)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_payment_orders_pending_idx
+  ON trapa_payment_orders (expires_at, id)
+  WHERE status = 'pending';
+
 CREATE TABLE IF NOT EXISTS trapa_payment_transactions (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   provider TEXT NOT NULL CHECK (char_length(provider) BETWEEN 2 AND 80),
   provider_account_ref TEXT NOT NULL CHECK (char_length(provider_account_ref) BETWEEN 1 AND 160),
   provider_transaction_id TEXT NOT NULL CHECK (char_length(provider_transaction_id) BETWEEN 1 AND 200),
+  order_id BIGINT NOT NULL REFERENCES trapa_payment_orders(id) ON DELETE RESTRICT,
   currency CHAR(3) NOT NULL CHECK (currency = upper(currency)),
   gross_minor BIGINT NOT NULL CHECK (gross_minor > 0),
   fee_minor BIGINT CHECK (fee_minor IS NULL OR fee_minor >= 0),
@@ -41,7 +65,8 @@ CREATE TABLE IF NOT EXISTS trapa_payment_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT trapa_payment_transaction_provider_id_unique
-    UNIQUE (provider, provider_account_ref, provider_transaction_id)
+    UNIQUE (provider, provider_account_ref, provider_transaction_id),
+  CONSTRAINT trapa_payment_transaction_order_unique UNIQUE (order_id)
 );
 
 CREATE INDEX IF NOT EXISTS trapa_payment_transactions_paid_idx
@@ -86,6 +111,8 @@ CREATE INDEX IF NOT EXISTS trapa_provider_balance_latest_idx
     provider, provider_account_ref, currency, captured_at DESC, id DESC
   );
 
+COMMENT ON TABLE trapa_payment_orders IS
+  'Server-created pending orders with immutable price snapshots; never trust client-supplied amount or product price.';
 COMMENT ON TABLE trapa_payment_events IS
   'Only authenticated provider events; store a SHA-256 hash, never raw card data or webhook secrets.';
 COMMENT ON TABLE trapa_payment_transactions IS
