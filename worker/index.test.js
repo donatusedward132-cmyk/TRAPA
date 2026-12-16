@@ -35,7 +35,8 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     GITHUB_CLIENT_ID: "test-client",
     GITHUB_CLIENT_SECRET: "test-secret",
     TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
-    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough"
+    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough",
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Founder money dashboard must not query customer registrations"); } }
   };
   const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
   assert.equal(login.status, 302);
@@ -67,7 +68,13 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     headers: { Cookie: founderCookie }
   }), env);
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /Payments not connected/);
+  const dashboardHtml = await dashboard.text();
+  assert.match(dashboardHtml, /Payments not connected/);
+  assert.match(dashboardHtml, /Total received/);
+  assert.match(dashboardHtml, /Received today/);
+  assert.match(dashboardHtml, /This month/);
+  assert.match(dashboardHtml, /Available to withdraw/);
+  assert.doesNotMatch(dashboardHtml, /subscriber|early-access|customer email/i);
 });
 
 test("founder OAuth rejects oversized GitHub token responses safely", async () => {
