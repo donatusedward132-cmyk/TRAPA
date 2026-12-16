@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordVerifiedPayFastEvent } from "../worker/payfast-payment-repository.js";
+import { findPayFastAttemptForVerification, recordVerifiedPayFastEvent } from "../worker/payfast-payment-repository.js";
 
 function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt = "2099-01-01T00:00:00.000Z", amountCents = 2500, found = true, providerIdOwner = false } = {}) {
   const calls = [];
@@ -143,4 +143,37 @@ test("takes a transaction-scoped advisory lock before checking a provider ID own
   assert.ok(lockIndex > 0);
   assert.ok(ownerIndex > lockIndex);
   assert.deepEqual(calls[lockIndex].params, ["pf-123"]);
+});
+
+test("preflight lookup returns the expected amount without changing payment state", async () => {
+  let captured;
+  const pool = {
+    async query(sql, params) {
+      captured = { sql: String(sql), params };
+      return { rows: [{
+        attempt_reference: "attempt-ref-0001",
+        attempt_status: "pending",
+        amount_cents: "2500",
+        order_status: "pending"
+      }] };
+    }
+  };
+  const result = await findPayFastAttemptForVerification(pool, "attempt-ref-0001");
+  assert.deepEqual(result, {
+    attemptReference: "attempt-ref-0001",
+    amountCents: 2500,
+    attemptStatus: "pending",
+    orderStatus: "pending"
+  });
+  assert.deepEqual(captured.params, ["attempt-ref-0001"]);
+  assert.match(captured.sql, /JOIN trapa_payment_orders/);
+  assert.doesNotMatch(captured.sql, /UPDATE|INSERT|DELETE/i);
+});
+
+test("preflight lookup fails closed for unknown attempts and unsafe amounts", async () => {
+  assert.equal(await findPayFastAttemptForVerification({ query: async () => ({ rows: [] }) }, "attempt-ref-0001"), null);
+  await assert.rejects(
+    findPayFastAttemptForVerification({ query: async () => ({ rows: [{ attempt_reference: "attempt-ref-0001", amount_cents: "9007199254740992" }] }) }, "attempt-ref-0001"),
+    /Stored payment amount is invalid/
+  );
 });
