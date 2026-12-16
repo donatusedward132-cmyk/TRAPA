@@ -16,7 +16,8 @@ export function buildPayFastSignatureString(fields, passphrase = "") {
 
   const pairs = [];
   for (const [key, rawValue] of Object.entries(fields)) {
-    if (key === "signature" || rawValue === null || rawValue === undefined) continue;
+    if (key === "signature") break;
+    if (rawValue === null || rawValue === undefined) continue;
     if (!["string", "number", "boolean"].includes(typeof rawValue)) {
       throw new TypeError("PayFast field values must be scalar.");
     }
