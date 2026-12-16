@@ -240,3 +240,39 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     };
   });
 }
+
+/**
+ * Read the expected order amount before asking PayFast to confirm an ITN.
+ * The transactional writer re-locks and rechecks the same order before any
+ * state change, so this lookup is never the final authority for crediting.
+ */
+export async function findPayFastAttemptForVerification(pool, attemptReference) {
+  if (!pool || typeof pool.query !== "function") {
+    throw new Error("Payment database is unavailable");
+  }
+  const reference = requireText(attemptReference, "attempt reference");
+  const result = await pool.query(
+    `SELECT a.attempt_reference, a.status AS attempt_status,
+            o.amount_cents, o.status AS order_status
+     FROM trapa_payment_attempts a
+     JOIN trapa_payment_orders o ON o.id = a.order_id
+     WHERE a.attempt_reference = $1 AND a.provider = 'payfast'
+     LIMIT 1`,
+    [reference]
+  );
+  const row = result.rows?.[0];
+  if (!row) return null;
+  let amountCents;
+  try { amountCents = Number(BigInt(row.amount_cents)); } catch {
+    throw new Error("Stored payment amount is invalid");
+  }
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
+    throw new Error("Stored payment amount is invalid");
+  }
+  return {
+    attemptReference: row.attempt_reference,
+    amountCents,
+    attemptStatus: row.attempt_status,
+    orderStatus: row.order_status
+  };
+}
