@@ -17,7 +17,7 @@ test("orders use integer cents, ZAR and a constrained lifecycle", () => {
   assert.ok(sql.includes("'pending', 'paid', 'cancelled', 'failed', 'expired', 'refunded', 'reversed'"));
   assert.match(sql, /order_reference TEXT NOT NULL UNIQUE/);
   assert.ok(sql.includes("expires_at > created_at"));
-  assert.match(sql, /status IN \\('paid', 'refunded', 'reversed'\\).*paid_at IS NOT NULL/s);
+  assert.ok(sql.includes("status IN ('paid', 'refunded', 'reversed')) = (paid_at IS NOT NULL)"));
 });
 
 test("payment attempts are linked to one order and deduplicate provider payment IDs", () => {
