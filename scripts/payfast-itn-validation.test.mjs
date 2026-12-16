@@ -40,6 +40,11 @@ test("matches a complete ITN to its trusted, unexpired pending order", () => {
     status: "paid"
   });
   assert.equal("email_address" in result.transaction, false);
+  const postgresRow = comparePayFastItnToPendingOrder({
+    fields, order: { ...order, amount_minor: "1299" }, merchantId: "10000100",
+    now: new Date("2029-01-01T00:00:00.000Z")
+  });
+  assert.equal(postgresRow.valid, true);
 });
 
 test("rejects wrong merchant, amount, order, status, expiry, and transaction id", () => {
