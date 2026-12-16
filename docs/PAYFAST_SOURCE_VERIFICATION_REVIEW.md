@@ -4,7 +4,7 @@ Status: implementation gate; no payment route is enabled.
 
 ## Finding
 
-The Railway Node adapter currently reads the first value in the incoming `X-Forwarded-For` header and copies it into `CF-Connecting-IP`. The Worker request handler then treats `CF-Connecting-IP` as the client IP.
+The Railway Node adapter now removes any incoming `CF-Connecting-IP` value and only maps a single syntactically valid `X-Real-IP` address into that internal header. It does not fall back to `X-Forwarded-For`. The Worker uses this internal value for rate-limit metadata.
 
 This is not the right trust signal for the Railway public HTTP edge. Railway staff responses in its support forum state that the public edge overwrites caller-supplied `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Forwarded-Host`; for the client address, Railway recommends `X-Real-IP`, not a selected `X-Forwarded-For` hop. The platform also states that private-network requests bypass the edge and can supply their own forwarding headers. There is no signed edge header, mTLS identity, or stable proxy CIDR that lets the application independently prove the request traversed public ingress.
 
@@ -15,8 +15,8 @@ References:
 
 ## Required before an ITN route can accept payments
 
-1. Replace the adapter's current `X-Forwarded-For`-first mapping with strict validation of Railway's edge-provided `X-Real-IP` value. Do not fall back to `X-Forwarded-For` or a client-supplied `CF-Connecting-IP`.
-2. Add adapter-level tests for IPv4, IPv6, missing/malformed values, duplicate/array values, and attacker-supplied `X-Forwarded-For` values. The test must prove the untrusted header is ignored.
+1. Completed in the adapter: use only a single valid `X-Real-IP`; clear caller-supplied `CF-Connecting-IP`; never fall back to `X-Forwarded-For`.
+2. Completed with unit tests for IPv4, IPv6, missing/malformed values, duplicate/array values, caller-supplied `CF-Connecting-IP`, and attacker-supplied `X-Forwarded-For`. CI runs these tests.
 3. Explicitly keep the backend environment as a trust boundary: every workload able to reach the service over Railway private networking must be trusted. Do not add untrusted services or TCP proxy paths to this environment without revisiting the design.
 4. Compare the verified public-edge client address against PayFast's currently documented source IPs/domains using a maintained, explicit allowlist strategy. Fail closed when the address is missing, malformed, or not allowed.
 5. Keep PayFast's signature check, expected merchant/account check, pending-order and exact-amount check, and PayFast server-side `VALID` confirmation as independent required checks.
@@ -26,11 +26,11 @@ References:
 
 - PayFast signature, form parser, order/amount comparison, and fixed sandbox server-confirmation helpers have automated tests.
 - The server-confirmation helper uses only the fixed sandbox URL, refuses redirects, applies a timeout, bounds response bytes, and accepts only the exact `VALID` response.
-- The latest PR validation run passed all 20 named checks, including the PayFast security tests.
+- The latest confirmed PR validation run before the adapter change passed all 20 named checks. The new adapter tests are now included in CI; their result for the latest commit is pending.
 - There is no PayFast ITN HTTP route, no checkout creation route, and no live payment configuration.
 - The ledger migration remains unapplied.
 - Do not merge, deploy, apply the migration, or enable checkout as a result of this review.
 
 ## Related adapter concern
 
-The same forwarded-IP mapping is used for the API rate limiter. Until the adapter is changed to use validated `X-Real-IP` and the environment trust boundary is maintained, treat the mapped value as defense-in-depth metadata only, not as an authoritative identity or payment-source proof.
+The API rate limiter now receives only a syntactically valid `X-Real-IP` value supplied by Railway's public edge, or `unknown` if it is missing or malformed. This remains defense-in-depth metadata, not proof that an ITN came from PayFast. The Railway environment trust boundary still matters because private-network callers can bypass the public edge and provide their own headers.
