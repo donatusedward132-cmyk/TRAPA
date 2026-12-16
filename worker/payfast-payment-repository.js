@@ -138,7 +138,7 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     // the race where two concurrent notifications both see no existing owner.
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [event.providerPaymentId]);
     const providerIdOwner = await client.query(
-      "SELECT id FROM trapa_payment_attempts WHERE provider = 'payfast' AND provider_payment_id = $1 AND id <> $2 FOR UPDATE",
+      "SELECT id FROM trapa_payment_attempts WHERE provider = 'payfast' AND provider_payment_id = $1 AND id <> $2",
       [event.providerPaymentId, row.attempt_id]
     );
     const providerIdUsedByAnotherAttempt = Boolean(providerIdOwner.rows?.[0]);
