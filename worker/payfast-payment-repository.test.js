@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { recordVerifiedPayFastEvent } from "../worker/payfast-payment-repository.js";
 
-function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt = "2099-01-01T00:00:00.000Z", amountCents = 2500, found = true } = {}) {
+function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt = "2099-01-01T00:00:00.000Z", amountCents = 2500, found = true, providerIdOwner = false } = {}) {
   const calls = [];
   const row = {
     attempt_id: "7", attempt_status: "pending", provider_payment_id: providerPaymentId,
@@ -15,6 +15,7 @@ function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt 
       if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
       if (String(sql).includes("SELECT a.id AS attempt_id")) return { rowCount: found ? 1 : 0, rows: found ? [row] : [] };
       if (String(sql).includes("SELECT id FROM trapa_payment_events")) return { rowCount: 0, rows: [] };
+      if (String(sql).includes("SELECT id FROM trapa_payment_attempts WHERE provider")) return { rowCount: providerIdOwner ? 1 : 0, rows: providerIdOwner ? [{ id: "88" }] : [] };
       if (String(sql).includes("INSERT INTO trapa_payment_events")) return { rowCount: 1, rows: [{ id: "33" }] };
       if (String(sql).includes("INSERT INTO trapa_payment_unmatched_events")) return { rowCount: 1, rows: [{ id: "44" }] };
       return { rowCount: 1, rows: [] };
@@ -121,4 +122,14 @@ test("does not downgrade a paid order when a cancellation notification arrives l
   assert.equal(result.outcome, "manual_review");
   assert.equal(result.orderStatus, "paid");
   assert.ok(!calls.some(call => call.sql.includes("SET status = 'cancelled'")));
+});
+
+test("holds a PayFast provider ID already assigned to another TRAPA attempt", async () => {
+  const { pool, calls } = fixture({ providerIdOwner: true });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "manual_review");
+  assert.equal(result.orderStatus, "manual_review");
+  assert.ok(calls.some(call => call.sql.includes("provider_payment_id = $1 AND id <> $2 FOR UPDATE")));
+  assert.ok(calls.some(call => call.sql.includes("SET status = 'manual_review'")));
+  assert.ok(!calls.some(call => call.sql.includes("SET provider_payment_id = $2")));
 });
