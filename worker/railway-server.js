@@ -72,13 +72,10 @@ const server = createServer(async (incoming, outgoing) => {
       if (Array.isArray(value)) headers.set(key, value.join(", "));
       else if (value !== undefined) headers.set(key, value);
     }
-    // Railway supplies the original public host and protocol through forwarded headers.
-    // Preserve them so OAuth redirect_uri points to the deployed HTTPS callback,
-    // rather than the internal http://localhost adapter URL.
-    const forwardedFor = incoming.headers["x-forwarded-for"];
-    const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
-    if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
-
+    // Railway public ingress overwrites X-Real-IP and X-Forwarded-* headers.
+    // Keep those platform-provided headers intact; never synthesize CF-Connecting-IP
+    // from X-Forwarded-For because that would blur the trusted-header boundary.
+    // Preserve forwarded host/protocol so OAuth redirects use the public HTTPS URL.
     const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
     const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
     const publicHost = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0].trim();
