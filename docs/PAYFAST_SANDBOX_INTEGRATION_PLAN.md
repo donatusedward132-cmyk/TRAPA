@@ -1,6 +1,6 @@
 # PayFast integration plan — sandbox first
 
-Status: **partial code groundwork only; no payment integration**. The isolated signature helper is implemented and has local unit-test coverage, but it is not connected to checkout, ITN routes, a database ledger, a merchant account, or live Railway services. No payments can be accepted.
+Status: **partial code groundwork only; no payment integration**. The isolated signature helper and an inactive payment-ledger migration are implemented in the draft branch. The migration has not been applied, and neither is connected to checkout, ITN routes, a live transaction repository, a merchant account, or live Railway services. No payments can be accepted.
 
 ## Non-negotiable safety rules
 
@@ -37,7 +37,7 @@ Use separate sandbox and live values. Do not add credentials until the integrati
 
 ## Database and reconciliation requirements
 
-Create a migration for payment orders and provider events with unique constraints on provider payment/event identifiers. Store amounts as integer cents, currency as an ISO code, and statuses from a strict allowlist. Preserve an audit trail for status changes. Add refund, cancellation, chargeback and reconciliation handling before live launch.
+The draft branch now contains `worker/migrations/003_payfast_payment_ledger.sql`. It defines pending orders, payment attempts and verified provider events; uses integer cents, ZAR-only currency checks, constrained statuses, unique references/fingerprints, restrictive foreign keys and no raw payload/card-data storage. A static schema-contract test is included. This migration is not automatically applied and has not been tested against a live PostgreSQL instance. A full status-transition audit log, refund/chargeback reconciliation and database-backed payment repository are still required before launch.
 
 The dashboard should show only the founder's own money summary: total received, received today, this month and provider-confirmed available-to-withdraw amount. It must not expose customer subscription-management controls or pretend TRAPA itself holds funds. If payout availability cannot be fetched reliably, display “not available from provider” rather than inventing a balance.
 
@@ -65,4 +65,4 @@ The dashboard should show only the founder's own money summary: total received, 
 
 ## Current repository facts
 
-The current `worker/index.js` contains GitHub founder sign-in and placeholder R0.00 money figures. The separate `worker/payfast-signatures.js` module provides custom-form URL encoding, ordered MD5 signature generation and constant-time signature comparison, with focused tests in `worker/payfast-signatures.test.js`. These helpers are not connected to PayFast checkout, ITN handling, a payment ledger, or the founder dashboard. The API returns a not-connected response for founder payment data. No payment credentials are configured and no payments can be accepted.
+The current `worker/index.js` contains GitHub founder sign-in and placeholder R0.00 money figures. The separate `worker/payfast-signatures.js` module provides custom-form URL encoding, ordered MD5 signature generation and constant-time signature comparison, with focused tests in `worker/payfast-signatures.test.js`. The draft branch also contains an inactive payment-ledger migration and static schema-contract test. None of this is connected to PayFast checkout, ITN handling, a live payment repository, or the founder dashboard. The API returns a not-connected response for founder payment data. No payment credentials are configured and no payments can be accepted.
