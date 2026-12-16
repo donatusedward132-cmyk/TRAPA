@@ -24,9 +24,8 @@ Do not run 001 or 002 as part of this payment-ledger change.
 2. Confirm the current database backup is complete and restorable. A backup
    that has not been tested is not sufficient.
 3. Inspect the database for existing objects named
-   `trapa_payment_events`, `trapa_payment_transactions`,
-   `trapa_payment_adjustments`, and
-   `trapa_provider_balance_snapshots`. If any already exist, stop and
+   `trapa_payment_orders`, `trapa_payment_events`, `trapa_payment_transactions`,
+   `trapa_payment_adjustments`, and `trapa_provider_balance_snapshots`. If any already exist, stop and
    investigate; do not assume they match this migration.
 4. Review the exact migration file from the approved commit and verify its
    checksum against the reviewed copy.
@@ -47,7 +46,7 @@ environment variable to trigger this change.
 
 ## Post-application verification
 
-1. Confirm all four expected tables and their indexes exist.
+1. Confirm all five expected tables and their indexes exist.
 2. Confirm the provider-event uniqueness constraint and foreign keys exist.
 3. Confirm no payment rows were fabricated; the new tables should be empty.
 4. Record the migration commit, checksum, operator, timestamp, backup
