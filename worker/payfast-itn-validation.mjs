@@ -27,6 +27,7 @@ export function comparePayFastItnToPendingOrder({ fields, order, merchantId, now
   }
   if (typeof merchantId !== "string" || !merchantId.trim()) return reject("merchant_not_configured");
   if (fields.merchant_id !== merchantId) return reject("merchant_mismatch");
+  if (order.provider_account_ref !== merchantId) return reject("order_provider_account_mismatch");
   if (fields.payment_status !== "COMPLETE") return reject("payment_not_complete");
   if (typeof fields.m_payment_id !== "string" || fields.m_payment_id !== order.order_ref) {
     return reject("order_reference_mismatch");
