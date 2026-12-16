@@ -1,7 +1,26 @@
 const PAYFAST_SANDBOX_VALIDATE_URL = "https://sandbox.payfast.co.za/eng/query/validate";
 const MAX_VALIDATION_BODY_BYTES = 12_000;
-const MAX_VALIDATION_RESPONSE_CHARS = 32;
+const MAX_VALIDATION_RESPONSE_BYTES = 32;
 const DEFAULT_TIMEOUT_MS = 5_000;
+
+async function readBoundedResponse(response) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let result = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_VALIDATION_RESPONSE_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    result += decoder.decode(value, { stream: true });
+  }
+  result += decoder.decode();
+  return result;
+}
 
 /**
  * Ask PayFast's fixed sandbox endpoint to confirm an already-parsed ITN.
@@ -31,15 +50,13 @@ export async function validatePayFastItnWithServer({
   }
 
   const form = new URLSearchParams();
-  let encodedLength = 0;
   for (const [key, value] of entries) {
     if (key === "signature") break;
     if (!key || typeof value !== "string" || /[\u0000-\u001f\u007f]/.test(key + value)) {
       throw new TypeError("PayFast ITN fields must contain safe string values.");
     }
     form.append(key, value);
-    encodedLength = form.toString().length;
-    if (encodedLength > MAX_VALIDATION_BODY_BYTES) {
+    if (form.toString().length > MAX_VALIDATION_BODY_BYTES) {
       throw new RangeError("PayFast validation request is too large.");
     }
   }
@@ -53,8 +70,8 @@ export async function validatePayFastItnWithServer({
     signal: AbortSignal.timeout(timeoutMs)
   });
 
-  if (!response || response.status !== 200 || !response.body) return false;
-  const result = await response.text();
-  if (result.length > MAX_VALIDATION_RESPONSE_CHARS) return false;
+  if (!response || response.status !== 200 || !response.body ||
+      typeof response.body.getReader !== "function") return false;
+  const result = await readBoundedResponse(response);
   return result === "VALID";
 }
