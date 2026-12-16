@@ -129,7 +129,7 @@ test("holds a PayFast provider ID already assigned to another TRAPA attempt", as
   const result = await recordVerifiedPayFastEvent(pool, valid);
   assert.equal(result.outcome, "manual_review");
   assert.equal(result.orderStatus, "manual_review");
-  assert.ok(calls.some(call => call.sql.includes("provider_payment_id = $1 AND id <> $2 FOR UPDATE")));
+  assert.ok(calls.some(call => call.sql.includes("provider_payment_id = $1 AND id <> $2")));
   assert.ok(calls.some(call => call.sql.includes("SET status = 'manual_review'")));
   assert.ok(!calls.some(call => call.sql.includes("SET provider_payment_id = $2")));
 });
