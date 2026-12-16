@@ -30,6 +30,21 @@ Never reuse live credentials in sandbox, never put secrets in browser code, sour
 Sandbox checkout must use https://sandbox.payfast.co.za/eng/process.
 The ITN server-confirmation request must use https://sandbox.payfast.co.za/eng/query/validate.
 
+## Pending-order safety
+
+Before a checkout form can be generated, trusted server code must select a product
+from a reviewed server-side catalogue and create a pending order with a random,
+opaque merchant reference, immutable integer-cent price snapshot, currency,
+provider account reference, and short expiry. The browser must never choose or
+submit the authoritative price. The ITN must match the exact pending order
+reference, provider account, currency, and amount. A pending order can produce
+at most one payment transaction; expired, cancelled, already-paid, unknown, or
+mismatched orders are rejected. Store no buyer email or other customer details
+in the founder earnings ledger.
+
+No product prices or subscription tiers have been approved yet, so checkout
+creation remains disabled until that catalogue is explicitly decided.
+
 ## ITN acceptance requirements
 
 Do not record a payment as received merely because the browser returns to a success page. The server must accept an ITN only after all applicable checks pass:
