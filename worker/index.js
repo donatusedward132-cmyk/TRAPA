@@ -1,3 +1,4 @@
+import { handlePayFastItn } from "./payfast-itn-handler.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -67,6 +68,13 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/payfast/itn") {
+      return handlePayFastItn(request, {
+        pool: env.TRAPA_DB_POOL,
+        env
+      });
+    }
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
