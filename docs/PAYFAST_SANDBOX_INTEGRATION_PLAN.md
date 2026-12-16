@@ -1,0 +1,68 @@
+# PayFast integration plan — sandbox first
+
+Status: **not implemented; planning document only**. This document does not connect PayFast, create a merchant account, accept payments, or change the live Railway services.
+
+## Non-negotiable safety rules
+
+- Start in PayFast sandbox mode with sandbox merchant credentials only.
+- Never put merchant credentials, passphrases, signatures, or payment tokens in browser code, Git, logs, chat, or dashboard HTML.
+- Do not mark an order or subscription as paid from the browser return/thank-you redirect.
+- Only a verified server-to-server Instant Transaction Notification (ITN) may change a payment to confirmed.
+- Process notifications idempotently: repeated delivery of the same PayFast payment ID must not create duplicate revenue.
+- Check the merchant ID, signature, source/verification response, payment status, currency and expected amount against a server-created pending order.
+- Record gross amount, provider fee, net amount, provider payment ID, status, timestamps and a safe reference. Do not store card data.
+- Keep payment acceptance disabled unless every required secret and database migration is present and validated.
+- Live mode requires the owner's explicit approval after sandbox testing and merchant/payout eligibility checks.
+
+## Proposed server configuration
+
+Add these only to the API service's private Railway variables when an owner-operated sandbox setup is ready:
+
+- `PAYFAST_MODE=sandbox`
+- `PAYFAST_MERCHANT_ID`
+- `PAYFAST_MERCHANT_KEY`
+- `PAYFAST_PASSPHRASE`
+
+Use separate sandbox and live values. Do not add credentials until the integration code and tests are reviewed. The current repository and Railway configuration have not been verified to contain these PayFast settings.
+
+## Proposed API flow
+
+1. An authenticated/authorised checkout flow creates a pending order on the server with a server-generated reference, expected ZAR amount, product/plan and expiry.
+2. The server creates the PayFast payment form fields and signature using the official PayFast signing rules. The browser receives only the fields needed to submit the payment form.
+3. The customer completes payment on PayFast. The browser return URL displays a pending/processing message only; it does not grant paid access.
+4. PayFast sends an ITN to a dedicated API endpoint.
+5. The endpoint validates the ITN signature, expected merchant identity, source/verification response, payment status, amount and order reference. Invalid or mismatched notifications are rejected and logged without secrets.
+6. A database transaction records the provider event idempotently and changes the order to paid only after all checks pass.
+7. The founder money dashboard reads reconciled provider transactions from the database. It must distinguish gross received, fees, net received, refunds/reversals and provider-confirmed withdrawable funds. Never calculate an available payout balance from pending or unverified events.
+
+## Database and reconciliation requirements
+
+Create a migration for payment orders and provider events with unique constraints on provider payment/event identifiers. Store amounts as integer cents, currency as an ISO code, and statuses from a strict allowlist. Preserve an audit trail for status changes. Add refund, cancellation, chargeback and reconciliation handling before live launch.
+
+The dashboard should show only the founder's own money summary: total received, received today, this month and provider-confirmed available-to-withdraw amount. It must not expose customer subscription-management controls or pretend TRAPA itself holds funds. If payout availability cannot be fetched reliably, display “not available from provider” rather than inventing a balance.
+
+## Required tests before any live payment
+
+- Valid sandbox payment and valid ITN.
+- Invalid signature, wrong merchant ID, wrong amount, wrong currency and unknown reference.
+- Pending, failed, cancelled, refunded and reversed payment states.
+- Duplicate ITN delivery and out-of-order notifications.
+- ITN verification endpoint timeout or non-success response.
+- Expired pending order and replay attempts.
+- Database failure/rollback and safe retry.
+- No credentials or sensitive payment data in logs, browser responses or repository.
+- Founder dashboard access denied to unauthorised users and no fabricated balance values.
+
+## Release gates
+
+- [ ] Integration code reviewed and automated tests pass.
+- [ ] Database migration tested in staging; production migration requires owner approval.
+- [ ] Sandbox checkout and ITN round-trip verified on the deployed staging service.
+- [ ] Reconciliation and refunds/cancellations tested.
+- [ ] Merchant account and payout method verified directly with PayFast.
+- [ ] Owner explicitly approves switching to live mode.
+- [ ] Live low-value test and reconciliation completed before public billing.
+
+## Current repository facts
+
+The current `worker/index.js` contains GitHub founder sign-in and placeholder R0.00 money figures. It does not contain PayFast checkout, ITN handling, or a payment ledger. The API returns a not-connected response for founder payment data. This plan is not evidence that payments are connected.
