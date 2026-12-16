@@ -41,6 +41,8 @@ jobs:
         run: node --test scripts/push-schema.test.mjs
       - name: Validate founder payment ledger schema safety
         run: node --test scripts/founder-ledger-schema.test.mjs
+      - name: Test PayFast signature verification primitives
+        run: node --test scripts/payfast-signature.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
