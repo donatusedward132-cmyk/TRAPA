@@ -49,3 +49,16 @@ test("ledger records preserve their verified source events", () => {
   assert.match(sql, /source_event_id BIGINT NOT NULL REFERENCES trapa_payment_events\(id\) ON DELETE RESTRICT/);
   assert.match(sql, /REFERENCES trapa_payment_transactions\(id\) ON DELETE RESTRICT/);
 });
+
+
+test("pending orders snapshot server-authoritative prices and bind one transaction", () => {
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS trapa_payment_orders/);
+  assert.match(sql, /order_ref TEXT NOT NULL UNIQUE/);
+  assert.match(sql, /product_code TEXT NOT NULL/);
+  assert.match(sql, /amount_minor BIGINT NOT NULL CHECK \(amount_minor > 0\)/);
+  assert.match(sql, /status TEXT NOT NULL DEFAULT 'pending'/);
+  assert.match(sql, /expires_at TIMESTAMPTZ NOT NULL/);
+  assert.match(sql, /order_id BIGINT NOT NULL REFERENCES trapa_payment_orders\(id\) ON DELETE RESTRICT/);
+  assert.match(sql, /UNIQUE \(order_id\)/);
+  assert.doesNotMatch(sql, /buyer_email|customer_email|card_number|cvv/i);
+});
