@@ -1,5 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
-
 const SOURCE_HOSTS = new Set([
   "www.payfast.co.za",
   "w1w.payfast.co.za",
@@ -43,6 +41,10 @@ function validateEvent(event) {
   }
   if (event.currency !== "ZAR") throw new TypeError("Unsupported payment currency");
   if (!SOURCE_HOSTS.has(event.sourceHost)) throw new TypeError("Invalid PayFast source host");
+  if (typeof event.expectedMerchantId !== "string" || !event.expectedMerchantId ||
+      event.merchantId !== event.expectedMerchantId) {
+    throw new Error("PayFast merchant does not match the configured merchant");
+  }
   return {
     attemptReference: requireText(event.attemptReference, "attempt reference"),
     providerPaymentId: requireText(event.providerPaymentId, "provider payment ID", 64),
@@ -110,7 +112,7 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     );
     const row = found.rows?.[0];
     if (!row) {
-      if (event.grossCents + event.feeCents !== event.netCents) {
+      if (!Number.isSafeInteger(event.grossCents + event.feeCents) || event.grossCents + event.feeCents !== event.netCents) {
         return quarantine(client, event, "invalid_amount_reconciliation");
       }
       return quarantine(client, event, "unknown_attempt");
@@ -119,7 +121,9 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     if (event.grossCents + event.feeCents !== event.netCents) {
       return quarantine(client, event, "invalid_amount_reconciliation");
     }
-    if (event.grossCents !== Number(row.amount_cents)) {
+    let orderAmountMatches = false;
+    try { orderAmountMatches = BigInt(row.amount_cents) === BigInt(event.grossCents); } catch { /* Invalid database amount is not creditable. */ }
+    if (!orderAmountMatches) {
       return quarantine(client, event, "invalid_order_amount");
     }
 
@@ -141,6 +145,7 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     if (providerIdConflict) {
       reconciliationStatus = "manual_review";
       reconciliationReason = "provider_payment_id_conflict";
+      nextOrderStatus = "manual_review";
     } else if (event.providerStatus === "COMPLETE") {
       if (row.order_status === "pending" && !expired) {
         nextOrderStatus = "paid";
