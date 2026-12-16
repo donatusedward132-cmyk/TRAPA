@@ -1,16 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { confirmPayFastItn } from "./payfast-itn-server-confirmation.js";
 
 // These tests exercise the isolated provider confirmation helper; no live call is made.
 
-const rawBody = "merchant_id=10000100&pf_payment_id=123456&m_payment_id=ORDER-1&signature=abc";
+const unsignedBody = "merchant_id=10000100&pf_payment_id=123456&item_name=TRAPA+test&empty=&m_payment_id=ORDER-1";
+const signature = createHash("md5").update(unsignedBody, "utf8").digest("hex");
+const rawBody = unsignedBody + "&signature=" + signature;
 
 function response(body, { status = 200 } = {}) {
   return new Response(body, { status });
 }
 
-test("posts the exact original body to the sandbox validation endpoint", async () => {
+test("posts ordered ITN parameters without the signature to the sandbox validation endpoint", async () => {
   let captured;
   const result = await confirmPayFastItn({
     rawBody,
@@ -22,7 +25,9 @@ test("posts the exact original body to the sandbox validation endpoint", async (
   assert.deepEqual(result, { valid: true, reason: "confirmed" });
   assert.equal(captured.url, "https://sandbox.payfast.co.za/eng/query/validate");
   assert.equal(captured.options.method, "POST");
-  assert.equal(captured.options.body, rawBody);
+  assert.equal(captured.options.body, unsignedBody);
+  assert.equal(captured.options.body.includes("signature="), false);
+  assert.equal(captured.options.body.includes("empty="), true);
   assert.equal(captured.options.headers["Content-Type"], "application/x-www-form-urlencoded");
   assert.equal(captured.options.redirect, "error");
   assert.ok(captured.options.signal);
