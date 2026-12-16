@@ -106,3 +106,19 @@ test("holds conflicting provider payment IDs for manual review", async () => {
   assert.equal(result.orderStatus, "manual_review");
   assert.ok(calls.some(call => call.sql.includes("SET status = 'manual_review'")));
 });
+
+test("does not erase a previously credited payment when a conflicting provider ID arrives", async () => {
+  const { pool, calls } = fixture({ orderStatus: "paid", providerPaymentId: "original-provider-id" });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "manual_review");
+  assert.equal(result.orderStatus, "paid");
+  assert.ok(!calls.some(call => call.sql.includes("SET status = 'manual_review'")));
+});
+
+test("does not downgrade a paid order when a cancellation notification arrives late", async () => {
+  const { pool, calls } = fixture({ orderStatus: "paid", providerPaymentId: "pf-123" });
+  const result = await recordVerifiedPayFastEvent(pool, { ...valid, providerStatus: "CANCELLED", fingerprintHex: "b".repeat(64) });
+  assert.equal(result.outcome, "manual_review");
+  assert.equal(result.orderStatus, "paid");
+  assert.ok(!calls.some(call => call.sql.includes("SET status = 'cancelled'")));
+});
