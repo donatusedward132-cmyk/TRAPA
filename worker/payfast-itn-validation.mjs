@@ -1,5 +1,5 @@
 const MAX_MINOR = BigInt(Number.MAX_SAFE_INTEGER);
-const MONEY_PATTERN = /^(?:0|[1-9][0-9]*)(?:\\.([0-9]{1,2}))?$/;
+const MONEY_PATTERN = /^(?:0|[1-9][0-9]*)(?:[.]([0-9]{1,2}))?$/;
 
 /** Convert a PayFast ZAR decimal string to integer cents without floating-point math. */
 export function payFastZarToMinorUnits(value) {
