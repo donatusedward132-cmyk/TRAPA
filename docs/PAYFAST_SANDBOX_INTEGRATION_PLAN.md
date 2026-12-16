@@ -90,3 +90,14 @@ A further state-safety regression was addressed: if a late cancellation or confl
 The repository now checks whether a PayFast provider transaction ID is already attached to a different TRAPA attempt before assigning it. A collision is retained for manual review instead of causing repeated database failures or associating one provider transaction with two orders. The regression test passed in CI run #614.
 
 A dedicated static schema test for migration 005 was added to CI. CI run #615 passed, including the payment-repository tests and all three payment migration contract checks. These remain draft-only code and static tests; no migrations were applied and no live payment endpoint is active.
+
+
+## PayFast notification handler implementation (draft only)
+
+Added `worker/payfast-itn-handler.js` and wired `POST /api/payfast/itn` into `worker/index.js`. The handler checks the content type and enforces a 12 KB body limit while streaming, even when Content-Length is absent. It accepts only the Railway public-ingress `X-Real-IP` header for source validation; it does not fall back to client-controlled `X-Forwarded-For`. It requires sandbox/live mode and all merchant settings to be present, checks the ITN signature, merchant ID, attempt reference, expected gross amount and fee/net reconciliation, asks PayFast's server validation endpoint for an exact `VALID`, then calls the transactional repository. The repository re-locks and rechecks the order before applying any state transition. The handler returns a generic response and never logs or returns secrets or raw notification data.
+
+A read-only preflight lookup was added to obtain the expected amount before remote confirmation. It performs no writes; the transactional repository remains the final authority. Tests cover successful flow, invalid signatures, untrusted source IP, wrong amounts, unavailable PayFast confirmation, missing settings, unknown references, wrong content type, declared and streamed body limits, and preflight lookup safety.
+
+CI run #626 passed the full workflow on commit `5b27b143678ad98b07720ddcf5c9dfff163a93c8`, including handler syntax/tests, repository tests, and all payment migration contract checks.
+
+This is still **not deployable payment acceptance**: no pending-order/checkout creation flow exists, no customer-authorised server-side pricing exists, no migrations have been applied, no PayFast merchant credentials are configured, and no end-to-end sandbox transaction has been performed. The API environment's public-ingress trust boundary must be rechecked before deployment. Do not merge or deploy this draft as a payment-ready feature.
