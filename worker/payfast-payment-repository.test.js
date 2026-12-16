@@ -89,3 +89,20 @@ test("rolls back the transaction when persistence fails", async () => {
   });
   await assert.rejects(recordVerifiedPayFastEvent(pool, valid), /database unavailable/);
 });
+
+test("rejects a notification from a different merchant before opening a transaction", async () => {
+  const { pool, calls } = fixture();
+  await assert.rejects(
+    recordVerifiedPayFastEvent(pool, { ...valid, merchantId: "attacker-merchant" }),
+    /merchant does not match/
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("holds conflicting provider payment IDs for manual review", async () => {
+  const { pool, calls } = fixture({ providerPaymentId: "different-provider-id" });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "manual_review");
+  assert.equal(result.orderStatus, "manual_review");
+  assert.ok(calls.some(call => call.sql.includes("SET status = 'manual_review'")));
+});
