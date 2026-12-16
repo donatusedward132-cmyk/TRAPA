@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { recordVerifiedPayFastEvent } from "../worker/payfast-payment-repository.js";
+
+function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt = "2099-01-01T00:00:00.000Z", amountCents = 2500, found = true } = {}) {
+  const calls = [];
+  const row = {
+    attempt_id: "7", attempt_status: "pending", provider_payment_id: providerPaymentId,
+    order_id: "9", amount_cents: String(amountCents), order_status: orderStatus,
+    expires_at: expiresAt
+  };
+  const client = {
+    async query(sql, params = []) {
+      calls.push({ sql: String(sql), params });
+      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+      if (String(sql).includes("SELECT a.id AS attempt_id")) return { rowCount: found ? 1 : 0, rows: found ? [row] : [] };
+      if (String(sql).includes("SELECT id FROM trapa_payment_events")) return { rowCount: 0, rows: [] };
+      if (String(sql).includes("INSERT INTO trapa_payment_events")) return { rowCount: 1, rows: [{ id: "33" }] };
+      if (String(sql).includes("INSERT INTO trapa_payment_unmatched_events")) return { rowCount: 1, rows: [{ id: "44" }] };
+      return { rowCount: 1, rows: [] };
+    },
+    release() { calls.push({ sql: "RELEASE" }); }
+  };
+  return { pool: { async connect() { return client; } }, calls };
+}
+
+const valid = {
+  verified: true, payfastConfirmed: true, currency: "ZAR",
+  attemptReference: "attempt-ref-0001", providerPaymentId: "pf-123",
+  providerStatus: "COMPLETE", fingerprintHex: "a".repeat(64),
+  grossCents: 2500, feeCents: -50, netCents: 2450,
+  merchantId: "merchant-1", sourceHost: "sandbox.payfast.co.za",
+  verifiedAt: "2026-12-16T00:00:00.000Z"
+};
+
+test("refuses notifications that have not passed both verification gates", async () => {
+  const { pool, calls } = fixture();
+  await assert.rejects(recordVerifiedPayFastEvent(pool, { ...valid, payfastConfirmed: false }), /fully verified/);
+  assert.equal(calls.length, 0);
+});
+
+test("records a confirmed payment atomically and only then marks the order paid", async () => {
+  const { pool, calls } = fixture();
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "recorded");
+  assert.equal(result.orderStatus, "paid");
+  assert.ok(calls.some(call => call.sql.includes("FOR UPDATE OF a, o")));
+  assert.ok(calls.some(call => call.sql.includes("SET status = 'paid'")));
+  assert.equal(calls[0].sql, "BEGIN");
+  assert.equal(calls.at(-2).sql, "COMMIT");
+  assert.equal(calls.at(-1).sql, "RELEASE");
+});
+
+test("quarantines unknown attempts without dropping the confirmed notification", async () => {
+  const { pool, calls } = fixture({ found: false });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "quarantined");
+  assert.equal(result.reason, "unknown_attempt");
+  assert.ok(calls.some(call => call.sql.includes("trapa_payment_unmatched_events")));
+  assert.ok(!calls.some(call => call.sql.includes("SET status = 'paid'")));
+});
+
+test("quarantines amount mismatches and never credits them", async () => {
+  const { pool, calls } = fixture({ amountCents: 2501 });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "quarantined");
+  assert.equal(result.reason, "invalid_order_amount");
+  assert.ok(!calls.some(call => call.sql.includes("SET status = 'paid'")));
+});
+
+test("holds a successful payment arriving after expiry for manual review", async () => {
+  const { pool, calls } = fixture({ expiresAt: "2000-01-01T00:00:00.000Z" });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "manual_review");
+  assert.equal(result.orderStatus, "manual_review");
+  assert.ok(calls.some(call => call.sql.includes("SET status = 'manual_review'")));
+});
+
+test("rolls back the transaction when persistence fails", async () => {
+  const { pool } = fixture();
+  pool.connect = async () => ({
+    async query(sql) {
+      if (sql === "BEGIN") return { rowCount: 0, rows: [] };
+      if (String(sql).includes("SELECT a.id AS attempt_id")) throw new Error("database unavailable");
+      if (sql === "ROLLBACK" || sql === "COMMIT") return { rowCount: 0, rows: [] };
+      return { rowCount: 0, rows: [] };
+    },
+    release() {}
+  });
+  await assert.rejects(recordVerifiedPayFastEvent(pool, valid), /database unavailable/);
+});
