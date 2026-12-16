@@ -120,3 +120,16 @@ test("rejects wrong content type and oversized declared body", async () => {
   assert.equal((await handlePayFastItn(makeRequest(makeBody(), { "Content-Type": "application/json" }), options)).status, 415);
   assert.equal((await handlePayFastItn(makeRequest(makeBody(), { "Content-Length": "12001" }), options)).status, 413);
 });
+
+test("enforces the body byte limit even when Content-Length is absent", async () => {
+  const { options } = deps();
+  const request = new Request("https://trapa.example/api/payfast/itn", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "X-Real-IP": "197.97.145.145"
+    },
+    body: "x".repeat(12001)
+  });
+  assert.equal((await handlePayFastItn(request, options)).status, 413);
+});
