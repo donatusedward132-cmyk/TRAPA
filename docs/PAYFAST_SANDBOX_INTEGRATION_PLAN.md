@@ -80,3 +80,6 @@ A follow-up draft migration, `worker/migrations/004_payfast_manual_review.sql`, 
 ## Transactional ledger repository groundwork
 
 Added `worker/payfast-payment-repository.js` and focused tests. The repository requires both local-verification and PayFast-confirmation flags, checks the configured merchant, locks the payment attempt and order in one database transaction, deduplicates event fingerprints, compares integer-cent amounts, and updates the order only after the verified event is persisted. Unknown attempts and amount mismatches are retained in a separate unmatched-event quarantine table; late payments and provider-ID conflicts go to manual review. The repository is not wired to an HTTP route, and the new migrations are not applied. Its verification flags are an internal contract, not proof by themselves: the future ITN route must independently perform every source, signature, merchant, order, amount and PayFast server-confirmation check before calling it.
+
+
+A further state-safety regression was addressed: if a late cancellation or conflicting provider payment ID arrives after an order was already credited, the repository preserves the existing paid/refunded/reversed order state and flags only the conflicting event for manual review. It must not erase a previously confirmed founder balance. Dedicated tests cover both cases.
