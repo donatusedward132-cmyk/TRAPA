@@ -83,3 +83,10 @@ Added `worker/payfast-payment-repository.js` and focused tests. The repository r
 
 
 A further state-safety regression was addressed: if a late cancellation or conflicting provider payment ID arrives after an order was already credited, the repository preserves the existing paid/refunded/reversed order state and flags only the conflicting event for manual review. It must not erase a previously confirmed founder balance. Dedicated tests cover both cases.
+
+
+## Latest repository collision and migration checks
+
+The repository now checks whether a PayFast provider transaction ID is already attached to a different TRAPA attempt before assigning it. A collision is retained for manual review instead of causing repeated database failures or associating one provider transaction with two orders. The regression test passed in CI run #614.
+
+A dedicated static schema test for migration 005 was added to CI. CI run #615 passed, including the payment-repository tests and all three payment migration contract checks. These remain draft-only code and static tests; no migrations were applied and no live payment endpoint is active.
