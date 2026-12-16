@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS trapa_payment_orders (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT trapa_payment_order_reference_length CHECK (char_length(order_reference) BETWEEN 12 AND 128),
   CONSTRAINT trapa_payment_order_expiry CHECK (expires_at > created_at),
-  CONSTRAINT trapa_payment_order_paid_timestamp CHECK ((status = 'paid') = (paid_at IS NOT NULL))
+  CONSTRAINT trapa_payment_order_paid_timestamp CHECK ((status IN ('paid', 'refunded', 'reversed')) = (paid_at IS NOT NULL))
 );
 
 CREATE INDEX IF NOT EXISTS trapa_payment_orders_dashboard_idx
