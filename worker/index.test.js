@@ -35,7 +35,8 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     GITHUB_CLIENT_ID: "test-client",
     GITHUB_CLIENT_SECRET: "test-secret",
     TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
-    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough"
+    TRAPA_SESSION_SECRET: "a-random-test-session-secret-that-is-long-enough",
+    TRAPA_DB_POOL: { query: async () => { throw new Error("Founder money dashboard must not query customer registrations"); } }
   };
   const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
   assert.equal(login.status, 302);
@@ -67,7 +68,13 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     headers: { Cookie: founderCookie }
   }), env);
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /Payments are not connected/);
+  const dashboardHtml = await dashboard.text();
+  assert.match(dashboardHtml, /Payments not connected/);
+  assert.match(dashboardHtml, /Total received/);
+  assert.match(dashboardHtml, /Received today/);
+  assert.match(dashboardHtml, /This month/);
+  assert.match(dashboardHtml, /Available to withdraw/);
+  assert.doesNotMatch(dashboardHtml, /subscriber|early-access|customer email/i);
 });
 
 test("founder OAuth rejects oversized GitHub token responses safely", async () => {
@@ -957,6 +964,43 @@ test("founder OAuth profile timeout fails closed and clears OAuth state", async 
   assert.match(await callback.text(), /temporarily unavailable/);
   assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
   assert.equal(callback.headers.get("Set-Cookie").includes("__Host-trapa_founder="), false);
+});
+
+
+test("founder subscriber endpoint is disabled even for an authenticated founder", async () => {
+  let queryCount = 0;
+  const env = {
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_SESSION_SECRET: "x".repeat(40),
+    TRAPA_DB_POOL: { query: async () => { queryCount += 1; throw new Error("customer records must not be queried"); } }
+  };
+  const login = await worker.fetch(new Request("https://trapa-api.example/api/founder/login"), env);
+  const authorizeUrl = new URL(login.headers.get("Location"));
+  const stateCookie = login.headers.get("Set-Cookie").split(";")[0];
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/login/oauth/access_token")) {
+      return new Response(JSON.stringify({ access_token: "test-token" }), { status: 200 });
+    }
+    if (String(url) === "https://api.github.com/user") {
+      return new Response(JSON.stringify({ login: "donatusedward132-cmyk" }), { status: 200 });
+    }
+    throw new Error("Unexpected OAuth request");
+  };
+  const callbackUrl = new URL("https://trapa-api.example/api/founder/callback");
+  callbackUrl.searchParams.set("code", "test-code");
+  callbackUrl.searchParams.set("state", authorizeUrl.searchParams.get("state"));
+  const callback = await worker.fetch(new Request(callbackUrl, { headers: { Cookie: stateCookie } }), env);
+  const founderCookie = callback.headers.getSetCookie()
+    .find(cookie => cookie.startsWith("__Host-trapa_founder=")).split(";")[0];
+
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/founder/subscribers", {
+    headers: { Cookie: founderCookie }
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /Payment provider is not connected/);
+  assert.equal(queryCount, 0);
 });
 
 test("founder subscriber records require an authenticated founder before database access", async () => {

@@ -21,6 +21,10 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: node --check worker/index.js
+      - name: Test trusted Railway client IP extraction
+        run: node --test worker/railway-client-ip.test.mjs
+      - name: Test PayFast sender IP allowlist
+        run: node --test worker/payfast-source-ip.test.mjs
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax
@@ -39,6 +43,16 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
+      - name: Validate founder payment ledger schema safety
+        run: node --test scripts/founder-ledger-schema.test.mjs
+      - name: Test PayFast signature verification primitives
+        run: node --test scripts/payfast-signature.test.mjs
+      - name: Test PayFast ITN form parsing safeguards
+        run: node --test scripts/payfast-itn.test.mjs
+      - name: Test PayFast ITN order and amount validation
+        run: node --test scripts/payfast-itn-validation.test.mjs
+      - name: Test PayFast server confirmation safeguards
+        run: node --test scripts/payfast-server-validation.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
