@@ -70,3 +70,8 @@ The dashboard should show only the founder's own money summary: total received, 
 ## Current repository facts
 
 The current `worker/index.js` contains GitHub founder sign-in and placeholder R0.00 money figures. The separate `worker/payfast-signatures.js` module provides custom-form URL encoding, ordered MD5 signature generation and constant-time signature comparison, with focused tests in `worker/payfast-signatures.test.js`. The draft branch also contains an inactive payment-ledger migration and static schema-contract test. None of this is connected to PayFast checkout, ITN handling, a live payment repository, or the founder dashboard. The API returns a not-connected response for founder payment data. No payment credentials are configured and no payments can be accepted.
+
+
+## Late-payment reconciliation safeguard
+
+A follow-up draft migration, `worker/migrations/004_payfast_manual_review.sql`, adds an explicit `manual_review` order state and a short required reason. This gives the future ITN repository a safe place to retain a verified successful payment that arrives after an order expires or conflicts with a prior event, without falsely marking the order as paid or silently discarding the provider notification. It is not applied to any database. A static regression test is included in CI. This migration is only schema groundwork: there is still no ITN route or transactional payment repository.
