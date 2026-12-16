@@ -246,6 +246,30 @@ test("AI route calls the provider server-side and returns preliminary answer", a
 });
 
 
+test("AI route keys rate limiting from the Railway-provided X-Real-IP header", async () => {
+  let receivedKey = "";
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "X-Real-IP": "197.97.145.150",
+      "CF-Connecting-IP": "203.0.113.99"
+    },
+    body: JSON.stringify({ problem: "A sample problem" })
+  }), {
+    ...testEnv,
+    TRAPA_RATE_LIMITER: {
+      limit: async ({ key }) => {
+        receivedKey = key;
+        return { success: false };
+      }
+    }
+  });
+  assert.equal(response.status, 429);
+  assert.equal(receivedKey, "197.97.145.150");
+});
+
 test("AI route blocks requests when the rate limit is exceeded", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
     method: "POST",
