@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { confirmPayFastItn } from "./payfast-itn-server-confirmation.js";
 
+// These tests exercise the isolated provider confirmation helper; no live call is made.
+
 const rawBody = "merchant_id=10000100&pf_payment_id=123456&m_payment_id=ORDER-1&signature=abc";
 
 function response(body, { status = 200 } = {}) {
