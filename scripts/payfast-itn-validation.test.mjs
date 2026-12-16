@@ -53,6 +53,10 @@ test("rejects wrong merchant, amount, order, status, expiry, and transaction id"
     fields: { ...fields, ...patch }, order, merchantId, now: new Date("2029-01-01T00:00:00.000Z")
   });
   assert.equal(check({}, "99999999").reason, "merchant_mismatch");
+  assert.equal(comparePayFastItnToPendingOrder({
+    fields, order: { ...order, provider_account_ref: "different-account" },
+    merchantId: "10000100", now: new Date("2029-01-01T00:00:00.000Z")
+  }).reason, "order_provider_account_mismatch");
   assert.equal(check({ amount_gross: "13.00" }).reason, "amount_mismatch");
   assert.equal(check({ m_payment_id: "another-order" }).reason, "order_reference_mismatch");
   assert.equal(check({ payment_status: "PENDING" }).reason, "payment_not_complete");
