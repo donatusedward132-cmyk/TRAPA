@@ -39,3 +39,10 @@ test("verifies a signature and rejects altered, malformed, or missing signatures
 test("rejects non-scalar fields rather than silently signing ambiguous values", () => {
   assert.throws(() => buildPayFastSignatureString({ item_name: ["one", "two"] }), /scalar/);
 });
+
+test("stops parsing ITN fields at the signature field", () => {
+  assert.equal(
+    buildPayFastSignatureString({ first: "one", signature: "ignored", after: "not-signed" }),
+    "first=one"
+  );
+});
