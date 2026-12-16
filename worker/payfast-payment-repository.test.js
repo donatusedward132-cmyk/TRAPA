@@ -25,7 +25,7 @@ function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt 
 }
 
 const valid = {
-  verified: true, payfastConfirmed: true, currency: "ZAR",
+  verified: true, payfastConfirmed: true, currency: "ZAR", expectedMerchantId: "merchant-1",
   attemptReference: "attempt-ref-0001", providerPaymentId: "pf-123",
   providerStatus: "COMPLETE", fingerprintHex: "a".repeat(64),
   grossCents: 2500, feeCents: -50, netCents: 2450,
