@@ -61,27 +61,51 @@ export function parsePayFastItnBody(body) {
   return { entries, signature: signatureEntry[1] };
 }
 
+export function buildPayFastItnValidationBody(entries) {
+  if (!Array.isArray(entries) || entries.length < 2) {
+    throw new TypeError("PayFast notification fields are invalid");
+  }
+  const seen = new Set();
+  const pairs = [];
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index];
+    if (!Array.isArray(entry) || entry.length !== 2) {
+      throw new TypeError("PayFast notification fields are invalid");
+    }
+    const [rawName, rawValue] = entry;
+    const name = String(rawName);
+    if (!/^[a-zA-Z0-9_]+$/.test(name) || seen.has(name)) {
+      throw new TypeError("PayFast notification fields are invalid");
+    }
+    seen.add(name);
+    if (name === "signature") {
+      if (index !== entries.length - 1 || !/^[a-f0-9]{32}$/.test(String(rawValue))) {
+        throw new TypeError("PayFast notification signature is invalid");
+      }
+      continue;
+    }
+    pairs.push(name + "=" + encodeItnValue(String(rawValue ?? "")));
+  }
+  if (!seen.has("signature")) {
+    throw new TypeError("PayFast notification signature is missing");
+  }
+  return pairs.join("&");
+}
+
 export function verifyPayFastItnSignature(entries, suppliedSignature, passphrase = "") {
   if (!Array.isArray(entries) || typeof suppliedSignature !== "string" || !/^[a-f0-9]{32}$/.test(suppliedSignature)) {
     return false;
   }
-  const seen = new Set();
-  const pairs = [];
-  for (const entry of entries) {
-    if (!Array.isArray(entry) || entry.length !== 2) return false;
-    const [name, rawValue] = entry;
-    if (!/^[a-zA-Z0-9_]+$/.test(String(name))) return false;
-    if (name === "signature") {
-      if (entry !== entries[entries.length - 1]) return false;
-      break;
-    }
-    if (seen.has(name)) return false;
-    seen.add(name);
-    const value = String(rawValue ?? "");
-    if (value !== "") pairs.push(String(name) + "=" + encodeItnValue(value));
+  let validationBody;
+  try {
+    validationBody = buildPayFastItnValidationBody(entries);
+  } catch {
+    return false;
   }
-  if (String(passphrase) !== "") pairs.push("passphrase=" + encodeItnValue(passphrase));
-  const expected = createHash("md5").update(pairs.join("&"), "utf8").digest();
+  const signatureInput = String(passphrase) === ""
+    ? validationBody
+    : validationBody + "&passphrase=" + encodeItnValue(passphrase);
+  const expected = createHash("md5").update(signatureInput, "utf8").digest();
   return timingSafeEqual(expected, Buffer.from(suppliedSignature, "hex"));
 }
 
