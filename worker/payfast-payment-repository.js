@@ -133,9 +133,10 @@ export async function recordVerifiedPayFastEvent(pool, input) {
     );
     if (existing.rows?.[0]) return { outcome: "duplicate", eventId: String(existing.rows[0].id) };
 
-    // PayFast provider IDs are globally unique in the attempts table. Check
-    // before assigning one so a duplicate ID cannot cause endless DB retries
-    // or accidentally attach one provider transaction to two TRAPA orders.
+    // Serialize events carrying the same provider ID before checking the
+    // global uniqueness constraint. The transaction-scoped advisory lock closes
+    // the race where two concurrent notifications both see no existing owner.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [event.providerPaymentId]);
     const providerIdOwner = await client.query(
       "SELECT id FROM trapa_payment_attempts WHERE provider = 'payfast' AND provider_payment_id = $1 AND id <> $2 FOR UPDATE",
       [event.providerPaymentId, row.attempt_id]
