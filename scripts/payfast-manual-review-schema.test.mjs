@@ -8,14 +8,14 @@ test("manual-review migration is explicit, transactional and non-destructive", (
   assert.ok(sql.startsWith("--"));
   assert.ok(sql.includes("BEGIN;"));
   assert.ok(sql.trimEnd().endsWith("COMMIT;"));
-  assert.doesNotMatch(sql, /DROP\\s+TABLE|TRUNCATE\\s+TABLE|DELETE\\s+FROM/i);
+  assert.ok(!/DROP TABLE|TRUNCATE TABLE|DELETE FROM/i.test(sql));
 });
 
 test("verified late or conflicting payments can be held without claiming they are paid", () => {
-  assert.match(sql, /'manual_review'/);
-  assert.match(sql, /manual_review_reason TEXT/);
-  assert.match(sql, /status = 'manual_review'[\\s\\S]*manual_review_reason IS NOT NULL/);
-  assert.match(sql, /char_length\\(manual_review_reason\\) BETWEEN 1 AND 160/);
-  assert.match(sql, /status = 'manual_review'/);
-  assert.doesNotMatch(sql, /UPDATE\\s+trapa_payment_orders\\s+SET\\s+status\\s*=\\s*'paid'/i);
+  assert.ok(sql.includes("'manual_review'"));
+  assert.ok(sql.includes("manual_review_reason TEXT"));
+  assert.ok(sql.includes("manual_review_reason IS NOT NULL"));
+  assert.ok(sql.includes("char_length(manual_review_reason) BETWEEN 1 AND 160"));
+  assert.ok(sql.includes("WHERE status = 'manual_review'"));
+  assert.ok(!/UPDATE trapa_payment_orders SET status = 'paid'/i.test(sql));
 });
