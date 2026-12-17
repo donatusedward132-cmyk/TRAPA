@@ -364,6 +364,10 @@ export default {
       }, 200, origin);
     }
 
+    if (url.pathname === "/api/solve") {
+      return json({ error: "TRAPA is now focused on business services. The problem-solving service has been retired." }, 410, origin);
+    }
+
     if (request.method !== "POST" || url.pathname !== "/api/solve") {
       return json({ error: "Not found." }, 404, origin);
     }
