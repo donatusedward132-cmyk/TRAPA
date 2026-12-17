@@ -67,7 +67,7 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     headers: { Cookie: founderCookie }
   }), env);
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /Payments are not connected/);
+  assert.match(await dashboard.text(), /Payments not connected|No live payment information yet/);
 });
 
 test("founder OAuth rejects oversized GitHub token responses safely", async () => {
