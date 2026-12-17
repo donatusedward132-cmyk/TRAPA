@@ -250,8 +250,8 @@ export default {
       }
       const email = typeof application?.email === "string" ? application.email.trim().toLowerCase() : "";
       if (!values.businessName || !values.businessType || !values.requestedService) return json({ error: "Complete the required business fields." }, 400, origin);
-      if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid contact email address." }, 400, origin);
-      if (values.website && !/^https?:\\/\\//i.test(values.website)) return json({ error: "Website links must start with https:// or http://." }, 400, origin);
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid contact email address." }, 400, origin);
+      if (values.website && !/^https?:\/\//i.test(values.website)) return json({ error: "Website links must start with https:// or http://." }, 400, origin);
       if (application?.consent !== true) return json({ error: "Please agree to be contacted about this application." }, 400, origin);
       try {
         await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_business_applications (
