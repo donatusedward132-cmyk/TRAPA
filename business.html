@@ -49,8 +49,61 @@
 </div>
 <p class="muted" style="margin-top:14px">No advertiser network, AI provider partnership, commission rate or payment facility is represented as active on this preview. Each requires a real agreement, working integration and clear payment terms.</p>
 </section>
-<section class="notice"><strong>Advertiser onboarding is being prepared.</strong><br>This preview does not yet accept business registrations, charge advertisers or process payments. Do not submit private or payment information here. The next build step is a secure advertiser application and review workflow.</section>
+
+<section id="apply">
+<div class="eyebrow">Start with a simple request</div><h2>Tell TRAPA what your business needs</h2>
+<p class="lead">Send an application for review. There is no charge to apply, and submitting this form does not guarantee promotion, customers, approval or a paid partnership.</p>
+<form id="business-form" class="panel" style="display:grid;gap:14px" novalidate>
+<label>Business or project name *<input name="businessName" required maxlength="300" autocomplete="organization" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Contact email *<input name="email" type="email" required maxlength="254" autocomplete="email" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Website (optional)<input name="website" type="url" maxlength="300" placeholder="https://" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Business type *
+<select name="businessType" required style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white">
+<option value="">Choose one</option><option>Shop or product business</option><option>Local service</option><option>Digital business</option><option>AI or technology</option><option>Education or training</option><option>Other</option>
+</select></label>
+<label>What do you want help with? *
+<select name="requestedService" required style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white">
+<option value="">Choose a service</option><option>Promote my business</option><option>Create marketing content</option><option>Reach potential customers</option><option>Explore an AI integration or partnership</option><option>List my products or services</option><option>Something else</option>
+</select></label>
+<label>Tell us briefly what you need<textarea name="message" maxlength="2000" rows="4" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<label style="position:absolute;left:-10000px" aria-hidden="true">Leave this field empty<input name="companyFax" tabindex="-1" autocomplete="off"></label>
+<label style="display:flex;gap:10px;align-items:flex-start"><input name="consent" type="checkbox" required style="margin-top:6px"><span class="muted">I agree that TRAPA may use these details to review this request and contact me about it. I will not submit passwords, payment details or sensitive personal information.</span></label>
+<button class="btn" type="submit" style="border:0;cursor:pointer;font:inherit">Send business application</button>
+<p id="form-status" class="muted" role="status" aria-live="polite">Applications are reviewed by TRAPA. No payment is taken here.</p>
+</form>
+</section>
+
+<section class="notice"><strong>Applications are open on this development preview.</strong><br>Use the form above to ask TRAPA about business promotion and services. Applications are reviewed manually. No payment is taken and no AI provider or advertising partnership is implied.</section>
 <footer>© 2026 TRAPA · Imagine it. Design it. Build it. · <a href="https://donatusedward132-cmyk.github.io/TRAPA/">Current TRAPA website</a> · <a href="https://github.com/donatusedward132-cmyk/TRAPA">Project updates</a></footer>
 </main>
+
+<script>
+(() => {
+ const form = document.getElementById("business-form");
+ const status = document.getElementById("form-status");
+ if (!form || !status) return;
+ form.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!form.reportValidity()) return;
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.consent = form.elements.consent.checked;
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  status.textContent = "Sending your application securely…";
+  try {
+   const response = await fetch("https://trapa-api-production.up.railway.app/api/business/applications", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)
+   });
+   const result = await response.json();
+   if (!response.ok) throw new Error(result.error || "Application could not be sent.");
+   form.reset();
+   status.textContent = result.reference ? "Application received. Your reference is " + result.reference + ". TRAPA will review it; this is not a confirmation of a paid service." : "Thank you. Your request was received.";
+  } catch (error) {
+   status.textContent = error.message || "Connection problem. Please try again later.";
+  } finally { button.disabled = false; }
+ });
+})();
+</script>
+
 </body>
 </html>
