@@ -18,6 +18,20 @@ The founder should not need to operate routine requests day to day. The founder 
 8. Refunds, chargebacks and payout states update the ledger from verified provider events.
 9. The founder dashboard reads only settled, verified financial records. Withdrawable balance is shown only when the payment provider confirms it.
 
+## Founder notifications
+
+The founder dashboard must be paired with opt-in notifications so the owner can check the dashboard without monitoring TRAPA throughout the day.
+
+- Provide browser push notifications on the installed TRAPA website/PWA, with a clear permission prompt initiated by the founder.
+- Notify the founder when a customer payment is verified and settled, when a service order is completed, when a refund/chargeback occurs, and when an issue requires founder approval.
+- Money alerts must show the currency and distinguish gross payment, TRAPA retained share, provider fees and any pending/unsettled amount. Never describe a pending payment as earnings or an available withdrawal.
+- Every financial alert links directly to the private Founder Dashboard; authentication remains required.
+- Provide notification preferences for important payment alerts and operational alerts, plus a test-notification action.
+- Push delivery requires a server-side Web Push implementation, VAPID public/private keys stored only as server secrets, authenticated subscription registration/removal, and a notification queue/outbox. Never place VAPID private keys in website code.
+- Send alerts only after the corresponding event is verified and committed to the database. Use idempotent event IDs to avoid duplicate alerts.
+- If push permission is denied or push delivery fails, show unread alerts inside the authenticated dashboard. Email can be added as a fallback only after a verified founder email and mail provider are configured.
+- Do not expose customer private information, payment credentials, full customer messages or sensitive order details in lock-screen notifications.
+
 ## Money and provider rules
 
 - Customer payments are revenue only after provider verification and settlement.
@@ -57,5 +71,6 @@ Not implemented yet:
 - Real provider settlement reconciliation and split payouts.
 - Automatic fulfilment queue, quality policy, refunds and exception escalation.
 - Confirmed available balance and withdrawal integration.
+- Founder push subscription registration, secure server-side push delivery, in-dashboard unread alerts and email fallback.
 
 The development branch is not production. Do not describe these unfinished capabilities as live.
