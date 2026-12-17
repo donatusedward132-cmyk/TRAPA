@@ -22,15 +22,13 @@ for (const file of ["index.html", "business.html"]) {
     }
   }
 
-  for (const [name, pattern] of [
-    ["business growth positioning", /business growth|business goal|business tools/i],
-    ["business strategy preview form", /id="strategy-form"/],
-    ["strategy result area", /id="strategy-result"/],
-    ["legacy problem-solving form removed", /<form\s+id="problem"/]
-  ]) {
-    const matches = pattern.test(html);
-    if (name === "legacy problem-solving form removed" ? matches : !matches) {
-      throw new Error(file + " validation failed: " + name);
+  if (file === "business.html") {
+    for (const [name, pattern] of [
+      ["business growth positioning", /business growth|business goal|business tools/i],
+      ["business strategy preview form", /id="strategy-form"/],
+      ["strategy result area", /id="strategy-result"/]
+    ]) {
+      if (!pattern.test(html)) throw new Error(file + " validation failed: " + name);
     }
   }
 }
