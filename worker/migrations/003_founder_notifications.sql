@@ -1,4 +1,4 @@
--- TRAPA founder notification infrastructure.
+-- TRAPA founder notification infrastructure, separate from customer-account push subscriptions.
 -- This migration only creates storage. Push delivery remains disabled until the
 -- authenticated API routes, encryption, VAPID sender and dispatch worker are deployed.
 -- Never store raw Web Push endpoints or subscription keys: encrypt them with
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS trapa_founder_notification_preferences (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS trapa_push_subscriptions (
+CREATE TABLE IF NOT EXISTS trapa_founder_push_subscriptions (
   id BIGSERIAL PRIMARY KEY,
   founder_login TEXT NOT NULL,
   endpoint_hash CHAR(64) NOT NULL UNIQUE,
@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS trapa_push_subscriptions (
   disabled_at TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS trapa_push_subscriptions_active_idx
-  ON trapa_push_subscriptions (founder_login, last_seen_at DESC)
+CREATE INDEX IF NOT EXISTS trapa_founder_push_subscriptions_active_idx
+  ON trapa_founder_push_subscriptions (founder_login, last_seen_at DESC)
   WHERE disabled_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS trapa_founder_notifications (
