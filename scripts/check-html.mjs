@@ -3,21 +3,21 @@ import { Script } from "node:vm";
 
 for (const file of ["index.html", "business.html"]) {
   const html = readFileSync(new URL("../" + file, import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .filter(match => match[1].trim());
   if (!scripts.length) throw new Error("No inline script found in " + file);
   for (const [index, match] of scripts.entries()) {
     new Script(match[1], { filename: file + ":inline-script-" + (index + 1) });
   }
 
-  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
   if (duplicates.length) {
     throw new Error(file + " has duplicate ids: " + [...new Set(duplicates)].join(", "));
   }
 
-  for (const [, attributes] of html.matchAll(/<button\\b([^>]*)>/gi)) {
-    if (!/\\btype="(?:button|submit|reset)"/i.test(attributes)) {
+  for (const [, attributes] of html.matchAll(/<button\b([^>]*)>/gi)) {
+    if (!/\btype="(?:button|submit|reset)"/i.test(attributes)) {
       throw new Error(file + " has a button without an explicit type.");
     }
   }
@@ -26,7 +26,7 @@ for (const file of ["index.html", "business.html"]) {
     ["business growth positioning", /business growth|business goal|business tools/i],
     ["business strategy preview form", /id="strategy-form"/],
     ["strategy result area", /id="strategy-result"/],
-    ["legacy problem-solving form removed", /<form\\s+id="problem"/]
+    ["legacy problem-solving form removed", /<form\s+id="problem"/]
   ]) {
     const matches = pattern.test(html);
     if (name === "legacy problem-solving form removed" ? matches : !matches) {
