@@ -251,6 +251,67 @@ export default {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
+    if (url.pathname === "/api/business/strategy" && request.method === "POST") {
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Strategy protection is not configured yet." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "business-strategy:" + clientIp });
+        if (!rate.success) return json({ error: "You've reached the free strategy preview limit. Please try again later." }, 429, origin);
+      } catch { return json({ error: "Request protection is temporarily unavailable." }, 503, origin); }
+      if (!(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL))) {
+        return json({ error: "TRAPA's business strategy AI is not connected yet. Please try again later." }, 503, origin);
+      }
+      if ((request.headers.get("Content-Type") || "").split(";",1)[0].trim().toLowerCase() !== "application/json") return json({ error: "Please send JSON." }, 415, origin);
+      let body;
+      try { body = await readJsonLimited(request, 8000); } catch { return json({ error: "Please submit valid business details." }, 400, origin); }
+      const fields = ["businessName","businessType","location","offer","audience","goal","budget","constraints"];
+      const brief = {};
+      for (const field of fields) {
+        const value = body?.[field] ?? "";
+        if (typeof value !== "string" || value.length > 500) return json({ error: "Please shorten your business details and try again." }, 400, origin);
+        brief[field] = value.trim();
+      }
+      if (!brief.businessType || !brief.goal || !brief.offer) return json({ error: "Business type, offer and growth goal are required." }, 400, origin);
+      const instructions = [
+        "You are TRAPA, a practical business strategy assistant.",
+        "Create an actionable, honest growth strategy using only the information supplied.",
+        "Do not claim to have researched live markets, contacted customers, placed adverts, guaranteed sales, or performed external actions.",
+        "Do not invent market statistics, customers, partnerships, pricing facts or results. Label assumptions clearly.",
+        "Give affordable steps first. Avoid guaranteeing financial outcomes or giving regulated legal, tax or investment advice.",
+        "Use these headings: Business snapshot; Best growth opportunity; Ideal customers; Offer and positioning; Marketing plan; 7-day action plan; Simple budget guidance; Risks and what to measure."
+      ].join("\n");
+      const input = JSON.stringify(brief);
+      const providers = [];
+      if (env.GROQ_API_KEY) providers.push({
+        name: "Groq", url: "https://api.groq.com/openai/v1/chat/completions",
+        headers: { "Authorization": "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
+        body: { model: String(env.GROQ_MODEL || "openai/gpt-oss-20b").trim(), messages: [{ role:"system",content:instructions },{ role:"user",content:input }], max_completion_tokens: 1400 },
+        parse: data => { const v=data.choices?.[0]?.message?.content; return typeof v==="string"?v:Array.isArray(v)?v.map(x=>x.text||"").join("\n"):""; }
+      });
+      if (env.GEMINI_API_KEY) providers.push({
+        name: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(String(env.GEMINI_MODEL || "gemini-2.5-flash-lite").trim()) + ":generateContent",
+        headers: { "x-goog-api-key": env.GEMINI_API_KEY, "Content-Type": "application/json" },
+        body: { systemInstruction:{parts:[{text:instructions}]}, contents:[{role:"user",parts:[{text:input}]}], generationConfig:{maxOutputTokens:1400,temperature:0.4} },
+        parse: data => (data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("\n")
+      });
+      if (env.OPENAI_API_KEY && env.OPENAI_MODEL) providers.push({
+        name: "OpenAI", url:"https://api.openai.com/v1/responses",
+        headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
+        body:{model:env.OPENAI_MODEL,instructions,input,max_output_tokens:1400},
+        parse:data=>data.output_text||(data.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==="output_text").map(x=>x.text).join("\n")
+      });
+      for (const provider of providers) {
+        try {
+          const upstream=await fetch(provider.url,{method:"POST",headers:provider.headers,body:JSON.stringify(provider.body),signal:AbortSignal.timeout(20000)});
+          const data=await readJsonLimited(upstream);
+          if(!upstream.ok){console.error("TRAPA business strategy provider rejected request",{provider:provider.name,status:upstream.status});continue;}
+          const answer=provider.parse(data);
+          if(typeof answer==="string"&&answer.trim()) return json({ok:true,provider:provider.name,preview:true,answer:answer.trim().slice(0,MAX_ANSWER_CHARS),notice:"Free preview only. No advertising, customer contact or external business action has been performed. A paid service requires a confirmed order and payment."},200,origin);
+        } catch(error) { console.error("TRAPA business strategy provider failed",{provider:provider.name,name:error?.name||"Error"}); }
+      }
+      return json({error:"TRAPA could not generate the strategy right now. Please try again later."},502,origin);
+    }
+
     if (url.pathname === "/api/business/applications" && request.method === "POST") {
       if (!env.TRAPA_DB_POOL) return json({ error: "Business applications are temporarily unavailable. Please try again later." }, 503, origin);
       if (!env.TRAPA_RATE_LIMITER) return json({ error: "Application protection is unavailable." }, 503, origin);
