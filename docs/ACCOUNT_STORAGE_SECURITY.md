@@ -119,3 +119,26 @@ Official pricing and plan references:
 Preliminary engineering view: Resend appears to be a simple first candidate for a small authentication-email pilot because it advertises a free plan without a credit card and a transactional-email API. Brevo remains a valid alternative where a higher daily allowance matters more than branded footer presentation. Neither has been checked for TRAPA account eligibility, regional data-processing suitability, verified-domain readiness, or actual deliverability. Recheck all terms and limits immediately before any decision.
 
 No provider has been selected. The founder must explicitly approve the vendor, domain, privacy terms and any charges before signup/configuration or production use. A free allowance is not a guarantee of deliverability or permanent availability.
+
+## Cross-origin session architecture blocker — 17 December 2026
+
+The current public frontend and API are on different sites:
+
+- Frontend: `https://donatusedward132-cmyk.github.io`
+- API: `https://trapa-api-production.up.railway.app`
+
+The existing account cookie helper intentionally uses a `__Host-` cookie with `SameSite=Lax`. That is a safe default for same-site navigation, but it will not be sent on ordinary cross-site `fetch()` requests from the GitHub Pages frontend to the Railway API. A top-level email-link visit can set an API-host cookie, but that alone does not make the cookie available to cross-site frontend API calls. Simply changing the cookie to `SameSite=None` is not an acceptable assumed fix: it requires credentialed CORS and remains vulnerable to browser third-party-cookie restrictions.
+
+**Do not wire customer sign-in or cloud-project APIs into the current frontend/API topology yet.** Before implementation, choose and test one supported architecture:
+
+1. Put the frontend and API behind founder-controlled custom hostnames on the same registrable site (for example, an app hostname and an API hostname under one domain), with strict credentialed CORS and exact origin allowlisting; or
+2. Serve/proxy the frontend and authenticated API through one origin, so the browser uses a same-origin session cookie.
+
+The founder must control and approve any domain purchase or DNS changes. Do not invent a domain, alter the live site, weaken cookie attributes, or expose bearer session tokens to browser JavaScript to work around this issue.
+
+Required proof before enabling accounts:
+- Browser test on the actual chosen production-like hostnames that signs in, sends an authenticated API request, refreshes the page, and signs out.
+- Confirm the cookie is Secure, HttpOnly, host-only, and has the intended SameSite policy.
+- Verify a second account cannot read or modify the first account's projects.
+- Verify rejected origins cannot read credentialed responses and that no authentication token appears in URLs after verification or in logs.
+

@@ -50,6 +50,10 @@ const env = {
   TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
   TRAPA_SESSION_SECRET: process.env.TRAPA_SESSION_SECRET || "",
   TRAPA_RATE_LIMITER: limiter,
+  PAYFAST_MODE: process.env.PAYFAST_MODE || "sandbox",
+  PAYFAST_MERCHANT_ID: process.env.PAYFAST_MERCHANT_ID || "",
+  PAYFAST_MERCHANT_KEY: process.env.PAYFAST_MERCHANT_KEY || "",
+  PAYFAST_PASSPHRASE: process.env.PAYFAST_PASSPHRASE || "",
   TRAPA_DB_POOL: databasePool
 };
 
@@ -72,13 +76,10 @@ const server = createServer(async (incoming, outgoing) => {
       if (Array.isArray(value)) headers.set(key, value.join(", "));
       else if (value !== undefined) headers.set(key, value);
     }
-    // Railway supplies the original public host and protocol through forwarded headers.
-    // Preserve them so OAuth redirect_uri points to the deployed HTTPS callback,
-    // rather than the internal http://localhost adapter URL.
-    const forwardedFor = incoming.headers["x-forwarded-for"];
-    const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
-    if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
-
+    // Railway public ingress overwrites X-Real-IP and X-Forwarded-* headers.
+    // Keep those platform-provided headers intact; never synthesize CF-Connecting-IP
+    // from X-Forwarded-For because that would blur the trusted-header boundary.
+    // Preserve forwarded host/protocol so OAuth redirects use the public HTTPS URL.
     const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
     const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
     const publicHost = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0].trim();

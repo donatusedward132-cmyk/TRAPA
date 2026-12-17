@@ -23,6 +23,26 @@ jobs:
         run: node --check worker/index.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
+      - name: Check PayFast signature helper syntax
+        run: node --check worker/payfast-signatures.js
+      - name: Test PayFast signature helpers
+        run: node --test worker/payfast-signatures.test.js
+      - name: Check PayFast ITN validation syntax
+        run: node --check worker/payfast-itn-validation.js
+      - name: Test PayFast ITN validation primitives
+        run: node --test worker/payfast-itn-validation.test.js
+      - name: Check PayFast server confirmation helper syntax
+        run: node --check worker/payfast-itn-server-confirmation.js
+      - name: Test PayFast server confirmation helper
+        run: node --test worker/payfast-itn-server-confirmation.test.js
+      - name: Check PayFast ITN handler syntax
+        run: node --check worker/payfast-itn-handler.js
+      - name: Test PayFast ITN handler
+        run: node --test worker/payfast-itn-handler.test.js
+      - name: Check PayFast payment repository syntax
+        run: node --check worker/payfast-payment-repository.js
+      - name: Test PayFast transactional payment repository
+        run: node --test worker/payfast-payment-repository.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
@@ -39,6 +59,12 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
+      - name: Validate PayFast payment ledger schema safeguards
+        run: node --test scripts/payfast-ledger-schema.test.mjs
+      - name: Validate PayFast manual-review schema safeguards
+        run: node --test scripts/payfast-manual-review-schema.test.mjs
+      - name: Validate PayFast event reconciliation schema safeguards
+        run: node --test scripts/payfast-reconciliation-schema.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
