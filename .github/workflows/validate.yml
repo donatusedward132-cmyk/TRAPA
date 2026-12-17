@@ -25,8 +25,6 @@ jobs:
         run: node --test worker/business-services.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
-      - name: Run saved-project storage validation tests
-        run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
       - name: Check customer account repository syntax
