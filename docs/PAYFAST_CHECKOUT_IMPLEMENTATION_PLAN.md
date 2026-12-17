@@ -6,7 +6,7 @@ Planning only. This document does not enable checkout, create orders, change pri
 
 ## Blocking decisions and existing gaps
 
-- TRAPA currently has no customer-account authentication/session system. The early-access email form is not an account system and must never be treated as proof of customer identity.
+- TRAPA has account-security and account-repository primitives for one-time email challenges, hashed opaque sessions and project ownership, with automated tests. However, these helpers are not wired into customer-facing sign-in/session routes or a complete email-delivery flow in `worker/index.js`; therefore TRAPA does not yet have a usable customer-account system. The early-access email form is not an account system and must never be treated as proof of customer identity.
 - No approved subscription products, prices, billing intervals, cancellation terms, or refund policy are recorded in the repository. Do not invent prices or accept an amount supplied by the browser.
 - No subscription lifecycle is implemented. A single successful PayFast ITN must not silently create indefinite subscription entitlement.
 - PayFast ITN `amount_net` is a transaction-level amount. It is not proof of the merchant's current available payout balance. Do not derive an "available to withdraw" balance from the ITN ledger.
