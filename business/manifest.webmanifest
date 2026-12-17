@@ -1,0 +1,8 @@
+{
+  "id":"./","name":"TRAPA Business","short_name":"TRAPA Biz",
+  "description":"Simple AI tools for business planning and content.",
+  "start_url":"./","scope":"./","display":"standalone",
+  "background_color":"#071426","theme_color":"#071426",
+  "icons":[{"src":"icon.svg","sizes":"192x192","type":"image/svg+xml","purpose":"any"},{"src":"icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}],
+  "lang":"en","categories":["business","productivity"],"prefer_related_applications":false
+}

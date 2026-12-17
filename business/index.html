@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="description" content="Simple AI tools to help businesses plan, write and grow.">
+<title>TRAPA Business</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--line:#28435e;--cyan:#55d9e8;--muted:#afc0d4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fc;font:16px/1.6 system-ui,sans-serif}.wrap{max-width:980px;margin:auto;padding:24px}.brand{font-size:1.4rem;font-weight:900;letter-spacing:.15em;color:var(--cyan)}.hero{padding:54px 0 28px}h1{font-size:clamp(2.5rem,8vw,4.8rem);line-height:1.05;margin:10px 0}.lead,.muted{color:var(--muted);max-width:700px}.eyebrow{color:var(--cyan);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.card h2{font-size:1.1rem}.notice{border-color:#65502d;background:#211d16;color:#f0d9ad}.btn{display:inline-block;padding:12px 18px;border-radius:10px;background:var(--cyan);color:#061522;font-weight:800;text-decoration:none}.btn:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}footer{border-top:1px solid var(--line);margin-top:35px;padding:22px 0;color:var(--muted);font-size:.9rem}.tool{margin-top:22px}.tool label{display:block;font-weight:700;margin:14px 0 6px}.tool select,.tool textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#071426;color:#f4f7fc;font:inherit}.tool textarea{min-height:130px;resize:vertical}.tool button{margin-top:14px;padding:12px 18px;border:0;border-radius:10px;background:var(--cyan);color:#061522;font-weight:800;font:inherit}.tool button:disabled{opacity:.55}.result{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:16px}.statusline{color:var(--muted);min-height:1.5em}
+</style>
+</head>
+<body><main class="wrap">
+<header><span class="brand">TRAPA</span><span class="muted"> / BUSINESS</span></header>
+<section class="hero"><div class="eyebrow">Imagine it. Design it. Grow it.</div>
+<h1>Make your next business move <span style="color:var(--cyan)">clearer.</span></h1>
+<p class="lead">Simple AI support for everyday businesses. Prepare a practical growth plan, improve product descriptions and create social media content—without connecting your private business accounts.</p>
+</section>
+<section class="grid" aria-label="Business tools">
+<article class="card"><div class="eyebrow">01 · Plan</div><h2>Business growth plan</h2><p class="muted">Turn your goal into practical next steps, a simple marketing plan and a 7-day action list.</p></article>
+<article class="card"><div class="eyebrow">02 · Write</div><h2>Product descriptions</h2><p class="muted">Create clear, truthful descriptions for products and services using details you provide.</p></article>
+<article class="card"><div class="eyebrow">03 · Promote</div><h2>Social media content</h2><p class="muted">Prepare editable posts and calls to action without inventing sales, reviews or results.</p></article>
+</section>
+<section class="panel tool" aria-labelledby="tool-title">
+<h2 id="tool-title">Try a business tool</h2>
+<p class="muted">Choose what you need and describe your business. Do not enter passwords, bank details or private customer information.</p>
+<form id="business-form">
+<label for="service">What do you need?</label>
+<select id="service" name="service">
+<option value="growth_plan">Business growth plan</option>
+<option value="product_description">Product description</option>
+<option value="social_post">Social media post</option>
+</select>
+<label for="brief">Tell TRAPA about your business</label>
+<textarea id="brief" name="brief" maxlength="3000" required placeholder="Example: I run a small bakery selling fresh bread. I want to attract more local customers on a small budget."></textarea>
+<button id="submit" type="submit" disabled>AI connection coming soon</button>
+<p class="statusline" id="status" role="status">This preview is being connected to TRAPA Business AI. Requests are not active yet.</p>
+<div class="result" id="result" aria-live="polite"></div>
+</form>
+</section>
+<section class="panel notice"><strong>Preview status</strong><p>This is a preview. The Business AI endpoint and paid checkout are not live yet. The request button stays disabled until the backend is deployed and verified. No payment is taken here and no earnings are claimed.</p></section>
+<footer>© 2026 TRAPA · <a href="../">Open TRAPA Problem Solver</a> · <a href="https://trapa-api-production.up.railway.app/founder">Private Founder Dashboard</a></footer>
+</main><script>
+const BUSINESS_API_URL = "https://trapa-api-production.up.railway.app/api/business/strategy";
+const BUSINESS_API_READY = false;
+const businessForm = document.getElementById("business-form");
+const submitButton = document.getElementById("submit");
+const statusLine = document.getElementById("status");
+const resultBox = document.getElementById("result");
+if (BUSINESS_API_READY) { submitButton.disabled = false; submitButton.textContent = "Create my business draft"; }
+businessForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!BUSINESS_API_READY) { statusLine.textContent = "TRAPA Business AI is not live yet."; return; }
+  submitButton.disabled = true;
+  statusLine.textContent = "Preparing your draft…";
+  resultBox.textContent = "";
+  try {
+    const response = await fetch(BUSINESS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: document.getElementById("service").value, brief: document.getElementById("brief").value }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+    resultBox.textContent = data.output + "\n\n" + (data.disclaimer || "AI-generated draft. Review before use.");
+    statusLine.textContent = "Your draft is ready.";
+  } catch (error) {
+    statusLine.textContent = error.message || "TRAPA Business is temporarily unavailable. Please try again later.";
+  } finally { submitButton.disabled = false; }
+});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script></body></html>
