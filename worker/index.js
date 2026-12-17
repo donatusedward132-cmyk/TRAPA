@@ -355,13 +355,20 @@ export default {
         brief[field] = value.trim();
       }
       if (!brief.businessType || !brief.goal || !brief.offer) return json({ error: "Business type, offer and growth goal are required." }, 400, origin);
+      const service = typeof body?.service === "string" ? body.service : "growth_plan";
+      const serviceInstructions = {
+        growth_plan: "Create an actionable, honest business growth plan. Use these headings: Business snapshot; Best growth opportunity; Ideal customers; Offer and positioning; Marketing plan; 7-day action plan; Simple budget guidance; Risks and what to measure.",
+        product_description: "Write a clear, persuasive but truthful product or service listing. Use these headings: Suggested title; Short description; Key benefits; Features and details; Ideal customer; Call to action; Details the owner should verify. Never invent specifications, certifications, ingredients, guarantees, stock, prices or delivery promises.",
+        social_post: "Create ready-to-edit social media content. Use these headings: Main post; Short alternative; Suggested call to action; Relevant hashtags; Suggested image idea; Facts the owner should verify. Do not claim a sale, testimonial, discount or result that was not supplied."
+      };
+      if (!Object.hasOwn(serviceInstructions, service)) return json({ error: "Choose a supported business service." }, 400, origin);
       const instructions = [
-        "You are TRAPA, a practical business strategy assistant.",
-        "Create an actionable, honest growth strategy using only the information supplied.",
-        "Do not claim to have researched live markets, contacted customers, placed adverts, guaranteed sales, or performed external actions.",
-        "Do not invent market statistics, customers, partnerships, pricing facts or results. Label assumptions clearly.",
-        "Give affordable steps first. Avoid guaranteeing financial outcomes or giving regulated legal, tax or investment advice.",
-        "Use these headings: Business snapshot; Best growth opportunity; Ideal customers; Offer and positioning; Marketing plan; 7-day action plan; Simple budget guidance; Risks and what to measure."
+        "You are TRAPA, a practical assistant for small and online businesses worldwide.",
+        serviceInstructions[service],
+        "Use only the information supplied. Do not claim to have researched live markets, contacted customers, placed adverts, published content, guaranteed sales, or performed external actions.",
+        "Do not invent market statistics, customers, partnerships, product facts or results. Label assumptions clearly and use affordable, practical suggestions.",
+        "Avoid guaranteeing financial outcomes or giving regulated legal, tax or investment advice.",
+        "Write in plain language, make the result easy to use, and adapt currency, spelling and context to the location supplied without assuming a country when none is given."
       ].join("\n");
       const input = JSON.stringify(brief);
       const providers = [];
