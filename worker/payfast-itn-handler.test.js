@@ -133,3 +133,24 @@ test("enforces the body byte limit even when Content-Length is absent", async ()
   });
   assert.equal((await handlePayFastItn(request, options)).status, 413);
 });
+
+
+test("rejects wrong merchant and attempt reference before remote confirmation", async () => {
+  const { options, calls } = deps();
+  const wrongMerchant = makeBody({ merchant_id: "99999999" });
+  assert.equal((await handlePayFastItn(makeRequest(wrongMerchant), options)).status, 400);
+  const wrongReference = makeBody({ m_payment_id: "TRAPA-ATTEMPT-OTHER" });
+  assert.equal((await handlePayFastItn(makeRequest(wrongReference), options)).status, 400);
+  assert.equal(calls.confirm, 0);
+  assert.equal(calls.record, 0);
+});
+
+test("rejects non-POST methods without touching payment dependencies", async () => {
+  const { options, calls } = deps();
+  const request = new Request("https://trapa.example/api/payfast/itn", { method: "GET" });
+  const response = await handlePayFastItn(request, options);
+  assert.equal(response.status, 405);
+  assert.equal(calls.find, 0);
+  assert.equal(calls.confirm, 0);
+  assert.equal(calls.record, 0);
+});
