@@ -47,3 +47,20 @@ for (const [name, pattern] of [
 }
 
 console.log("Validated homepage and business page scripts, unique ids, explicit button types, preview forms and all three business service modes.");
+
+const standaloneBusiness = readFileSync(new URL("../business/index.html", import.meta.url), "utf8");
+for (const [name, pattern] of [
+  ["standalone business manifest link", /<link rel="manifest" href="\.\/manifest\.webmanifest">/],
+  ["standalone business service worker registration", /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/],
+  ["growth plan only while production API is used", /data\.service = "growth_plan"/]
+]) {
+  if (!pattern.test(standaloneBusiness)) throw new Error("Standalone business app validation failed: missing " + name);
+}
+const businessManifest = JSON.parse(readFileSync(new URL("../business/manifest.webmanifest", import.meta.url), "utf8"));
+if (businessManifest.name !== "TRAPA Business" || businessManifest.start_url !== "./" || businessManifest.scope !== "./" || businessManifest.display !== "standalone" || !businessManifest.icons?.some(icon => icon.src === "icon.svg")) {
+  throw new Error("Standalone TRAPA Business PWA manifest is invalid.");
+}
+const businessWorker = readFileSync(new URL("../business/sw.js", import.meta.url), "utf8");
+if (!businessWorker.includes("trapa-business-shell-") || !businessWorker.includes("./manifest.webmanifest")) {
+  throw new Error("Standalone TRAPA Business service worker cache boundary is invalid.");
+}
