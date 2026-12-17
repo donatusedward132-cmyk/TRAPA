@@ -22,7 +22,7 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: node --check worker/index.js
       - name: Run Worker tests
-        run: node --test worker/index.test.js
+        run: node --test worker/business-services.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
