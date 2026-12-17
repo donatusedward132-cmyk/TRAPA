@@ -277,7 +277,7 @@ export default {
       if (origin !== url.origin) return json({ error: "Same-origin request required." }, 403, origin);
       if (!env.TRAPA_DB_POOL) return json({ error: "Founder notification storage is not connected." }, 503, origin);
       const notificationId = url.searchParams.get("id") || "";
-      if (!/^\\d{1,18}$/.test(notificationId)) return json({ error: "A valid notification ID is required." }, 400, origin);
+      if (!/^\d{1,18}$/.test(notificationId)) return json({ error: "A valid notification ID is required." }, 400, origin);
       try {
         const result = await env.TRAPA_DB_POOL.query(
           "UPDATE trapa_founder_notifications SET read_at = COALESCE(read_at, NOW()) WHERE id = $1 AND founder_login = $2 RETURNING id",
