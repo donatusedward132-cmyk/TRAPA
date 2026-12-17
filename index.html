@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071426">
+<meta name="theme-color" content="#071426">\n<meta name="application-name" content="TRAPA">\n<link rel="manifest" href="./manifest.webmanifest">\n<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="description" content="TRAPA Business helps companies reach customers, promote their services and use AI-powered marketing tools.">
 <title>TRAPA Business — Reach more customers</title>
 <style>
@@ -149,5 +149,5 @@
 })();
 </script>
 
-</body>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>\n</body>
 </html>
