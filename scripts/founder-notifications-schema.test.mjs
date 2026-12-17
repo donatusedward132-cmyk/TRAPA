@@ -32,3 +32,8 @@ test("notification records restrict categories, event types and dashboard target
 test("migration is additive and contains no destructive table operations", () => {
   assert.doesNotMatch(sql, /DROP\s+TABLE|TRUNCATE\s+TABLE|DELETE\s+FROM/i);
 });
+
+test("founder notification migration is transaction-wrapped", () => {
+  assert.match(sql, /^--[\\s\\S]*?BEGIN;/);
+  assert.match(sql, /COMMIT;\\s*$/);
+});
