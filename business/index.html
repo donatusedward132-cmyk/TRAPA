@@ -36,7 +36,8 @@
 <p class="statusline" id="status" role="status">This preview is being connected to TRAPA Business AI. Requests are not active yet.</p>
 <div class="result" id="result" aria-live="polite"></div>
 </form>
-</section>\n<section class="panel notice"><strong>Preview status</strong><p>This is a preview. The Business AI endpoint and paid checkout are not live yet. The request button stays disabled until the backend is deployed and verified. No payment is taken here and no earnings are claimed.</p></section>
+</section>
+<section class="panel notice"><strong>Preview status</strong><p>This is a preview. The Business AI endpoint and paid checkout are not live yet. The request button stays disabled until the backend is deployed and verified. No payment is taken here and no earnings are claimed.</p></section>
 <footer>© 2026 TRAPA · <a href="../">Open TRAPA Problem Solver</a> · <a href="https://trapa-api-production.up.railway.app/founder">Private Founder Dashboard</a></footer>
 </main><script>
 const BUSINESS_API_URL = "https://trapa-api-production.up.railway.app/api/business/strategy";
@@ -56,7 +57,7 @@ businessForm.addEventListener("submit", async (event) => {
     const response = await fetch(BUSINESS_API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: document.getElementById("service").value, brief: document.getElementById("brief").value }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "The request could not be completed.");
-    resultBox.textContent = data.output + "\\n\\n" + (data.disclaimer || "AI-generated draft. Review before use.");
+    resultBox.textContent = data.output + "\n\n" + (data.disclaimer || "AI-generated draft. Review before use.");
     statusLine.textContent = "Your draft is ready.";
   } catch (error) {
     statusLine.textContent = error.message || "TRAPA Business is temporarily unavailable. Please try again later.";
