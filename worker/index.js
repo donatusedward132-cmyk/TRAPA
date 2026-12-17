@@ -114,10 +114,22 @@ export default {
       const data = await verifyValue(payload, signature);
       return data && data.login === founderLogin ? data : null;
     };
-    const htmlResponse = (html, status = 200, extraHeaders = {}) => new Response(html, {
-      status,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", ...extraHeaders }
-    });
+    const htmlResponse = (html, status = 200, extraHeaders = {}) => {
+      const nonce = base64url(crypto.getRandomValues(new Uint8Array(18)));
+      const securedHtml = html.replace(/<script>/g, `<script nonce="${nonce}">`);
+      return new Response(securedHtml, {
+        status,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          ...extraHeaders
+        }
+      });
+    };
 
     if (url.pathname === "/founder" && request.method === "GET") {
       const signedIn = oauthReady ? await session() : null;
