@@ -6,6 +6,10 @@ TRAPA is a business-services marketplace. Customers describe a task, TRAPA selec
 
 The founder should not need to operate routine requests day to day. The founder dashboard is a read-only money view. Human approval is reserved for exceptional disputes, refunds above policy limits, new provider/partner contracts, identity checks, merchant verification, payout-account changes and withdrawals.
 
+## First launch product
+
+The initial customer-facing product is one focused offer: an AI-assisted business growth plan. The website presents a free strategy preview; it does not currently accept payment or create a paid order. The wider directory, multi-industry listing and general business-application intake have been removed from the launch page to reduce scope. The next build stage is a fixed-scope paid plan, service-order creation, provider checkout, verified payment webhook, fulfilment/delivery and founder-ledger allocation. Do not mark the product revenue-ready until each stage is implemented and tested end to end.
+
 ## Customer journey
 
 1. Customer chooses a published TRAPA service and describes the desired outcome.
@@ -60,13 +64,13 @@ No provider is connected or approved by this document. Do not create merchant ac
 ## Current implementation boundary
 
 Implemented on the development branch:
-- Business-only homepage direction and business application intake.
+- Focused business-growth-plan homepage and preview; general business directory and application intake removed from the launch page.
 - Rate-limited AI business-strategy preview using an available configured provider.
 - Private founder-only verified-revenue ledger read endpoint.
 - Paid service-order and fulfilment-event database schema foundation.
 
 Not implemented yet:
-- Price catalogue and customer order creation.
+- Fixed price for the full growth plan, customer order creation and checkout.
 - Paystack/Yoco merchant account, checkout session and signed webhook.
 - Real provider settlement reconciliation and split payouts.
 - Automatic fulfilment queue, quality policy, refunds and exception escalation.
