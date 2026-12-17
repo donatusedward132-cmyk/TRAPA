@@ -12,15 +12,15 @@
 </head>
 <body>
 <main class="wrap">
-<header><a class="brand" href="./" aria-label="TRAPA home">TRAPA</a><span class="muted"> / BUSINESS PLATFORM</span></header>
+<header><a class="brand" href="./" aria-label="TRAPA home">TRAPA</a><span class="muted"> / BUSINESS</span></header>
 <section class="hero">
 <div class="eyebrow">Imagine it. Promote it. Grow it.</div>
-<h1>Build a stronger business with <span>TRAPA.</span></h1>
-<p class="lead">TRAPA is a business platform for strategy, marketing, customer growth, advertising and AI-assisted business services. Businesses can introduce what they offer, request support and explore approved technology partnerships.</p>
-<div class="actions"><a class="btn" href="#business-types">Explore business services</a><a class="btn secondary" href="#how-it-works">How TRAPA Business works</a></div>
+<h1>Give your business a place to <span>be discovered.</span></h1>
+<p class="lead">TRAPA Business is being built as a platform where companies, independent businesses and digital services can introduce what they offer, reach potential customers and access practical AI-assisted marketing tools.</p>
+<div class="actions"><a class="btn" href="#business-types">Explore business opportunities</a><a class="btn secondary" href="#how-it-works">How TRAPA Business works</a></div>
 <div class="panel"><strong>One platform. Many businesses. Useful AI tools.</strong><p class="muted" style="margin-top:6px">TRAPA aims to connect businesses with customers and approved technology partners. AI providers and advertising networks will only be described as connected after access and any required agreements are confirmed.</p></div>
 </section>
-<section id="business-types"><div class="eyebrow">Business strategy starts here</div><h2>Practical ways TRAPA can help a business grow</h2><div class="grid"><article class="card"><h3>📈 Business strategy</h3><p>Clarify your offer, customers, goals, competitive position and next steps.</p></article><article class="card"><h3>📣 Marketing & advertising</h3><p>Plan campaigns, write promotional content and improve business visibility.</p></article><article class="card"><h3>🤝 Customer growth</h3><p>Build customer enquiry and referral pathways with transparent terms.</p></article><article class="card"><h3>🤖 AI business tools</h3><p>Use approved AI services for research assistance, content and business workflows.</p></article></div></section><section id="business-types">
+<section id="business-types">
 <div class="eyebrow">Open to different industries</div><h2>Businesses that can grow with TRAPA</h2>
 <div class="grid">
 <article class="card"><h3>🛍️ Shops & products</h3><p>Showcase products, offers and store information.</p></article>
@@ -50,6 +50,23 @@
 <p class="muted" style="margin-top:14px">No advertiser network, AI provider partnership, commission rate or payment facility is represented as active on this preview. Each requires a real agreement, working integration and clear payment terms.</p>
 </section>
 
+<section id="strategy">
+<div class="eyebrow">AI-powered business service</div><h2>Get a practical growth strategy</h2>
+<p class="lead">Describe your business and TRAPA will prepare a first-pass plan using an available AI provider. This is a free preview, not a promise of customers or sales.</p>
+<form id="strategy-form" class="panel" style="display:grid;gap:14px" novalidate>
+<label>Business name (optional)<input name="businessName" maxlength="500" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>What kind of business is it? *<input name="businessType" required maxlength="500" placeholder="e.g. perfume shop, cleaning service, online store" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Where do you operate?<input name="location" maxlength="500" placeholder="City, country or online" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>What product or service do you offer? *<textarea name="offer" required maxlength="500" rows="2" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<label>Who do you want to reach?<input name="audience" maxlength="500" placeholder="e.g. local customers, small businesses" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>What is your main goal? *<textarea name="goal" required maxlength="500" rows="2" placeholder="e.g. get more customers, increase online sales" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<label>Approximate marketing budget (optional)<input name="budget" maxlength="500" placeholder="e.g. R500 per month, or no budget yet" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Any limits or special requirements?<textarea name="constraints" maxlength="500" rows="2" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<button class="btn" type="submit" style="border:0;cursor:pointer;font:inherit">Build my business strategy</button>
+<p id="strategy-status" class="muted" role="status" aria-live="polite">Please don't enter passwords, payment details or sensitive personal information.</p>
+</form>
+<article id="strategy-result" class="panel" hidden style="margin-top:16px"><h3>Your TRAPA business strategy preview</h3><p id="strategy-notice" class="muted"></p><div id="strategy-answer" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7"></div></article>
+</section>
 <section id="apply">
 <div class="eyebrow">Start with a simple request</div><h2>Tell TRAPA what your business needs</h2>
 <p class="lead">Send an application for review. There is no charge to apply, and submitting this form does not guarantee promotion, customers, approval or a paid partnership.</p>
@@ -79,6 +96,33 @@
 
 <script>
 (() => {
+ const strategyForm = document.getElementById("strategy-form");
+ const strategyStatus = document.getElementById("strategy-status");
+ if (strategyForm && strategyStatus) {
+  strategyForm.addEventListener("submit", async event => {
+   event.preventDefault();
+   if (!strategyForm.reportValidity()) return;
+   const data = Object.fromEntries(new FormData(strategyForm).entries());
+   const button = strategyForm.querySelector("button[type=submit]");
+   const result = document.getElementById("strategy-result");
+   button.disabled = true;
+   strategyStatus.textContent = "TRAPA is preparing your strategy…";
+   result.hidden = true;
+   try {
+    const response = await fetch("https://trapa-api-production.up.railway.app/api/business/strategy", {
+     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Strategy could not be prepared.");
+    document.getElementById("strategy-answer").textContent = payload.answer || "No strategy was returned.";
+    document.getElementById("strategy-notice").textContent = payload.notice || "Preview only.";
+    result.hidden = false;
+    strategyStatus.textContent = "Your strategy preview is ready.";
+   } catch (error) {
+    strategyStatus.textContent = error.message || "Connection problem. Please try again later.";
+   } finally { button.disabled = false; }
+  });
+ }
  const form = document.getElementById("business-form");
  const status = document.getElementById("form-status");
  if (!form || !status) return;
