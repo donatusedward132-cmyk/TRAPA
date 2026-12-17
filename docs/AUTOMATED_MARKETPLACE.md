@@ -22,7 +22,7 @@ The founder should not need to operate routine requests day to day. The founder 
 
 The founder dashboard must be paired with opt-in notifications so the owner can check the dashboard without monitoring TRAPA throughout the day.
 
-- Provide browser push notifications on the installed TRAPA website/PWA, with a clear permission prompt initiated by the founder.
+- Provide browser push notifications on the installed TRAPA website/PWA, with a clear permission prompt initiated by the founder. The current public PWA is hosted on GitHub Pages while the private founder dashboard is served from Railway; browser push subscriptions are origin-bound. Before enabling push, choose and implement one consistent founder-notification origin (for example, host the private founder app and its service worker together on Railway, or move the founder experience behind the PWA origin with a secure auth handoff). Do not try to register the GitHub Pages service worker from the Railway dashboard.
 - Notify the founder when a customer payment is verified and settled, when a service order is completed, when a refund/chargeback occurs, and when an issue requires founder approval.
 - Money alerts must show the currency and distinguish gross payment, TRAPA retained share, provider fees and any pending/unsettled amount. Never describe a pending payment as earnings or an available withdrawal.
 - Every financial alert links directly to the private Founder Dashboard; authentication remains required.
@@ -71,6 +71,6 @@ Not implemented yet:
 - Real provider settlement reconciliation and split payouts.
 - Automatic fulfilment queue, quality policy, refunds and exception escalation.
 - Confirmed available balance and withdrawal integration.
-- Founder push subscription registration, secure server-side push delivery, in-dashboard unread alerts and email fallback.
+- Founder push subscription registration, secure server-side push delivery, in-dashboard unread alerts and email fallback. A founder-specific subscription table has been added separately from the existing customer-account push table; the two authentication models must not be mixed.
 
 The development branch is not production. Do not describe these unfinished capabilities as live.
