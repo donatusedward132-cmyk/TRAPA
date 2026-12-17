@@ -50,6 +50,23 @@
 <p class="muted" style="margin-top:14px">No advertiser network, AI provider partnership, commission rate or payment facility is represented as active on this preview. Each requires a real agreement, working integration and clear payment terms.</p>
 </section>
 
+<section id="strategy">
+<div class="eyebrow">AI-powered business service</div><h2>Get a practical growth strategy</h2>
+<p class="lead">Describe your business and TRAPA will prepare a first-pass plan using an available AI provider. This is a free preview, not a promise of customers or sales.</p>
+<form id="strategy-form" class="panel" style="display:grid;gap:14px" novalidate>
+<label>Business name (optional)<input name="businessName" maxlength="500" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>What kind of business is it? *<input name="businessType" required maxlength="500" placeholder="e.g. perfume shop, cleaning service, online store" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Where do you operate?<input name="location" maxlength="500" placeholder="City, country or online" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>What product or service do you offer? *<textarea name="offer" required maxlength="500" rows="2" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<label>Who do you want to reach?<input name="audience" maxlength="500" placeholder="e.g. local customers, small businesses" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>What is your main goal? *<textarea name="goal" required maxlength="500" rows="2" placeholder="e.g. get more customers, increase online sales" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<label>Approximate marketing budget (optional)<input name="budget" maxlength="500" placeholder="e.g. R500 per month, or no budget yet" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></label>
+<label>Any limits or special requirements?<textarea name="constraints" maxlength="500" rows="2" style="display:block;width:100%;padding:12px;margin-top:5px;border-radius:8px;border:1px solid var(--line);background:#071426;color:white"></textarea></label>
+<button class="btn" type="submit" style="border:0;cursor:pointer;font:inherit">Build my business strategy</button>
+<p id="strategy-status" class="muted" role="status" aria-live="polite">Please don't enter passwords, payment details or sensitive personal information.</p>
+</form>
+<article id="strategy-result" class="panel" hidden style="margin-top:16px"><h3>Your TRAPA business strategy preview</h3><p id="strategy-notice" class="muted"></p><div id="strategy-answer" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7"></div></article>
+</section>
 <section id="apply">
 <div class="eyebrow">Start with a simple request</div><h2>Tell TRAPA what your business needs</h2>
 <p class="lead">Send an application for review. There is no charge to apply, and submitting this form does not guarantee promotion, customers, approval or a paid partnership.</p>
@@ -79,6 +96,33 @@
 
 <script>
 (() => {
+ const strategyForm = document.getElementById("strategy-form");
+ const strategyStatus = document.getElementById("strategy-status");
+ if (strategyForm && strategyStatus) {
+  strategyForm.addEventListener("submit", async event => {
+   event.preventDefault();
+   if (!strategyForm.reportValidity()) return;
+   const data = Object.fromEntries(new FormData(strategyForm).entries());
+   const button = strategyForm.querySelector("button[type=submit]");
+   const result = document.getElementById("strategy-result");
+   button.disabled = true;
+   strategyStatus.textContent = "TRAPA is preparing your strategy…";
+   result.hidden = true;
+   try {
+    const response = await fetch("https://trapa-api-production.up.railway.app/api/business/strategy", {
+     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Strategy could not be prepared.");
+    document.getElementById("strategy-answer").textContent = payload.answer || "No strategy was returned.";
+    document.getElementById("strategy-notice").textContent = payload.notice || "Preview only.";
+    result.hidden = false;
+    strategyStatus.textContent = "Your strategy preview is ready.";
+   } catch (error) {
+    strategyStatus.textContent = error.message || "Connection problem. Please try again later.";
+   } finally { button.disabled = false; }
+  });
+ }
  const form = document.getElementById("business-form");
  const status = document.getElementById("form-status");
  if (!form || !status) return;
