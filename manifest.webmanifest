@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "TRAPA — Imagine. Solve. Build.",
+  "name": "TRAPA — Business Growth Platform",
   "short_name": "TRAPA",
-  "description": "A practical problem-solving platform.",
+  "description": "TRAPA helps businesses worldwide turn their goals into practical AI-powered growth plans.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -21,5 +21,15 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "en",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false
 }

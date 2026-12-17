@@ -38,28 +38,22 @@ jobs:
             -H 'Origin: https://donatusedward132-cmyk.github.io' \
             -H 'Access-Control-Request-Method: POST' \
             -H 'Access-Control-Request-Headers: content-type' \
-            https://trapa-api-production.up.railway.app/api/solve)"
+            https://trapa-api-production.up.railway.app/api/business/strategy)"
           echo "$headers"
           echo "$headers" | grep -qi '^HTTP/.* 204'
           echo "$headers" | grep -qi '^access-control-allow-origin: https://donatusedward132-cmyk.github.io'
           echo "$headers" | grep -qi '^access-control-allow-methods:.*POST'
-      - name: Test a real AI solution response
+      - name: Check business strategy validation without spending AI credits
         shell: bash
         run: |
           set -euo pipefail
-          status="$(curl --silent --show-error --max-time 35 -o /tmp/trapa-ai-body -w '%{http_code}' \
-            -X POST https://trapa-api-production.up.railway.app/api/solve \
+          status="$(curl --silent --show-error --max-time 15 -o /tmp/trapa-business-body -w '%{http_code}' \
+            -X POST https://trapa-api-production.up.railway.app/api/business/strategy \
             -H 'Origin: https://donatusedward132-cmyk.github.io' \
             -H 'Content-Type: application/json' \
-            --data '{"area":"Flood safety","problem":"A small community has no clear warning before heavy rain causes street flooding.","people":"Residents","place":"A fictional test community","goal":"Identify safe, low-cost early-warning ideas","sources":"No sources supplied in this automated test.","constraints":"Keep suggestions practical and preliminary"}')"
-          echo "AI test HTTP status: $status"
-          jq '{has_answer: ((.answer // "") | length > 80), researched: .researched, error: .error}' /tmp/trapa-ai-body
-          if [ "$status" = "200" ]; then
-            jq -e '(.answer | type == "string") and (.answer | length > 80) and (.researched == false)' /tmp/trapa-ai-body >/dev/null
-            echo "PASS: TRAPA returned a preliminary AI answer. No live research is claimed."
-          elif [ "$status" = "503" ] && jq -e '.error | type == "string" and contains("no available API credits")' /tmp/trapa-ai-body >/dev/null; then
-            echo "PASS WITH LIMITATION: TRAPA API is reachable and safely reports exhausted provider credits. A live AI answer remains unavailable until API credits are restored."
-          else
-            echo "FAIL: unexpected AI endpoint response."
-            exit 1
-          fi
+            --data '{}')"
+          echo "Business strategy validation HTTP status: $status"
+          cat /tmp/trapa-business-body
+          test "$status" = "400"
+          jq -e '.error | contains("Business type, offer and growth goal are required")' /tmp/trapa-business-body >/dev/null
+          echo "PASS: business strategy endpoint validates requests without calling a paid AI provider."
