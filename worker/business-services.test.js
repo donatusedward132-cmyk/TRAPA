@@ -59,6 +59,28 @@ test("business strategy calls configured AI server-side and returns a preview di
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
 });
 
+test("business strategy can prepare a product description without external account access", async () => {
+  let instructions = "";
+  globalThis.fetch = async (_url, options) => {
+    instructions = JSON.parse(options.body).instructions;
+    return new Response(JSON.stringify({ output_text: "Suggested title: Handmade leather wallet." }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  const response = await worker.fetch(request({ ...strategy, service: "product_description" }), baseEnv);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.match(body.answer, /Handmade leather wallet/);
+  assert.match(instructions, /product or service listing/);
+  assert.match(instructions, /Never invent specifications/);
+});
+
+test("business strategy rejects unsupported service modes", async () => {
+  const response = await worker.fetch(request({ ...strategy, service: "publish_to_store" }), baseEnv);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /supported business service/);
+});
+
 test("business strategy blocks requests when rate limit is exceeded", async () => {
   const response = await worker.fetch(request(strategy), {
     ...baseEnv, TRAPA_RATE_LIMITER: { limit: async () => ({ success: false }) }
