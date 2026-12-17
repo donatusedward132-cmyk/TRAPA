@@ -1,3 +1,6 @@
+-- Additive founder notification storage. Apply only after a reviewed backup.
+BEGIN;
+
 -- TRAPA founder notification infrastructure, separate from customer-account push subscriptions.
 -- This migration only creates storage. Push delivery remains disabled until the
 -- authenticated API routes, encryption, VAPID sender and dispatch worker are deployed.
@@ -67,3 +70,5 @@ CREATE TABLE IF NOT EXISTS trapa_notification_outbox (
 CREATE INDEX IF NOT EXISTS trapa_notification_outbox_ready_idx
   ON trapa_notification_outbox (available_at, created_at)
   WHERE status IN ('queued','failed');
+
+COMMIT;
