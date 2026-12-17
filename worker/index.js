@@ -204,6 +204,77 @@ export default {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
+    if (url.pathname === "/api/business/applications" && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Business applications are temporarily unavailable. Please try again later." }, 503, origin);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Application protection is unavailable." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "business-application:" + clientIp });
+        if (!rate.success) return json({ error: "Too many attempts. Please wait a minute and try again." }, 429, origin);
+      } catch { return json({ error: "Application protection is temporarily unavailable." }, 503, origin); }
+      const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > 8000) return json({ error: "Application is too large." }, 413, origin);
+      let application;
+      try {
+        const reader = request.body?.getReader();
+        if (!reader) return json({ error: "Please complete the application form." }, 400, origin);
+        const chunks = [];
+        let totalBytes = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > 8000) {
+            await reader.cancel();
+            return json({ error: "Application is too large." }, 413, origin);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        application = JSON.parse(new TextDecoder().decode(bytes));
+      } catch { return json({ error: "Please submit valid application details." }, 400, origin); }
+      // Honeypot: silently accept bot submissions without storing them.
+      if (typeof application?.companyFax === "string" && application.companyFax.trim()) return json({ accepted: true }, 200, origin);
+      const fields = ["businessName", "businessType", "requestedService", "message", "website"];
+      const values = {};
+      for (const field of fields) {
+        const value = application?.[field] ?? "";
+        if (typeof value !== "string" || value.length > (field === "message" ? 2000 : 300)) {
+          return json({ error: "Please check the form fields and try again." }, 400, origin);
+        }
+        values[field] = value.trim();
+      }
+      const email = typeof application?.email === "string" ? application.email.trim().toLowerCase() : "";
+      if (!values.businessName || !values.businessType || !values.requestedService) return json({ error: "Complete the required business fields." }, 400, origin);
+      if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ error: "Enter a valid contact email address." }, 400, origin);
+      if (values.website && !/^https?:\\/\\//i.test(values.website)) return json({ error: "Website links must start with https:// or http://." }, 400, origin);
+      if (application?.consent !== true) return json({ error: "Please agree to be contacted about this application." }, 400, origin);
+      try {
+        await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_business_applications (
+          id BIGSERIAL PRIMARY KEY,
+          business_name TEXT NOT NULL,
+          contact_email TEXT NOT NULL,
+          website_url TEXT,
+          business_type TEXT NOT NULL,
+          requested_service TEXT NOT NULL,
+          message TEXT,
+          status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','reviewing','approved','declined')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`);
+        const saved = await env.TRAPA_DB_POOL.query(
+          "INSERT INTO trapa_business_applications (business_name, contact_email, website_url, business_type, requested_service, message) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id",
+          [values.businessName, email, values.website || null, values.businessType, values.requestedService, values.message || null]
+        );
+        return json({ accepted: true, reference: "TRB-" + saved.rows[0].id }, 201, origin);
+      } catch {
+        return json({ error: "TRAPA could not save your application. Please try again later." }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/early-access" && request.method === "POST") {
       if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin);
       if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
