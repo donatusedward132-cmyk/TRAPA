@@ -56,3 +56,12 @@ test("private dashboard inline code receives a per-response CSP nonce", () => {
 test("Railway API origin is explicitly allowlisted for same-origin dashboard requests", () => {
   assert.match(source, /"https:\/\/trapa-api-production\.up\.railway\.app"/);
 });
+
+test("founder dashboard exposes a private notification feed and explicit test action", () => {
+  assert.match(source, /id='notification-panel'/);
+  assert.match(source, /id='notification-list'/);
+  assert.match(source, /id='notification-test'/);
+  assert.match(source, /await loadNotifications\(\)/);
+  assert.match(source, /createElement\('article'\)/);
+  assert.match(source, /createElement\('button'\)/);
+});
