@@ -247,6 +247,76 @@ export default {
       }
     }
 
+    // Private founder notification feed. Browser push is a separate later step;
+    // these authenticated in-dashboard alerts work without notification permission.
+    if (url.pathname === "/api/founder/notifications" && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Founder notification storage is not connected." }, 503, origin);
+      try {
+        const result = await env.TRAPA_DB_POOL.query(`
+          SELECT id::text AS id, category, event_type AS "eventType",
+            title, body, dashboard_path AS "dashboardPath",
+            created_at AS "createdAt", read_at AS "readAt"
+          FROM trapa_founder_notifications
+          WHERE founder_login = $1
+          ORDER BY created_at DESC
+          LIMIT 30
+        `, [founderLogin]);
+        const unread = await env.TRAPA_DB_POOL.query(
+          "SELECT COUNT(*)::int AS total FROM trapa_founder_notifications WHERE founder_login = $1 AND read_at IS NULL",
+          [founderLogin]
+        );
+        return json({ available: true, unreadCount: unread.rows[0]?.total || 0, notifications: result.rows }, 200, origin);
+      } catch {
+        return json({ error: "Founder notifications are not available yet. The reviewed notification migration may not have been applied." }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/founder/notifications/read" && request.method === "POST") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (origin !== url.origin) return json({ error: "Same-origin request required." }, 403, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Founder notification storage is not connected." }, 503, origin);
+      const notificationId = url.searchParams.get("id") || "";
+      if (!/^\\d{1,18}$/.test(notificationId)) return json({ error: "A valid notification ID is required." }, 400, origin);
+      try {
+        const result = await env.TRAPA_DB_POOL.query(
+          "UPDATE trapa_founder_notifications SET read_at = COALESCE(read_at, NOW()) WHERE id = $1 AND founder_login = $2 RETURNING id",
+          [notificationId, founderLogin]
+        );
+        if (!result.rowCount) return json({ error: "Notification not found." }, 404, origin);
+        return json({ ok: true }, 200, origin);
+      } catch {
+        return json({ error: "Notification could not be updated." }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/founder/notifications/test" && request.method === "POST") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (origin !== url.origin) return json({ error: "Same-origin request required." }, 403, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Founder notification storage is not connected." }, 503, origin);
+      try {
+        const eventKey = "founder-test:" + crypto.randomUUID();
+        const result = await env.TRAPA_DB_POOL.query(`
+          WITH created AS (
+            INSERT INTO trapa_founder_notifications
+              (event_key, founder_login, category, event_type, title, body, dashboard_path)
+            VALUES ($1, $2, 'operational', 'test', 'TRAPA test alert',
+              'Your private TRAPA notification feed is connected.', '/founder')
+            ON CONFLICT (event_key) DO NOTHING
+            RETURNING id, event_key, founder_login
+          )
+          INSERT INTO trapa_notification_outbox (event_key, founder_login, notification_id)
+          SELECT event_key, founder_login, id FROM created
+          ON CONFLICT (event_key) DO NOTHING
+          RETURNING notification_id::text AS id
+        `, [eventKey, founderLogin]);
+        if (!result.rowCount) return json({ error: "Test alert could not be queued." }, 503, origin);
+        return json({ ok: true, notificationId: result.rows[0].id, message: "Test alert added to the private dashboard feed." }, 201, origin);
+      } catch {
+        return json({ error: "Test alerts are unavailable. The reviewed notification migration may not have been applied." }, 503, origin);
+      }
+    }
+
     if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
