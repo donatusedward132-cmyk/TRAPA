@@ -200,6 +200,53 @@ export default {
       return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
     }
 
+    // Founder money summary: read-only and based only on verified, settled ledger rows.
+    if (url.pathname === "/api/founder/money" && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Revenue ledger database is not connected." }, 503, origin);
+      try {
+        const receipts = await env.TRAPA_DB_POOL.query(`
+          SELECT currency,
+            COALESCE(SUM(gross_amount_minor), 0)::text AS total_received_minor,
+            COALESCE(SUM(provider_fee_minor), 0)::text AS provider_fees_minor,
+            COALESCE(SUM(gross_amount_minor) FILTER (WHERE occurred_at::date = CURRENT_DATE), 0)::text AS received_today_minor,
+            COALESCE(SUM(gross_amount_minor) FILTER (WHERE date_trunc('month', occurred_at) = date_trunc('month', CURRENT_TIMESTAMP)), 0)::text AS received_month_minor,
+            COUNT(*)::int AS verified_payment_count
+          FROM trapa_payment_events
+          WHERE status = 'paid' AND verified_at IS NOT NULL
+          GROUP BY currency
+          ORDER BY currency
+        `);
+        const retained = await env.TRAPA_DB_POOL.query(`
+          SELECT a.currency, COALESCE(SUM(a.amount_minor), 0)::text AS trapa_retained_minor
+          FROM trapa_revenue_allocations a
+          JOIN trapa_payment_events e ON e.id = a.payment_event_id
+          WHERE a.beneficiary_type = 'trapa'
+            AND a.status IN ('calculated','approved','paid')
+            AND e.status = 'paid' AND e.verified_at IS NOT NULL
+          GROUP BY a.currency
+        `);
+        const retainedByCurrency = Object.fromEntries(retained.rows.map(row => [row.currency.trim(), row.trapa_retained_minor]));
+        return json({
+          verified: true,
+          paymentProviderBalanceConnected: false,
+          withdrawableBalanceAvailable: false,
+          currencies: receipts.rows.map(row => ({
+            currency: row.currency.trim(),
+            totalReceivedMinor: row.total_received_minor,
+            receivedTodayMinor: row.received_today_minor,
+            receivedThisMonthMinor: row.received_month_minor,
+            providerFeesMinor: row.provider_fees_minor,
+            trapaRetainedMinor: retainedByCurrency[row.currency.trim()] || "0",
+            verifiedPaymentCount: row.verified_payment_count
+          })),
+          message: "These figures come from verified, settled ledger events. Withdrawable balance will remain unavailable until a payment provider confirms it."
+        }, 200, origin);
+      } catch {
+        return json({ error: "Verified revenue records are not available yet. No estimated earnings are shown." }, 503, origin);
+      }
+    }
+
     if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
