@@ -44,3 +44,15 @@ test("notification feed returns only the signed-in founder's records", () => {
   assert.match(block, /WHERE founder_login = \$1/);
   assert.match(block, /LIMIT 30/);
 });
+
+test("private dashboard inline code receives a per-response CSP nonce", () => {
+  const at = source.indexOf("const htmlResponse =");
+  const block = source.slice(at, at + 1000);
+  assert.match(block, /crypto\.getRandomValues/);
+  assert.match(block, /script-src 'nonce-/);
+  assert.match(block, /html\.replace\(\/<script>/);
+});
+
+test("Railway API origin is explicitly allowlisted for same-origin dashboard requests", () => {
+  assert.match(source, /"https:\/\/trapa-api-production\.up\.railway\.app"/);
+});
