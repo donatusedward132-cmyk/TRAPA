@@ -34,6 +34,6 @@ test("migration is additive and contains no destructive table operations", () =>
 });
 
 test("founder notification migration is transaction-wrapped", () => {
-  assert.match(sql, /^--[\\s\\S]*?BEGIN;/);
-  assert.match(sql, /COMMIT;\\s*$/);
+  assert.match(sql, /^--[\s\S]*?BEGIN;/);
+  assert.match(sql, /COMMIT;\s*$/);
 });
