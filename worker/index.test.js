@@ -674,7 +674,7 @@ test("Business AI endpoint supports all three business services through the conf
       status: 200, headers: { "Content-Type": "application/json" }
     });
   };
-  for (const service of ["growth_plan", "product_description", "social_post"]) {
+  for (const service of ["marketing_pack", "growth_plan", "product_description", "social_post"]) {
     const response = await worker.fetch(new Request("https://trapa-api.example/api/business/strategy", {
       method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
       body: JSON.stringify({ service, brief: "A small local bakery selling fresh bread." })
@@ -685,7 +685,7 @@ test("Business AI endpoint supports all three business services through the conf
     assert.match(body.output, /useful draft/);
     assert.match(body.disclaimer, /Review it for accuracy/);
   }
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 4);
   assert.match(requests[0], /growth plan/i);
   assert.match(requests[1], /product or service description/i);
   assert.match(requests[2], /social media post/i);
