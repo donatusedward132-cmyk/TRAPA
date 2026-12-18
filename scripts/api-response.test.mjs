@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const match = html.match(/async function readApiJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}\n(?=askAiButton\.addEventListener)/);
+const html = readFileSync(new URL("../business.html", import.meta.url), "utf8");
+const match = html.match(/async function readApiJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}/);
 if (!match) {
-  throw new Error("Could not find the production readApiJson helper in index.html");
+  throw new Error("Could not find the production readApiJson helper in business.html");
 }
 const readApiJson = runInNewContext("(" + match[0] + ")", {
   TextDecoder,
