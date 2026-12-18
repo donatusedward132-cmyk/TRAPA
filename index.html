@@ -29,7 +29,7 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,select,textarea{widt
 </div></section>
 <section id="tools"><div class="eyebrow">TRAPA business tools</div><h2>Start with one useful result</h2><p class="muted">Choose a tool, describe your business and generate a draft. Review all facts before using or publishing it.</p>
 <form id="business-form"><div class="form-grid">
-<div><label for="service">What do you need?</label><select id="service"><option value="growth_plan">Business growth plan</option><option value="product_description">Product or service description</option><option value="social_post">Social media post</option></select></div>
+<input type="hidden" id="service" value="marketing_pack"><div class="card" style="grid-column:1/-1"><h3>One simple service: Business Marketing Starter Pack</h3><p>TRAPA prepares a clear business description, one promotional social post and a practical 7-day marketing action plan.</p></div>
 <div><label for="businessName">Business name (optional)</label><input id="businessName" maxlength="500" placeholder="Your business name"></div>
 <div><label for="businessType">Business type *</label><input id="businessType" required maxlength="500" placeholder="e.g. clothing store, salon, online shop"></div>
 <div><label for="location">Business location</label><input id="location" maxlength="500" placeholder="City and country"></div>
@@ -38,7 +38,7 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,select,textarea{widt
 <div><label for="goal">What business result do you want? *</label><textarea id="goal" required maxlength="500" placeholder="e.g. attract more customers, improve sales, launch a product"></textarea></div>
 <div><label for="budget">Available budget (optional)</label><input id="budget" maxlength="500" placeholder="Amount and currency, if known"></div>
 </div><label for="constraints">Important limits or details (optional)</label><textarea id="constraints" maxlength="500" placeholder="Time, tools, delivery area, experience or other limits"></textarea>
-<button class="btn" id="generate" type="submit">Create my business draft</button><p class="small" id="status" role="status" aria-live="polite">AI generation depends on TRAPA's server-side provider configuration and available service capacity.</p>
+<button class="btn" id="generate" type="submit">Create my business draft</button><p class="small" id="status" role="status" aria-live="polite">This is a preview tool. Paid orders and live payments are not enabled yet.</p>
 <div class="result" id="result" aria-live="polite"><h3>Your TRAPA draft</h3><div id="answer"></div><button class="btn alt" id="copy" type="button">Copy draft</button></div>
 </form></section>
 <footer><strong>TRAPA Business</strong><p>Practical digital support for businesses worldwide.</p><p class="small">AI outputs are drafts, not guarantees of sales or business results. No external account is connected and no content is published on your behalf.</p></footer>
@@ -46,8 +46,10 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,select,textarea{widt
 <script>
 const form=document.getElementById("business-form"),status=document.getElementById("status"),result=document.getElementById("result"),answer=document.getElementById("answer"),generate=document.getElementById("generate");
 form.addEventListener("submit",async event=>{event.preventDefault();generate.disabled=true;status.textContent="Preparing your business draft…";result.style.display="none";
-const fields=["businessName","businessType","location","offer","audience","goal","budget","constraints"],payload={service:document.getElementById("service").value};
-for(const field of fields)payload[field]=document.getElementById(field).value.trim();
+const fields=["businessName","businessType","location","offer","audience","goal","budget","constraints"],details={};
+for(const field of fields)details[field]=document.getElementById(field).value.trim();
+const brief=Object.entries(details).filter(([,value])=>value).map(([key,value])=>key.replace(/[A-Z]/g,letter=>" "+letter.toLowerCase())+": "+value).join("\n");
+const payload={service:"marketing_pack",brief};
 try{const response=await fetch("https://trapa-api-production.up.railway.app/api/business/strategy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||"The business tool is temporarily unavailable.");answer.textContent=data.answer;result.style.display="block";status.textContent=data.notice||"Draft created. Please review it before use.";}
 catch(error){status.textContent=error.message||"Unable to create the draft right now. Please try again later.";}
 finally{generate.disabled=false;}
