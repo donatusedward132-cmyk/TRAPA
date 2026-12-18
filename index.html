@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071426">
-<meta name="description" content="TRAPA Business helps entrepreneurs and growing businesses create practical plans, stronger product listings and marketing content.">
+<meta name="description" content="TRAPA helps companies and small businesses promote products with clear advertising copy, social media content and creative design direction.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta property="og:title" content="TRAPA Business — Build your business"><meta property="og:description" content="Practical digital tools and services for businesses worldwide.">
+<meta property="og:title" content="TRAPA Business — Promote your business"><meta property="og:description" content="Practical digital tools and services for businesses worldwide.">
 <title>TRAPA Business — Build your business</title>
 <style>
 :root{color-scheme:dark;--bg:#071426;--panel:#0e2239;--line:#29445f;--cyan:#55d9e8;--muted:#b4c4d6;--white:#f5f8fc}
@@ -20,16 +20,16 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,select,textarea{widt
 </head>
 <body><main class="wrap">
 <header class="nav"><a class="brand" href="./" aria-label="TRAPA Business home">TRAPA</a><nav><a href="#services">Services</a><a href="#tools">AI tools</a></nav></header>
-<section class="hero"><div class="eyebrow">Imagine it. Design it. Build it.</div><h1>Build your business. <span>Grow with purpose.</span></h1><p class="lead">TRAPA Business is a digital business platform for entrepreneurs, small businesses and online sellers. Find practical tools, create better business content and take your next step with confidence.</p><div class="actions"><a class="btn" href="#tools">Explore business tools</a><a class="btn alt" href="#services">Explore services</a></div></section>
-<section id="services"><div class="eyebrow">One business platform</div><h2>Useful services for growing businesses</h2><div class="grid">
-<article class="card"><div class="icon">📈</div><h3>Business growth support</h3><p>Turn your business goals into clear priorities and an achievable action plan.</p></article>
-<article class="card"><div class="icon">🛍️</div><h3>Product & service listings</h3><p>Present what you sell with clear, truthful descriptions customers can understand.</p></article>
-<article class="card"><div class="icon">📣</div><h3>Marketing content</h3><p>Prepare social posts and promotional ideas for your business channels.</p></article>
-<article class="card"><div class="icon">🤝</div><h3>Business connections</h3><p>Build toward authorised connections between businesses and useful digital services.</p></article>
+<section class="hero"><div class="eyebrow">Imagine it. Design it. Build it.</div><h1>Make your business stand out. <span>Reach more customers.</span></h1><p class="lead">TRAPA helps companies, shops and growing businesses prepare promotional campaigns, advertising messages and creative concepts without the complexity of a large agency.</p><div class="actions"><a class="btn" href="#tools">Create a promotion pack</a><a class="btn alt" href="#services">Explore services</a></div></section>
+<section id="services"><div class="eyebrow">One business platform</div><h2>Advertising and creative support for businesses</h2><div class="grid">
+<article class="card"><div class="icon">📈</div><h3>Promotion planning</h3><p>Plan a simple campaign around the product or service you want customers to notice.</p></article>
+<article class="card"><div class="icon">🛍️</div><h3>Product advertising</h3><p>Turn product details into clear, persuasive advertising copy without made-up claims.</p></article>
+<article class="card"><div class="icon">📣</div><h3>Ad copy and design direction</h3><p>Get promotional captions, campaign ideas and a visual layout brief for an advert.</p></article>
+<article class="card"><div class="icon">🤝</div><h3>Support for companies</h3><p>A simple starting point for businesses that need practical promotional support.</p></article>
 </div></section>
-<section id="tools"><div class="eyebrow">TRAPA business tools</div><h2>Start with one useful result</h2><p class="muted">Choose a tool, describe your business and generate a draft. Review all facts before using or publishing it.</p>
+<section id="tools"><div class="eyebrow">TRAPA business tools</div><h2>Start with one useful result</h2><p class="muted">Describe your company and the product you want to promote. TRAPA creates one starter pack for your review.</p>
 <form id="business-form"><div class="form-grid">
-<input type="hidden" id="service" value="marketing_pack"><div class="card" style="grid-column:1/-1"><h3>One simple service: Business Marketing Starter Pack</h3><p>TRAPA prepares a clear business description, one promotional social post and a practical 7-day marketing action plan.</p></div>
+<input type="hidden" id="service" value="marketing_pack"><div class="card" style="grid-column:1/-1"><h3>One service: TRAPA Business Promotion Pack</h3><p>TRAPA prepares an advert message, social media promotion, a visual design concept and a simple 7-day promotion plan. This is a draft service; final graphic production and paid orders are not live yet.</p></div>
 <div><label for="businessName">Business name (optional)</label><input id="businessName" maxlength="500" placeholder="Your business name"></div>
 <div><label for="businessType">Business type *</label><input id="businessType" required maxlength="500" placeholder="e.g. clothing store, salon, online shop"></div>
 <div><label for="location">Business location</label><input id="location" maxlength="500" placeholder="City and country"></div>
@@ -38,10 +38,10 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,select,textarea{widt
 <div><label for="goal">What business result do you want? *</label><textarea id="goal" required maxlength="500" placeholder="e.g. attract more customers, improve sales, launch a product"></textarea></div>
 <div><label for="budget">Available budget (optional)</label><input id="budget" maxlength="500" placeholder="Amount and currency, if known"></div>
 </div><label for="constraints">Important limits or details (optional)</label><textarea id="constraints" maxlength="500" placeholder="Time, tools, delivery area, experience or other limits"></textarea>
-<button class="btn" id="generate" type="submit">Create my business draft</button><p class="small" id="status" role="status" aria-live="polite">This is a preview tool. Paid orders and live payments are not enabled yet.</p>
+<button class="btn" id="generate" type="submit">Create my promotion pack</button><p class="small" id="status" role="status" aria-live="polite">This is a preview tool. Paid orders and live payments are not enabled yet.</p>
 <div class="result" id="result" aria-live="polite"><h3>Your TRAPA draft</h3><div id="answer"></div><button class="btn alt" id="copy" type="button">Copy draft</button></div>
 </form></section>
-<footer><strong>TRAPA Business</strong><p>Practical digital support for businesses worldwide.</p><p class="small">AI outputs are drafts, not guarantees of sales or business results. No external account is connected and no content is published on your behalf.</p></footer>
+<footer><strong>TRAPA Business</strong><p>Advertising and creative support for businesses worldwide.</p><p class="small">AI outputs are drafts, not guarantees of sales or business results. No external account is connected and no content is published on your behalf.</p></footer>
 </main>
 <script>
 const form=document.getElementById("business-form"),status=document.getElementById("status"),result=document.getElementById("result"),answer=document.getElementById("answer"),generate=document.getElementById("generate");
