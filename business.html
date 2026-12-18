@@ -114,6 +114,22 @@ document.querySelectorAll('[data-service]').forEach(button=>{
     $('status').textContent='Selected: '+button.querySelector('strong').textContent+'.';
   });
 });
+async function readApiJson(response,maxBytes=20000){
+ const reader=response.body?.getReader();
+ if(!reader)throw new Error('The server response could not be safely processed.');
+ const chunks=[];let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   total+=value.byteLength;
+   if(total>maxBytes){try{await reader.cancel()}catch{}throw new Error('The server response was too large to process safely.')}
+   chunks.push(value);
+  }
+ }finally{reader.releaseLock()}
+ const bytes=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+ try{return JSON.parse(new TextDecoder().decode(bytes))}catch{return {}}
+}
 function readDrafts(){try{const value=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.text==='string'&&typeof x.savedAt==='string').slice(0,15):[]}catch{return []}}
 function writeDrafts(items){localStorage.setItem(STORE,JSON.stringify(items.slice(0,15)))}
 function renderDrafts(){
@@ -128,7 +144,7 @@ $('business-form').addEventListener('submit',async event=>{
  const button=$('generate');button.disabled=true;button.textContent='Creating your draft…';$('status').textContent='Connecting securely to TRAPA Business…';$('output').style.display='none';
  try{
   const response=await fetch(API+'/api/business/strategy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:selectedService,brief:JSON.stringify(brief)}),signal:AbortSignal.timeout(25000)});
-  let data={};try{data=await response.json()}catch{}
+  const data=await readApiJson(response);
   if(!response.ok)throw new Error(data.error||'TRAPA Business could not complete this request. Please try again later.');
   if(typeof data.output!=='string'||!data.output.trim())throw new Error('TRAPA returned an empty draft. Please try again.');
   latestOutput=data.output;latestService=selectedService;$('result').textContent=latestOutput;$('disclaimer').textContent=data.disclaimer||'AI-generated draft. Review it for accuracy before using it in your business.';$('output').style.display='block';$('status').textContent='Your draft is ready. Review it carefully before using it.';$('output').scrollIntoView({behavior:'smooth',block:'start'});
