@@ -335,6 +335,7 @@ export default {
       const service = typeof body?.service === "string" ? body.service.trim() : "";
       const brief = typeof body?.brief === "string" ? body.brief.trim() : "";
       const serviceInstructions = {
+        marketing_pack: "Create one complete Business Marketing Starter Pack with exactly three sections: (1) a clear, truthful business or product description with a short version; (2) one ready-to-edit promotional social media post with a simple call to action; (3) a practical 7-day low-cost marketing action plan with one simple measure to track. Use only facts supplied in the brief. Do not invent testimonials, discounts, prices, certifications, product specifications, market research, guaranteed sales, or results.",
         growth_plan: "Create a practical small-business growth plan. Include a clear goal, target customers, low-cost ways to reach them, a simple offer, a 7-day action list, measures to track, and risks. Do not invent market research, prices, or guaranteed results.",
         product_description: "Write a clear, persuasive but truthful product or service description, a short version, key benefits grounded only in supplied facts, and a simple call to action. Never invent specifications, ingredients, certifications, availability, reviews, or performance claims.",
         social_post: "Create one ready-to-edit social media post, a shorter alternative, and a relevant call to action. Use only facts supplied in the brief. Do not invent testimonials, discounts, sales, scarcity, or results."
