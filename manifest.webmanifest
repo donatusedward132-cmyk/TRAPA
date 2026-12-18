@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "TRAPA — Business Growth Platform",
-  "short_name": "TRAPA",
-  "description": "TRAPA helps businesses worldwide turn their goals into practical AI-powered growth plans.",
+  "name": "TRAPA Business — Global Business Platform",
+  "short_name": "TRAPA Business",
+  "description": "Digital tools and services for entrepreneurs, small businesses and online sellers worldwide.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
