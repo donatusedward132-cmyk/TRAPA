@@ -41,7 +41,10 @@ function validatePage(path, requiredFeatures) {
   if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/i.test(html)) {
     throw new Error(path + " is missing reduced-motion preference support.");
   }
-  if (path === "business.html" && !/button:disabled\\s*\\{[^}]*cursor:\\s*not-allowed/i.test(html)) {\n    throw new Error(path + " is missing a visible disabled-button state.");\n  }\n  console.log("Validated " + path + ": " + scripts.length + " inline script(s), required features, labels, unique ids, accessible controls, and motion preferences.");
+  if (path === "business.html" && !/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
+    throw new Error(path + " is missing a visible disabled-button state.");
+  }
+  console.log("Validated " + path + ": " + scripts.length + " inline script(s), required features, labels, unique ids, accessible controls, and motion preferences.");
 }
 
 validatePage("index.html", [
