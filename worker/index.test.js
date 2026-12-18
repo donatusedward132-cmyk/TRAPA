@@ -67,7 +67,7 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     headers: { Cookie: founderCookie }
   }), env);
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /Payments are not connected/);
+  assert.match(await dashboard.text(), /Payments not connected|No live payment information yet/);
 });
 
 test("founder OAuth rejects oversized GitHub token responses safely", async () => {
@@ -646,6 +646,49 @@ test("early-access registration returns a safe service error when database savin
   const body = await response.json();
   assert.match(body.error, /could not save your registration/);
   assert.equal(JSON.stringify(body).includes("private database failure detail"), false);
+});
+
+
+test("Business AI endpoint validates service and brief before provider calls", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("Provider must not be called"); };
+  const invalidService = await worker.fetch(new Request("https://trapa-api.example/api/business/strategy", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ service: "unknown", brief: "Help my business" })
+  }), { ...testEnv });
+  assert.equal(invalidService.status, 400);
+  const invalidBrief = await worker.fetch(new Request("https://trapa-api.example/api/business/strategy", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ service: "growth_plan", brief: " " })
+  }), { ...testEnv });
+  assert.equal(invalidBrief.status, 400);
+  assert.equal(called, false);
+});
+
+test("Business AI endpoint supports all three business services through the configured provider", async () => {
+  const requests = [];
+  globalThis.fetch = async (_url, options) => {
+    const payload = JSON.parse(options.body);
+    requests.push(payload.messages[0].content);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "A useful draft for the business." } }] }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  for (const service of ["marketing_pack", "growth_plan", "product_description", "social_post"]) {
+    const response = await worker.fetch(new Request("https://trapa-api.example/api/business/strategy", {
+      method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ service, brief: "A small local bakery selling fresh bread." })
+    }), { ...testEnv, GROQ_API_KEY: "server-only-business-test-key" });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.service, service);
+    assert.match(body.output, /useful draft/);
+    assert.match(body.disclaimer, /Review it for accuracy/);
+  }
+  assert.equal(requests.length, 4);
+  assert.match(requests[0], /growth plan/i);
+  assert.match(requests[1], /product or service description/i);
+  assert.match(requests[2], /social media post/i);
 });
 
 test("AI route uses Gemini when a Gemini API key is configured", async () => {

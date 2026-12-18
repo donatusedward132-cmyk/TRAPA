@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "TRAPA — Imagine. Solve. Build.",
-  "short_name": "TRAPA",
-  "description": "A practical problem-solving platform.",
+  "name": "TRAPA Business — Global Business Platform",
+  "short_name": "TRAPA Business",
+  "description": "Digital tools and services for entrepreneurs, small businesses and online sellers worldwide.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -21,5 +21,15 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "en",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false
 }
