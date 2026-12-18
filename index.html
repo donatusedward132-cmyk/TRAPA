@@ -50,7 +50,7 @@ const fields=["businessName","businessType","location","offer","audience","goal"
 for(const field of fields)details[field]=document.getElementById(field).value.trim();
 const brief=Object.entries(details).filter(([,value])=>value).map(([key,value])=>key.replace(/[A-Z]/g,letter=>" "+letter.toLowerCase())+": "+value).join("\n");
 const payload={service:"marketing_pack",brief};
-try{const response=await fetch("https://trapa-api-production.up.railway.app/api/business/strategy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||"The business tool is temporarily unavailable.");answer.textContent=data.answer;result.style.display="block";status.textContent=data.notice||"Draft created. Please review it before use.";}
+try{const response=await fetch("https://trapa-api-production.up.railway.app/api/business/strategy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||"The business tool is temporarily unavailable.");answer.textContent=data.output;result.style.display="block";status.textContent=data.notice||"Draft created. Please review it before use.";}
 catch(error){status.textContent=error.message||"Unable to create the draft right now. Please try again later.";}
 finally{generate.disabled=false;}
 });
