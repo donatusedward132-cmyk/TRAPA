@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="TRAPA Business helps entrepreneurs create practical business plans, product descriptions and marketing drafts.">
+<title>TRAPA Business — Build your business</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--line:#28435e;--cyan:#55d9e8;--muted:#afc0d4;--white:#f4f7fc}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#123454 0,transparent 38%),var(--bg);color:var(--white);font:16px/1.6 system-ui,sans-serif}
+a{color:var(--cyan)}button,input,select,textarea{font:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid white;outline-offset:3px}
+main{max-width:1080px;margin:auto;padding:22px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:8px 0 18px}
+.brand{font-weight:950;letter-spacing:.16em;color:var(--cyan);font-size:1.45rem;text-decoration:none}
+.brand span{color:white}
+.back{color:var(--muted);text-decoration:none;font-size:.9rem}
+.hero{padding:48px 0 30px;max-width:800px}
+.eyebrow{color:var(--cyan);font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;font-weight:850}
+h1{font-size:clamp(2.5rem,7vw,4.5rem);line-height:1.04;letter-spacing:-.04em;margin:12px 0}
+h1 span{color:var(--cyan)}
+.lead,.muted{color:var(--muted)}
+.lead{font-size:1.08rem;max-width:680px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.pill{border:1px solid #38536d;border-radius:99px;padding:5px 11px;color:var(--muted);font-size:.82rem}
+.section-title{margin:30px 0 14px}
+.services{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.service{background:linear-gradient(150deg,#102a45,var(--panel));border:1px solid var(--line);border-radius:15px;padding:17px;text-align:left;color:var(--white);cursor:pointer;min-height:145px}
+.service[aria-pressed=true]{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.service .icon{font-size:1.5rem}.service strong{display:block;margin:8px 0 3px}.service small{color:var(--muted);font-size:.88rem}
+.workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr);gap:16px;margin-top:18px}
+.panel{background:rgba(13,32,56,.94);border:1px solid var(--line);border-radius:16px;padding:20px}
+label{display:block;margin:14px 0 6px;font-weight:700;font-size:.92rem}
+input,select,textarea{width:100%;border:1px solid #38536d;background:#071426;color:white;border-radius:9px;padding:12px}
+textarea{min-height:105px;resize:vertical}
+button.action{width:100%;border:0;border-radius:10px;background:var(--cyan);color:#061522;font-weight:900;padding:13px 16px;margin-top:16px;cursor:pointer}
+button.secondary{background:#203b58;color:var(--white);border:1px solid #38536d}
+button:disabled{opacity:.55;cursor:not-allowed}
+.output{display:none;margin-top:16px;padding:17px;border:1px solid #3b607c;border-radius:12px;background:#081a2e}
+.output pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:10px 0;color:var(--white)}
+.output-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.output-actions button{margin-top:8px}
+.status{min-height:24px;color:var(--muted);font-size:.9rem}
+aside h2{margin-top:0}
+.steps{padding-left:20px}
+.steps li{padding:7px 0;color:var(--muted)}
+.steps strong{color:var(--white)}
+.notice{border-top:1px solid var(--line);margin-top:32px;padding:18px 0;color:var(--muted);font-size:.86rem}
+.saved-item{border-top:1px solid var(--line);padding:12px 0}
+footer{padding:22px 0;color:var(--muted);font-size:.85rem}
+@media(max-width:760px){.services{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}.hero{padding:34px 0 20px}main{padding:16px}.panel{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><a class="brand" href="./">TRA<span>PA</span></a><a class="back" href="./">← TRAPA home</a></header>
+<section class="hero">
+<div class="eyebrow">TRAPA BUSINESS WORKSPACE</div>
+<h1>Build your business.<br><span>One smart move at a time.</span></h1>
+<p class="lead">Create a practical growth plan, describe what you sell, or prepare marketing content. TRAPA helps turn your business information into clear drafts you can review and use.</p>
+<div class="pills"><span class="pill">For entrepreneurs</span><span class="pill">For small businesses</span><span class="pill">Mobile friendly</span></div>
+</section>
+<section aria-labelledby="services-heading">
+<div class="eyebrow">Choose a business tool</div><h2 id="services-heading" class="section-title">What would you like to work on?</h2>
+<div class="services">
+<button class="service" type="button" data-service="growth_plan" aria-pressed="true"><span class="icon">📈</span><strong>Business Growth Planner</strong><small>Plan your customers, offer, goals and next steps.</small></button>
+<button class="service" type="button" data-service="product_description" aria-pressed="false"><span class="icon">📦</span><strong>Product Description Creator</strong><small>Explain your product or service clearly and persuasively.</small></button>
+<button class="service" type="button" data-service="social_post" aria-pressed="false"><span class="icon">📣</span><strong>Marketing Studio</strong><small>Create social posts and promotional drafts.</small></button>
+</div>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="form-heading">
+<div class="eyebrow">Your business brief</div><h2 id="form-heading">Tell us about your business</h2>
+<p class="muted">Share only the information needed for your draft. Do not enter passwords, bank details, identity numbers or confidential customer information.</p>
+<form id="business-form">
+<label for="business-name">Business name (optional)</label><input id="business-name" maxlength="100" placeholder="e.g. Sunrise Bakery">
+<label for="business-type">What kind of business is it?</label><input id="business-type" required maxlength="120" placeholder="e.g. Bakery, clothing, beauty, consulting">
+<label for="offer">What do you sell or provide?</label><textarea id="offer" required maxlength="1200" placeholder="Describe your products or services using facts you know."></textarea>
+<label for="customer">Who are your target customers?</label><input id="customer" maxlength="400" placeholder="e.g. Local families, students, small companies">
+<label for="location">Where do you operate? (optional)</label><input id="location" maxlength="160" placeholder="e.g. Durban, South Africa">
+<label for="goal">What do you want to achieve?</label><textarea id="goal" maxlength="700" placeholder="e.g. Get more enquiries, launch a new product, increase repeat customers"></textarea>
+<label for="limits">Budget, resources or important limits (optional)</label><textarea id="limits" maxlength="600" placeholder="Share a realistic budget range or resources available. Do not include payment credentials."></textarea>
+<button class="action" id="generate" type="submit">Create my business draft →</button>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</form>
+<div id="output" class="output" aria-live="polite"><div class="eyebrow">Your TRAPA draft</div><pre id="result"></pre><p class="muted" id="disclaimer">AI-generated draft. Review it for accuracy before using it in your business.</p><div class="output-actions"><button class="action secondary" id="copy" type="button">Copy draft</button><button class="action secondary" id="download" type="button">Download draft</button><button class="action secondary" id="save" type="button">Save on this device</button><button class="action secondary" id="new" type="button">Start another</button></div><p class="status" id="save-status" role="status" aria-live="polite"></p></div>
+</section>
+<aside class="panel">
+<div class="eyebrow">How it works</div><h2>From business idea to action</h2>
+<ol class="steps"><li><strong>Choose a tool.</strong><br>Pick the kind of business support you need.</li><li><strong>Describe your business.</strong><br>Give TRAPA accurate details and your goal.</li><li><strong>Review your draft.</strong><br>Edit it to fit your real business and customers.</li></ol>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>My saved drafts</h3><p class="muted" style="font-size:.88rem">Saved drafts stay in this browser on this device. They are not stored in an online TRAPA account.</p><div id="saved-list" aria-live="polite"></div>
+</aside>
+</div>
+<div class="notice"><strong>Privacy and accuracy:</strong> When you select Create my business draft, the information in this form is sent through TRAPA's API to an AI provider to generate the requested draft. Do not submit sensitive or confidential information. TRAPA does not claim to conduct live market research, verify facts, publish content or guarantee business results. Check all claims, prices, regulations and advice before using them. Saved drafts remain locally on this device; clearing browser data may erase them.</div>
+<footer>© <span id="year"></span> TRAPA Business · <a href="./">TRAPA home</a> · <a href="https://github.com/donatusedward132-cmyk/TRAPA" target="_blank" rel="noopener noreferrer">Development updates</a></footer>
+</main>
+<script>
+'use strict';
+const API='https://trapa-api-production.up.railway.app';
+const STORE='trapa_business_drafts_v1';
+let selectedService='growth_plan';
+let latestOutput='';
+let latestService='';
+const $=id=>document.getElementById(id);
+$('year').textContent=new Date().getFullYear();
+document.querySelectorAll('[data-service]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    selectedService=button.dataset.service;
+    document.querySelectorAll('[data-service]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    $('status').textContent='Selected: '+button.querySelector('strong').textContent+'.';
+  });
+});
+function readDrafts(){try{const value=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.text==='string'&&typeof x.savedAt==='string').slice(0,15):[]}catch{return []}}
+function writeDrafts(items){localStorage.setItem(STORE,JSON.stringify(items.slice(0,15)))}
+function renderDrafts(){
+ const list=$('saved-list');list.replaceChildren();const items=readDrafts();
+ if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='No saved drafts yet.';list.append(p);return}
+ items.forEach((item,index)=>{const row=document.createElement('div');row.className='saved-item';const title=document.createElement('strong');title.textContent=item.title||'Business draft';const date=document.createElement('p');date.className='muted';date.textContent=new Date(item.savedAt).toLocaleString();const load=document.createElement('button');load.type='button';load.className='action secondary';load.textContent='View saved draft';load.addEventListener('click',()=>{latestOutput=item.text;$('result').textContent=item.text;$('output').style.display='block';$('save-status').textContent='Saved draft opened on this device.';});const del=document.createElement('button');del.type='button';del.className='action secondary';del.textContent='Delete saved draft';del.addEventListener('click',()=>{writeDrafts(readDrafts().filter((_,i)=>i!==index));renderDrafts()});row.append(title,date,load,del);list.append(row)});
+}
+$('business-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const brief={businessName:$('business-name').value.trim(),businessType:$('business-type').value.trim(),offer:$('offer').value.trim(),targetCustomers:$('customer').value.trim(),location:$('location').value.trim(),goal:$('goal').value.trim(),constraints:$('limits').value.trim()};
+ if(!brief.businessType||!brief.offer){$('status').textContent='Please describe your business and what it sells or provides.';return}
+ const button=$('generate');button.disabled=true;button.textContent='Creating your draft…';$('status').textContent='Connecting securely to TRAPA Business…';$('output').style.display='none';
+ try{
+  const response=await fetch(API+'/api/business/strategy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:selectedService,brief:JSON.stringify(brief)}),signal:AbortSignal.timeout(25000)});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw new Error(data.error||'TRAPA Business could not complete this request. Please try again later.');
+  if(typeof data.output!=='string'||!data.output.trim())throw new Error('TRAPA returned an empty draft. Please try again.');
+  latestOutput=data.output;latestService=selectedService;$('result').textContent=latestOutput;$('disclaimer').textContent=data.disclaimer||'AI-generated draft. Review it for accuracy before using it in your business.';$('output').style.display='block';$('status').textContent='Your draft is ready. Review it carefully before using it.';$('output').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(error){$('status').textContent=error.name==='TimeoutError'?'The request timed out. Check your connection and try again.':error.message||'A connection error occurred. Please try again.'}
+ finally{button.disabled=false;button.textContent='Create my business draft →'}
+});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(latestOutput);$('save-status').textContent='Draft copied.'}catch{$('save-status').textContent='Copy is unavailable in this browser. Select the draft text to copy it.'}});
+$('download').addEventListener('click',()=>{if(!latestOutput)return;const blob=new Blob([latestOutput],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='TRAPA-business-draft.txt';a.click();URL.revokeObjectURL(url)});
+$('save').addEventListener('click',()=>{if(!latestOutput)return;try{const items=readDrafts();items.unshift({title:$('business-name').value.trim()||$('business-type').value.trim()||'Business draft',service:latestService,text:latestOutput,savedAt:new Date().toISOString()});writeDrafts(items);renderDrafts();$('save-status').textContent='Saved on this device only.'}catch{$('save-status').textContent='This browser could not save the draft. Use Download draft instead.'}});
+$('new').addEventListener('click',()=>{$('business-form').reset();$('output').style.display='none';$('status').textContent='Ready for your next business draft.';latestOutput='';window.scrollTo({top:0,behavior:'smooth'})});
+renderDrafts();
+</script>
+</body>
+</html>
