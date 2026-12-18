@@ -26,10 +26,10 @@ The customer workspace is in business.html. The business API route is POST /api/
 - Business customer workspace: added on the development branch.
 - Business AI endpoint: added with input validation, request-size limits, rate limiting, server-side provider credentials and bounded outputs.
 - Automated business endpoint tests: passing in the recorded run.
-- Full website validation: a previous run exposed an outdated check that still required the old problem-solving form. The validation script has now been updated to check the business homepage and workspace; its rerun is pending.
+- Full automated validation: passed on development commit `8b16f3a` (GitHub Actions run 50312582250). The checks include backend tests, website syntax/structure, API response-size safety, local draft storage, account schema/repository/security foundations, service-worker cache boundaries and privacy/approval tests.
 - Production deployment: **not approved and not performed**.
 - Live AI provider: not yet confirmed by a successful real end-to-end business request.
-- Customer accounts and cloud-saved projects: not implemented.
+- Customer account foundations: database migration, token/session security helpers and user-owned project repository are implemented and tested on the development branch. Customer HTTP routes, email delivery, sign-in UI and business-workspace cloud sync are not implemented; see `docs/CUSTOMER_ACCOUNTS_ROLLOUT.md`. The migration has not been applied to production.
 - Checkout, payment collection, subscriptions and payouts: not implemented.
 
 See the development pull request at https://github.com/donatusedward132-cmyk/TRAPA/pull/30 for the proposed changes and review status.
@@ -46,7 +46,7 @@ The browser-based draft saving in the current workspace uses local device storag
 
 1. Complete the business workspace and automated validation.
 2. Verify a real AI response end to end with an available provider.
-3. Design secure customer accounts and cloud project storage.
+3. Connect the tested account foundations to authenticated API routes, verified email delivery and cloud project storage; complete end-to-end security tests.
 4. Define a simple paid offering and transparent pricing.
 5. Integrate a suitable payment provider and test payment records.
 6. Connect verified payment records to the private Founder Dashboard.
