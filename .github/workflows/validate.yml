@@ -54,6 +54,7 @@ jobs:
           test -s icon.svg
           test -s worker/index.js
           test -s account.html\n          test -s storefront.html
+          test -s orders.html
           test -s orders.html\n          test -s worker/storefront-order-api.js
           test -s worker/business-account-api.js
           test -s worker/wrangler.toml
