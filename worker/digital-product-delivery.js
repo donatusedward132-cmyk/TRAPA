@@ -19,8 +19,8 @@ function json(data, status, origin) {
 }
 
 function poolOf(env) {
-  return env.TRAPA_DB_POOL && typeof env.TRAPA_DB_POOL.query === "function"
-    ? env.TRAPA_DB_POOL : null;
+  return env.TRAPA_DB_POOL && typeof env.TRAPA_DB_POOL.query === "function" &&
+    typeof env.TRAPA_DB_POOL.connect === "function" ? env.TRAPA_DB_POOL : null;
 }
 
 async function readJson(request) {
