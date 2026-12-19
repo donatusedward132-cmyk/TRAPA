@@ -28,7 +28,7 @@ const required = [
   ["cloud publishing limitation disclosure", /cloud publishing/],
   ["reduced motion support", /prefers-reduced-motion:\s*reduce/],
 ];
-const currencyBlock = html.match(/<select id="currency">([\\s\\S]*?)<\\/select>/);
+const currencyBlock = html.match(/<select id="currency">([\s\S]*?)<\/select>/);
 if (!currencyBlock) throw new Error("Storefront currency selector is missing.");
 const currencyValues = [...currencyBlock[1].matchAll(/<option value="([A-Z]{3})">/g)].map(match => match[1]);
 if (JSON.stringify(currencyValues) !== JSON.stringify(["USD", "EUR", "GBP", "ZAR"])) {
