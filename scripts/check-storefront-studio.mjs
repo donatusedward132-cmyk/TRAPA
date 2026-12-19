@@ -15,7 +15,7 @@ const required = [
   ["HTTPS-only website validation", /url.protocol==="https:"/],
   ["price currency", /id="currency"/],
   ["USD, EUR, GBP and ZAR currency choices only", /<select id="currency">(?:<option value="(?:USD|EUR|GBP|ZAR)">[^<]*<\\/option>){4}<\\/select>/],
-  ["no Nigerian naira in storefront currency choices", !/<option value="NGN">/],
+  ["no Nigerian naira in storefront currency choices", /^(?![\\s\\S]*<option value="NGN">)[\\s\\S]*$/],
   ["product listings", /id="items"/],
   ["local product photo upload", /photo.type="file"/],
   ["bounded photo size", /file.size>300000/],
