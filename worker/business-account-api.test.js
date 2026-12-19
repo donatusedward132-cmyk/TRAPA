@@ -14,9 +14,13 @@ function pool(handler) {
   const calls=[];
   return {calls,async query(sql,params=[]){calls.push({sql,params});return handler(sql,params)||{rows:[],rowCount:0};}};
 }
-const activePool=()=>pool(sql=>sql.startsWith("SELECT u.id")
+const activePool=()=>{
+ const db=pool(sql=>sql.startsWith("SELECT u.id")
   ?{rows:[{id:42,email:"owner@example.com",expires_at:"2027-01-01T00:00:00Z"}],rowCount:1}
   :{rows:[],rowCount:0});
+ db.connect=async()=>({async query(){return {rows:[],rowCount:0};},release(){}});
+ return db;
+};
 
 test("business cloud API refuses requests without a database",async()=>{
  const response=await handleBusinessAccountRequest(request("/api/business/projects"),{},origin);
@@ -70,7 +74,7 @@ test("business cloud create and update operations use the authenticated owner id
 });
 
 test("state-changing account requests require an Origin header",async()=>{
- const req=new Request("https://trapa-api.example/api/business/projects","POST",{headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"Shop",payload:{}})});
+ const req=new Request("https://trapa-api.example/api/business/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"Shop",payload:{}})});
  const response=await handleBusinessAccountRequest(req,{TRAPA_DB_POOL:activePool()},origin);
  assert.equal(response.status,403);
 });
