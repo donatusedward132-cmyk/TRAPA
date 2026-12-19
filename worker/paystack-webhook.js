@@ -46,7 +46,7 @@ export async function handlePaystackWebhook(request,env) {
     const refundEvent=event.data||{};
     const transactionReference=typeof refundEvent.transaction_reference==="string"?refundEvent.transaction_reference:"";
     const refundReference=typeof refundEvent.refund_reference==="string"?refundEvent.refund_reference:"";
-    const refundAmount=typeof refundEvent.amount==="string"&&/^\\d+$/.test(refundEvent.amount)?Number(refundEvent.amount):refundEvent.amount;
+    const refundAmount=typeof refundEvent.amount==="string"&&/^\d+$/.test(refundEvent.amount)?Number(refundEvent.amount):refundEvent.amount;
     if(!transactionReference.startsWith("trapa_product_")||!refundReference||refundReference.length>128||
        !Number.isSafeInteger(refundAmount)||refundAmount<=0||refundEvent.currency!=="ZAR") {
       return json({error:"Digital product refund event details are invalid."},400);
@@ -71,7 +71,7 @@ export async function handlePaystackWebhook(request,env) {
       .find(item=>item?.reference===refundReference);
     if(verifiedRefunds?.status!==true||!verifiedRefund||verifiedRefund.status!=="processed"||
        String(verifiedRefund.amount)!==String(refundAmount)||verifiedRefund.currency!=="ZAR"||
-       !/^\\d+$/.test(String(verifiedRefund.transaction??""))) {
+       !/^\d+$/.test(String(verifiedRefund.transaction??""))||!/^\d+$/.test(String(verifiedRefund.id??""))) {
       return json({error:"Refund could not be independently verified."},400);
     }
     const client=await pool.connect();
