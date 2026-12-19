@@ -19,7 +19,7 @@ button{width:100%;border:0;border-radius:10px;padding:14px;margin-top:14px;backg
 <p>Sign in with your email to keep your business storefront drafts in your TRAPA account and access them from another device.</p>
 <form id="signIn"><label for="email">Business email</label><input id="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><button type="submit">Email me a secure sign-in link</button></form>
 <p id="status" class="status" role="status" aria-live="polite">A one-time sign-in link will be sent if email delivery is configured.</p>
-<section id="signedIn" hidden><p id="accountEmail"></p><button id="openStudio" type="button">Open Storefront Studio</button><button id="signOut" type="button">Sign out</button></section>
+<section id="signedIn" hidden><p id="accountEmail"></p><button id="openStudio" type="button">Open Storefront Studio</button><button id="openOrders" type="button">Manage customer orders</button><button id="signOut" type="button">Sign out</button></section>
 <p class="small">TRAPA will never ask for your email password or bank PIN. Sign-in links expire and can only be used once.</p>
 <p><a href="./">← Back to TRAPA</a></p>
 </main>
@@ -45,6 +45,7 @@ $("signIn").addEventListener("submit",async event=>{
  catch(error){status(error.message);}
 });
 $("openStudio").addEventListener("click",()=>location.href="./"+returnTo);
+$("openOrders").addEventListener("click",()=>location.href="./orders.html");
 $("signOut").addEventListener("click",async()=>{try{await api("/api/account/logout",{method:"POST",body:"{}"});status("You have signed out.");await checkSession();}catch(error){status(error.message);}});
 (async()=>{
  const token=new URLSearchParams(location.hash.slice(1)).get("token");
