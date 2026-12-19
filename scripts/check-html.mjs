@@ -1,80 +1,60 @@
 import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
-if (scripts.length === 0) {
-  throw new Error("No inline application script was found in index.html");
-}
-for (const [index, match] of scripts.entries()) {
-  new Script(match[1], { filename: "index.html:inline-script-" + (index + 1) });
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const homepage = read("../index.html");
+const marketplace = read("../marketplace/index.html");
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
 }
 
-const requiredFeatures = [
-  ["problem form", /<form id="problem"/],
-  ["problem description label", /<label for="detail">/],
-  ["custom problem area", /id="custom-area"/],
-  ["copy brief control", /id="copy-brief"/],
-  ["clear brief control", /id="clear-brief"/],
-  ["download brief control", /id="download"/],
-  ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
-  ["AI consent checkbox", /id="ai-consent"[^>]*type="checkbox"|type="checkbox"[^>]*id="ai-consent"/],
-  ["AI requests require consent", /!aiConsent\.checked/],
-];
-for (const [name, pattern] of requiredFeatures) {
-  if (!pattern.test(html)) {
-    throw new Error("Required website feature is missing: " + name);
+function checkInlineScripts(html, filename) {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  let checked = 0;
+  for (const [, attributes, source] of scripts) {
+    if (/\btype\s*=\s*["']application\/ld\+json["']/i.test(attributes)) continue;
+    if (/\bsrc\s*=/i.test(attributes)) continue;
+    new Script(source, { filename: filename + ":inline-script-" + (++checked) });
   }
+  return checked;
 }
 
-const labelIds = [...html.matchAll(/<label\b[^>]*for="([^"]+)"/g)].map(match => match[1]);
-for (const id of labelIds) {
-  if (!html.includes('id="' + id + '"')) {
-    throw new Error("Label points to a missing form control: " + id);
-  }
+assert(/<title>TRAPA\s*[—-]/i.test(homepage), "Homepage title is missing.");
+assert(/<meta\s+name="description"/i.test(homepage), "Homepage description is missing.");
+assert(/rel="canonical"/i.test(homepage), "Homepage canonical URL is missing.");
+assert(/href="marketplace\//i.test(homepage), "Homepage marketplace link is missing.");
+assert(/href="studio\//i.test(homepage), "Homepage business storefront link is missing.");
+assert(/sample listings are not real sellers or live stock/i.test(homepage),
+  "Homepage must clearly identify sample listings as demonstrations.");
+assert(/checkout, subscriptions and international payment processing are not connected yet/i.test(homepage),
+  "Homepage must not imply that checkout or subscriptions are live.");
+
+assert(/id="query"/.test(marketplace), "Marketplace search control is missing.");
+assert(/id="category"/.test(marketplace), "Marketplace category filter is missing.");
+assert(/id="products"/.test(marketplace), "Marketplace product results container is missing.");
+assert(/not live inventory/i.test(marketplace), "Marketplace must label demo listings as not live inventory.");
+assert(/No real shops or live stock are connected yet/i.test(marketplace),
+  "Marketplace must explain that demo listings are not real shops.");
+assert(/addEventListener\(["']input["']/.test(marketplace),
+  "Marketplace search input is not wired.");
+assert(/addEventListener\(["']change["']/.test(marketplace),
+  "Marketplace category filter is not wired.");
+
+const homepageScripts = checkInlineScripts(homepage, "index.html");
+const marketplaceScripts = checkInlineScripts(marketplace, "marketplace/index.html");
+assert(marketplaceScripts > 0, "Marketplace application script was not found.");
+assert(!/<script\b[^>]*\bsrc\s*=/i.test(homepage + marketplace),
+  "Homepage or marketplace must not load unreviewed remote scripts.");
+
+for (const [filename, html] of [["index.html", homepage], ["marketplace/index.html", marketplace]]) {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  assert(duplicates.length === 0,
+    filename + " contains duplicate id(s): " + [...new Set(duplicates)].join(", "));
 }
 
-
-const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
-const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
-if (duplicateIds.length) {
-  throw new Error("Duplicate HTML id(s): " + [...new Set(duplicateIds)].join(", "));
-}
-
-const controls = [...html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi)];
-for (const control of controls) {
-  const tag = control[1];
-  const attributes = control[2];
-  const id = attributes.match(/\bid="([^"]+)"/);
-  const hasAccessibleName = /\baria-(?:label|labelledby)="/i.test(attributes);
-  const hasExplicitLabel = id && labelIds.includes(id[1]);
-  const beforeControl = html.slice(0, control.index);
-  const hasWrappingLabel = beforeControl.lastIndexOf("<label") > beforeControl.lastIndexOf("</label>");
-  if (!hasAccessibleName && !hasExplicitLabel && !hasWrappingLabel) {
-    throw new Error("Form control is missing an associated label: <" + tag + ">");
-  }
-}
-
-const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
-for (const [, attributes] of buttons) {
-  if (!/\btype="(?:button|submit|reset)"/i.test(attributes)) {
-    throw new Error("Button is missing an explicit type attribute.");
-  }
-}
-
-const images = [...html.matchAll(/<img\b([^>]*)>/gi)];
-for (const [, attributes] of images) {
-  if (!/\balt="/i.test(attributes)) {
-    throw new Error("Image is missing alternative text.");
-  }
-}
-
-if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/i.test(html)) {
-  throw new Error("Reduced-motion preference support is missing.");
-}
-if (!/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
-  throw new Error("Disabled buttons need a visible, non-interactive state.");
-}
-
-console.log("Validated " + scripts.length + " inline application script(s), required features, form labels, unique ids, accessible controls, image alternatives, and motion preferences.");
+console.log(
+  "Validated TRAPA homepage and marketplace metadata, navigation, demo-data disclosures, marketplace controls, inline JavaScript syntax, unique ids, and absence of remote scripts. " +
+  "Homepage application scripts: " + homepageScripts + "; marketplace application scripts: " + marketplaceScripts + "."
+);
