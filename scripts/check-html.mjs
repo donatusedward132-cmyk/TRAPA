@@ -27,8 +27,8 @@ assert(/href="marketplace\//i.test(homepage), "Homepage marketplace link is miss
 assert(/href="studio\//i.test(homepage), "Homepage business storefront link is missing.");
 assert(/marketplace is being connected to published seller storefronts/i.test(homepage),
   "Homepage must describe the published-shop marketplace accurately.");
-assert(/checkout, subscriptions and international payment processing are not connected yet/i.test(homepage),
-  "Homepage must not imply that checkout or subscriptions are live.");
+assert(/checkout, subscriptions and international payment processing are not live yet/i.test(homepage),
+  "Homepage must clearly state that checkout and subscriptions are not live.");
 
 assert(/id="query"/.test(marketplace), "Marketplace search control is missing.");
 assert(/id="category"/.test(marketplace), "Marketplace category filter is missing.");
