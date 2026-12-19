@@ -1,3 +1,4 @@
+import { listPublicStorefronts, getPublicStorefront } from "./storefront-repository.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -204,6 +205,37 @@ export default {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
+    // Public marketplace discovery exposes published storefronts only.
+    if (request.method === "GET" && (
+      url.pathname === "/api/marketplace/stores" ||
+      /^\/api\/marketplace\/stores\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname)
+    )) {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace storage is not connected yet." }, 503, origin);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Marketplace protection is not configured." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "marketplace:" + clientIp });
+        if (!rate.success) return json({ error: "Too many marketplace searches. Please wait and try again." }, 429, origin);
+      } catch {
+        return json({ error: "Marketplace protection is temporarily unavailable." }, 503, origin);
+      }
+      try {
+        if (url.pathname === "/api/marketplace/stores") {
+          const stores = await listPublicStorefronts(env.TRAPA_DB_POOL, {
+            query: url.searchParams.get("q") || "",
+            countryCode: url.searchParams.get("country") || undefined,
+            category: url.searchParams.get("category") || ""
+          });
+          return json({ stores }, 200, origin);
+        }
+        const slug = url.pathname.slice("/api/marketplace/stores/".length);
+        const store = await getPublicStorefront(env.TRAPA_DB_POOL, slug);
+        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found." }, 404, origin);
+      } catch {
+        return json({ error: "Marketplace listings could not be loaded. Please try again later." }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/early-access" && request.method === "POST") {
       if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin);
       if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
