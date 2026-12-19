@@ -63,6 +63,8 @@ test("install caches the public business app shell and storefront builder", asyn
     new URL("./invoice-maker.html", scope).href,
     new URL("./business-profit-calculator.html", scope).href,
     new URL("./scripts/profit-calculator.js", scope).href,
+    new URL("./break-even-calculator.html", scope).href,
+    new URL("./scripts/break-even-calculator.js", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());
@@ -114,6 +116,20 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   assert.ok(calculatorResponsePromise);
   const calculatorResponse = await calculatorResponsePromise;
   assert.equal(await calculatorResponse.text(), "shell");
+
+  const breakEvenRequest = new Request(new URL("./break-even-calculator.html", scope));
+  let breakEvenResponsePromise;
+  handlers.get("fetch")({ request: breakEvenRequest, respondWith(promise) { breakEvenResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
+  assert.ok(breakEvenResponsePromise);
+  const breakEvenResponse = await breakEvenResponsePromise;
+  assert.equal(await breakEvenResponse.text(), "shell");
+
+  const breakEvenLogicRequest = new Request(new URL("./scripts/break-even-calculator.js", scope));
+  let breakEvenLogicResponsePromise;
+  handlers.get("fetch")({ request: breakEvenLogicRequest, respondWith(promise) { breakEvenLogicResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
+  assert.ok(breakEvenLogicResponsePromise);
+  const breakEvenLogicResponse = await breakEvenLogicResponsePromise;
+  assert.equal(await breakEvenLogicResponse.text(), "shell");
 
   const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
   let invoiceResponsePromise;
