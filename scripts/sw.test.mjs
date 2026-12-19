@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { pathToFileURL } from "node:url";
 
 const source = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const scope = "https://example.test/TRAPA/";
@@ -12,21 +11,14 @@ const calls = { skipWaiting: 0, claim: 0 };
 const shownNotifications = [];
 const openedWindows = [];
 const windowClients = [];
-
 const cacheApi = {
   async open(name) {
     if (!store.has(name)) store.set(name, new Map());
     const bucket = store.get(name);
     return {
-      async addAll(paths) {
-        for (const path of paths) bucket.set(new URL(path, scope).href, new Response("shell"));
-      },
-      async put(request, response) {
-        bucket.set(typeof request === "string" ? new URL(request, scope).href : request.url, response);
-      },
-      async match(request) {
-        return bucket.get(typeof request === "string" ? new URL(request, scope).href : request.url);
-      }
+      async addAll(paths) { for (const path of paths) bucket.set(new URL(path, scope).href, new Response("shell")); },
+      async put(request, response) { bucket.set(typeof request === "string" ? new URL(request, scope).href : request.url, response); },
+      async match(request) { return bucket.get(typeof request === "string" ? new URL(request, scope).href : request.url); }
     };
   },
   async keys() { return [...store.keys()]; },
@@ -37,13 +29,9 @@ const cacheApi = {
     return undefined;
   }
 };
-
 const self = {
   location: new URL(scope),
-  registration: {
-    scope,
-    async showNotification(title, options) { shownNotifications.push({ title, options }); }
-  },
+  registration: { scope, async showNotification(title, options) { shownNotifications.push({ title, options }); } },
   clients: {
     async claim() { calls.claim += 1; },
     async matchAll() { return windowClients; },
@@ -52,12 +40,7 @@ const self = {
   async skipWaiting() { calls.skipWaiting += 1; },
   addEventListener(type, handler) { handlers.set(type, handler); }
 };
-
-vm.runInNewContext(source, {
-  self, caches: cacheApi, URL, Response, fetch: globalThis.fetch,
-  Promise, Set
-}, { filename: "sw.js" });
-
+vm.runInNewContext(source, { self, caches: cacheApi, URL, Response, fetch: globalThis.fetch, Promise, Set }, { filename: "sw.js" });
 async function dispatch(type, event) {
   event.waits = [];
   event.waitUntil = promise => event.waits.push(Promise.resolve(promise));
@@ -65,13 +48,14 @@ async function dispatch(type, event) {
   await Promise.all(event.waits);
 }
 
-test("install caches only the four public app-shell assets", async () => {
+test("install caches the public business app shell and storefront builder", async () => {
   await dispatch("install", {});
-  assert.equal(store.has("trapa-shell-v5"), true);
-  const keys = [...store.get("trapa-shell-v5").keys()];
+  assert.equal(store.has("trapa-business-shell-v1"), true);
+  const keys = [...store.get("trapa-business-shell-v1").keys()];
   assert.deepEqual(keys.sort(), [
     new URL("./", scope).href,
     new URL("./index.html", scope).href,
+    new URL("./store-builder.html", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());
@@ -79,63 +63,40 @@ test("install caches only the four public app-shell assets", async () => {
 });
 
 test("activation removes older TRAPA shell caches", async () => {
-  store.set("trapa-shell-v3", new Map());
+  store.set("trapa-shell-v5", new Map());
   store.set("unrelated-cache", new Map());
   await dispatch("activate", {});
-  assert.equal(store.has("trapa-shell-v3"), false);
-  assert.equal(store.has("trapa-shell-v5"), true);
+  assert.equal(store.has("trapa-shell-v5"), false);
+  assert.equal(store.has("trapa-business-shell-v1"), true);
   assert.equal(store.has("unrelated-cache"), true);
   assert.equal(calls.claim, 1);
 });
 
 test("API and arbitrary same-origin requests are not intercepted", () => {
-  for (const url of [
-    "https://api.example.test/api/solve",
-    new URL("./private-user-data.json", scope).href
-  ]) {
+  for (const url of ["https://api.example.test/api/solve", new URL("./private-user-data.json", scope).href]) {
     let intercepted = false;
-    handlers.get("fetch")({
-      request: new Request(url),
-      respondWith() { intercepted = true; },
-      waitUntil() {}
-    });
+    handlers.get("fetch")({ request: new Request(url), respondWith() { intercepted = true; }, waitUntil() {} });
     assert.equal(intercepted, false, url);
   }
 });
 
 test("non-GET requests are never intercepted", () => {
   let intercepted = false;
-  handlers.get("fetch")({
-    request: new Request(new URL("./index.html", scope), { method: "POST" }),
-    respondWith() { intercepted = true; },
-    waitUntil() {}
-  });
+  handlers.get("fetch")({ request: new Request(new URL("./index.html", scope), { method: "POST" }), respondWith() { intercepted = true; }, waitUntil() {} });
   assert.equal(intercepted, false);
 });
 
 test("only fixed app-shell assets use the cache-first asset handler", async () => {
-  const request = new Request(new URL("./icon.svg", scope));
+  const request = new Request(new URL("./store-builder.html", scope));
   let responsePromise;
-  handlers.get("fetch")({
-    request,
-    respondWith(promise) { responsePromise = Promise.resolve(promise); },
-    waitUntil(promise) { Promise.resolve(promise).catch(() => {}); }
-  });
+  handlers.get("fetch")({ request, respondWith(promise) { responsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
   assert.ok(responsePromise);
   const response = await responsePromise;
   assert.equal(await response.text(), "shell");
 });
 
-
 test("push notifications sanitize content and keep navigation inside the app scope", async () => {
-  const event = {
-    data: { json: () => ({
-      title: "<script>bad</script> TRAPA sign-in",
-      body: "A sign-in was requested. Open TRAPA to continue.",
-      url: "https://attacker.example/phishing",
-      tag: "sign in!!"
-    }) }
-  };
+  const event = { data: { json: () => ({ title: "<script>bad</script> TRAPA sign-in", body: "A sign-in was requested. Open TRAPA to continue.", url: "https://attacker.example/phishing", tag: "sign in!!" }) } };
   await dispatch("push", event);
   const notification = shownNotifications.at(-1);
   assert.equal(notification.title.length <= 60, true);
@@ -153,12 +114,7 @@ test("push notifications use a safe default for malformed payloads", async () =>
 });
 
 test("notification click opens only a same-origin URL within the app scope", async () => {
-  const event = {
-    notification: {
-      data: { url: "https://attacker.example/login" },
-      close() { this.closed = true; }
-    }
-  };
+  const event = { notification: { data: { url: "https://attacker.example/login" }, close() { this.closed = true; } } };
   await dispatch("notificationclick", event);
   assert.equal(event.notification.closed, true);
   assert.equal(openedWindows.at(-1), scope);
