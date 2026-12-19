@@ -43,6 +43,12 @@ test("creates an account-owned storefront with a normalized slug and approved cu
   assert.match(pool.calls[0].sql, /owner_user_id/);
 });
 
+test("rejects malformed account identifiers before database access", async () => {
+  const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
+  await assert.rejects(() => createBusinessStorefront(pool, "not-an-id", validBusiness), /account owner/);
+  assert.equal(pool.calls.length, 0);
+});
+
 test("rejects unapproved currencies, invalid country codes and insecure websites before database access", async () => {
   const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
   await assert.rejects(() => createBusinessStorefront(pool, "42", { ...validBusiness, currencyCode: "NGN" }), /Unsupported currency/);
