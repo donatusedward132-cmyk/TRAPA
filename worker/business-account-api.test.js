@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { afterEach } from "node:test";
 import { handleBusinessAccountRequest } from "./business-account-api.js";
 
 const origin="https://donatusedward132-cmyk.github.io";
-const token="B".repeat(43);
+const token="B".repeat(43);\nconst originalFetch=globalThis.fetch;\nafterEach(()=>{globalThis.fetch=originalFetch;});
 function request(path,method="GET",body,headers={}) {
   return new Request("https://trapa-api.example"+path,{method,headers:{Origin:origin,Cookie:"__Host-trapa_session="+token,...(body!==undefined?{"Content-Type":"application/json"}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
 }
@@ -70,4 +71,52 @@ test("state-changing account requests require an Origin header",async()=>{
  const req=new Request("https://trapa-api.example/api/business/projects","POST",{headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"Shop",payload:{}})});
  const response=await handleBusinessAccountRequest(req,{TRAPA_DB_POOL:activePool()},origin);
  assert.equal(response.status,403);
+});
+
+test("email sign-in sends the one-time token only through the email provider",async()=>{
+ const calls=[];
+ const client={async query(sql,params=[]){
+  calls.push({sql,params});
+  if(sql.includes("INSERT INTO trapa_users"))return {rows:[{id:42}],rowCount:1};
+  return {rows:[],rowCount:1};
+ },release(){}};
+ const db={async connect(){return client;},async query(sql,params=[]){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ let emailPayload;
+ globalThis.fetch=async(url,options)=>{
+  assert.equal(url,"https://api.resend.com/emails");
+  emailPayload=JSON.parse(options.body);
+  return new Response("{}",{status:200});
+ };
+ const response=await handleBusinessAccountRequest(request("/api/account/sign-in","POST",{email:"Owner@Example.com"},{Cookie:""}),{
+  TRAPA_DB_POOL:db,
+  TRAPA_RATE_LIMITER:{limit:async()=>({success:true})},
+  RESEND_API_KEY:"test-api-key",
+  TRAPA_EMAIL_FROM:"TRAPA <login@example.com>"
+ },origin);
+ assert.equal(response.status,202);
+ assert.match(emailPayload.text,/account.html#token=/);
+ assert.deepEqual(emailPayload.to,["owner@example.com"]);
+ const body=await response.text();
+ assert.equal(body.includes("token"),false);
+ assert.ok(calls.some(call=>call.sql.includes("INSERT INTO trapa_auth_challenges")));
+});
+
+test("one-time email verification creates a secure cross-origin session cookie",async()=>{
+ const calls=[];
+ const client={async query(sql,params=[]){
+  calls.push({sql,params});
+  if(sql.startsWith("SELECT id, user_id"))return {rows:[{id:7,user_id:42}],rowCount:1};
+  if(sql.startsWith("UPDATE trapa_auth_challenges"))return {rows:[{id:7}],rowCount:1};
+  return {rows:[],rowCount:1};
+ },release(){}};
+ const db={async connect(){return client;},async query(sql,params=[]){calls.push({sql,params});return {rows:[],rowCount:0};}};
+ const response=await handleBusinessAccountRequest(request("/api/account/verify","POST",{token:"A".repeat(43)},{Cookie:""}),{TRAPA_DB_POOL:db},origin);
+ assert.equal(response.status,200);
+ const cookie=response.headers.get("Set-Cookie");
+ assert.match(cookie,/__Host-trapa_session=/);
+ assert.match(cookie,/HttpOnly/);
+ assert.match(cookie,/Secure/);
+ assert.match(cookie,/SameSite=None/);
+ assert.doesNotMatch(cookie,/Domain=/i);
+ assert.ok(calls.some(call=>call.sql.includes("INSERT INTO trapa_sessions")));
 });
