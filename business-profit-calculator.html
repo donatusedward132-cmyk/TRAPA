@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="A free, private business profit calculator from TRAPA. Estimate sales, costs and profit before setting prices.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>TRAPA Business Profit Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10243a;--line:#29445f;--muted:#a9bdd0;--cyan:#63d9e8;--white:#f5f8fc}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#143452 0,transparent 42%),var(--bg);color:var(--white);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(900px,calc(100% - 36px));margin:auto}a{color:var(--cyan)}.top{padding:20px 0;display:flex;justify-content:space-between;gap:12px}.brand{font-weight:950;letter-spacing:.2em;text-decoration:none}.muted{color:var(--muted)}.hero{padding:34px 0 22px}.eyebrow{color:var(--cyan);font-size:.78rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(2.2rem,7vw,4rem);line-height:1.05;letter-spacing:-.045em;margin:10px 0}.panel{background:linear-gradient(145deg,#102943,#0c1e32);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:block;font-weight:700;font-size:.92rem}input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #48627b;border-radius:9px;background:#071a2d;color:white;font:inherit}input:focus{outline:2px solid var(--cyan);outline-offset:2px}.hint{font-size:.82rem;color:var(--muted);margin:5px 0 0}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.result{background:#071a2d;border:1px solid var(--line);border-radius:12px;padding:16px}.result span{display:block;color:var(--muted);font-size:.86rem}.result strong{display:block;font-size:1.55rem;margin-top:5px;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.button{display:inline-flex;padding:11px 16px;border-radius:9px;background:var(--cyan);color:#061522;text-decoration:none;font-weight:850;border:0;cursor:pointer}.button.secondary{background:#18324d;color:#fff;border:1px solid #42617e}.notice{border-left:3px solid var(--cyan);padding-left:14px;color:var(--muted);font-size:.9rem}.footer{padding:24px 0 38px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);margin-top:30px}@media(max-width:620px){.fields,.results{grid-template-columns:1fr}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">TRAPA</a><a href="business-starter-kit.html">← Business Starter Kit</a></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Free business tool · Private on this device</div><h1>Business Profit Calculator</h1><p class="muted">Estimate what remains after the costs of making or buying your products. Try different prices and quantities before you make a business decision.</p></section>
+<section class="panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title">Enter your figures</h2>
+<div class="fields">
+<div><label for="selling-price">Selling price per item (R)</label><input id="selling-price" type="number" min="0" step="0.01" value="150" inputmode="decimal"><p class="hint">What the customer pays for one item.</p></div>
+<div><label for="unit-cost">Cost per item (R)</label><input id="unit-cost" type="number" min="0" step="0.01" value="80" inputmode="decimal"><p class="hint">Purchase or production cost for one item.</p></div>
+<div><label for="quantity">Number of items sold</label><input id="quantity" type="number" min="0" step="1" value="10" inputmode="numeric"><p class="hint">Use the quantity you expect to sell.</p></div>
+<div><label for="other-costs">Other costs for this batch (R)</label><input id="other-costs" type="number" min="0" step="0.01" value="100" inputmode="decimal"><p class="hint">For example, packaging, delivery or fees.</p></div>
+</div>
+<p id="validation" class="hint" role="status" aria-live="polite">Enter zero or a positive number in each field.</p>
+</section>
+<section class="panel" aria-live="polite">
+<h2>Your estimate</h2>
+<div class="results">
+<div class="result"><span>Total sales</span><strong id="sales-total">R1,500.00</strong></div>
+<div class="result"><span>Total costs</span><strong id="cost-total">R900.00</strong></div>
+<div class="result"><span>Estimated profit</span><strong id="profit-total">R600.00</strong></div>
+<div class="result"><span>Profit margin</span><strong id="profit-margin">40.0%</strong></div>
+</div>
+<p id="profit-note" class="notice">This estimate is before any costs you have not entered.</p>
+<div class="actions"><button class="button secondary" id="reset-calculator" type="button">Reset example</button><a class="button" href="business-starter-kit.html">Explore business templates</a></div>
+</section>
+<section class="panel"><h2>How the estimate works</h2><p class="muted">Sales = selling price × quantity. Total costs = (cost per item × quantity) + other batch costs. Estimated profit = sales − total costs. Profit margin = estimated profit ÷ sales × 100.</p><p class="notice">This is a planning estimate, not accounting or tax advice. Include all relevant costs and check local tax requirements. Your figures stay in this page and are not sent to TRAPA or saved to an account.</p></section>
+</main>
+<footer class="wrap footer">TRAPA · Digital tools for ambitious small businesses.</footer>
+<script>
+(()=>{
+ const fields=["selling-price","unit-cost","quantity","other-costs"].map(id=>document.getElementById(id));
+ const ids=["sales-total","cost-total","profit-total","profit-margin"];
+ const outputs=ids.map(id=>document.getElementById(id));
+ const validation=document.getElementById("validation");
+ const note=document.getElementById("profit-note");
+ const money=value=>"R"+value.toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
+ function update(){
+  const values=fields.map(field=>field.value.trim()===""?NaN:Number(field.value));
+  const [price,cost,quantity,other]=values;
+  const valid=values.every(Number.isFinite)&&values.every(value=>value>=0)&&Number.isInteger(quantity);
+  if(!valid){validation.textContent="Please enter valid non-negative numbers. Quantity must be a whole number.";outputs.forEach(output=>output.textContent="—");note.textContent="Correct the highlighted figures to see your estimate.";return;}
+  const sales=price*quantity,totalCosts=cost*quantity+other,profit=sales-totalCosts,margin=sales>0?profit/sales*100:null;
+  if(![sales,totalCosts,profit].every(Number.isFinite)){validation.textContent="These figures are too large to calculate safely. Please use smaller values.";outputs.forEach(output=>output.textContent="—");return;}
+  validation.textContent="Estimate updated. Your figures remain on this device.";
+  outputs[0].textContent=money(sales);outputs[1].textContent=money(totalCosts);outputs[2].textContent=money(profit);outputs[3].textContent=margin===null?"Not available":margin.toFixed(1)+"%";
+  note.textContent=profit>=0?"Estimated profit is positive before any costs you have not entered.":"Estimated loss: costs are higher than sales. Review your price, costs and quantity.";
+ }
+ fields.forEach(field=>field.addEventListener("input",update));
+ document.getElementById("reset-calculator").addEventListener("click",()=>{[150,80,10,100].forEach((value,index)=>fields[index].value=String(value));update();});
+ update();
+ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+})();
+</script>
+</body>
+</html>
