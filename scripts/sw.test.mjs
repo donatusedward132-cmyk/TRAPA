@@ -74,7 +74,8 @@ test("install caches only the fixed public app-shell assets", async () => {
     new URL("./index.html", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href,
-    new URL("./marketplace/index.html", scope).href
+    new URL("./marketplace/index.html", scope).href,
+    new URL("./studio/index.html", scope).href
   ].sort());
   assert.equal(calls.skipWaiting, 1);
 });
