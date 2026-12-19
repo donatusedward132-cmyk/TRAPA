@@ -152,3 +152,17 @@ test("unverified refund never changes product access or founder accounting",asyn
     assert.equal(pool.calls.length,0);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+
+test("refunds for merchant storefront orders are acknowledged without touching TRAPA product accounting",async()=>{
+  const pool=db();
+  const payload={event:"refund.processed",data:{transaction_reference:"MERCHANT-ORDER-77",refund_reference:"merchant-refund-77",amount:"2500",currency:"ZAR"}};
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>{throw new Error("Unrelated merchant refund must not be looked up here");};
+  try{
+    const response=await handlePaystackWebhook(signedRequest(payload),{PAYSTACK_SECRET_KEY:secret,TRAPA_DB_POOL:pool});
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).ignored,true);
+    assert.equal(pool.calls.length,0);
+  }finally{globalThis.fetch=originalFetch;}
+});
