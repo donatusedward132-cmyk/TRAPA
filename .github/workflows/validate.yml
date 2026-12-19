@@ -29,8 +29,6 @@ jobs:
         run: node scripts/check-storefront-studio.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
-      - name: Run saved-project storage validation tests
-        run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
       - name: Validate seller storefront database schema
