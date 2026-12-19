@@ -65,6 +65,7 @@ test("install caches the public business app shell and storefront builder", asyn
     new URL("./scripts/profit-calculator.js", scope).href,
     new URL("./break-even-calculator.html", scope).href,
     new URL("./scripts/break-even-calculator.js", scope).href,
+    new URL("./downloads/business-starter-kit/business-launch-checklist.csv", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());
