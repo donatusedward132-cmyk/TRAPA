@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: node --check worker/index.js
+      - name: Check Railway server adapter syntax
+        run: node --check worker/railway-server.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax and business MVP contract
@@ -71,3 +73,6 @@ jobs:
           test -s worker/business-account-api.js
           if test -f storefront.html; then test -s storefront.html; fi
           test -s worker/wrangler.toml
+          test -s worker/migrations/005_digital_product_orders.sql
+          test -s worker/migrations/006_digital_product_download_tokens.sql
+          test -s worker/migrations/007_platform_revenue_refunds.sql
