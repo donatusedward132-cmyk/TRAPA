@@ -17,6 +17,9 @@ WHAT IS INCLUDED
 4. daily-sales-tracker.csv
    Record daily sales, payment methods, expenses and notes.
 
+5. business-launch-checklist.csv
+   Work through practical setup tasks for your brand, offer, prices, customer process and records.
+
 HOW TO OPEN THE FILES
 - Download the CSV file to your phone or computer.
 - Open it in Microsoft Excel, Google Sheets, LibreOffice Calc or another spreadsheet app.
