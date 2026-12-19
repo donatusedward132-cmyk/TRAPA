@@ -1,5 +1,6 @@
 import { handleBusinessAccountRequest } from "./business-account-api.js";
 import { handleStorefrontOrderRequest } from "./storefront-order-api.js";
+import { handlePaystackWebhook } from "./paystack-webhook.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -73,6 +74,9 @@ export default {
 
     const orderResponse = await handleStorefrontOrderRequest(request, env, origin);
     if (orderResponse) return orderResponse;
+
+    const paymentResponse = await handlePaystackWebhook(request, env);
+    if (paymentResponse) return paymentResponse;
 
     const accountResponse = await handleBusinessAccountRequest(request, env, origin);
     if (accountResponse) return accountResponse;
