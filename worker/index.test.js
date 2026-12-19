@@ -1039,3 +1039,126 @@ test("public marketplace search does not reveal database errors", async () => {
   assert.match(body.error, /could not be loaded/);
   assert.equal(JSON.stringify(body).includes("private database detail"), false);
 });
+
+
+test("seller account and storefront routes require a verified email session", async () => {
+  const paths = [
+    ["GET", "/api/account/me"],
+    ["GET", "/api/account/stores"],
+    ["POST", "/api/account/stores"],
+    ["POST", "/api/account/stores/7/listings"],
+    ["POST", "/api/account/stores/7/publish"],
+    ["POST", "/api/account/stores/7/listings/9/publish"]
+  ];
+  for (const [method, path] of paths) {
+    const response = await worker.fetch(new Request("https://trapa-api.example" + path, {
+      method,
+      headers: { Origin: origin, ...(method === "POST" ? { "Content-Type": "application/json" } : {}) },
+      ...(method === "POST" ? { body: "{}" } : {})
+    }), {});
+    assert.equal(response.status, 401, path);
+  }
+});
+
+test("email sign-in fails closed until a mail provider and database are configured", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com" })
+  }), {});
+  assert.equal(response.status, 503);
+});
+
+test("email sign-in uses a one-time emailed link and never returns its token to the browser", async () => {
+  let emailRequest;
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params = []) {
+          calls.push({ sql, params });
+          return sql.includes("INSERT INTO trapa_users")
+            ? { rows: [{ id: "42" }], rowCount: 1 }
+            : { rows: [], rowCount: 1 };
+        },
+        release() {}
+      };
+    },
+    async query() { return { rows: [], rowCount: 0 }; }
+  };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://api.resend.com/emails");
+    emailRequest = { url: String(url), options, body: JSON.parse(options.body) };
+    return new Response(JSON.stringify({ id: "email-test-id" }), { status: 200 });
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: " Person@Example.COM " })
+  }), {
+    TRAPA_DB_POOL: pool,
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    RESEND_API_KEY: "server-only-test-key",
+    TRAPA_EMAIL_FROM: "TRAPA <login@example.com>"
+  });
+  assert.equal(response.status, 202);
+  const body = await response.json();
+  assert.equal(body.accepted, true);
+  assert.equal(JSON.stringify(body).includes("token"), false);
+  assert.equal(emailRequest.body.to[0], "person@example.com");
+  assert.match(emailRequest.body.text, /\/api\/account\/verify\?token=[A-Za-z0-9_-]{43}/);
+  assert.equal(emailRequest.options.headers.Authorization, "Bearer server-only-test-key");
+  assert.ok(calls.some(call => call.sql.includes("INSERT INTO trapa_auth_challenges")));
+  assert.ok(!calls.some(call => call.params.includes(emailRequest.body.text.match(/token=([A-Za-z0-9_-]{43})/)[1])));
+});
+
+test("invalid email sign-in requests receive the same generic response without creating an account", async () => {
+  let databaseTouched = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "not-an-email" })
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseTouched = true; throw new Error("must not connect"); } },
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    RESEND_API_KEY: "server-only-test-key",
+    TRAPA_EMAIL_FROM: "TRAPA <login@example.com>"
+  });
+  assert.equal(response.status, 202);
+  assert.equal((await response.json()).accepted, true);
+  assert.equal(databaseTouched, false);
+});
+
+test("account email sign-in rejects malformed JSON and provider failures safely", async () => {
+  const malformed = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: "{"
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { throw new Error("must not connect"); } },
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    RESEND_API_KEY: "server-only-test-key",
+    TRAPA_EMAIL_FROM: "TRAPA <login@example.com>"
+  });
+  assert.equal(malformed.status, 400);
+  globalThis.fetch = async () => new Response("provider failure", { status: 500 });
+  const failed = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "person@example.com" })
+  }), {
+    TRAPA_DB_POOL: {
+      connect: async () => ({
+        query: async sql => sql.includes("INSERT INTO trapa_users")
+          ? { rows: [{ id: "42" }], rowCount: 1 }
+          : { rows: [], rowCount: 1 },
+        release() {}
+      })
+    },
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    RESEND_API_KEY: "server-only-test-key",
+    TRAPA_EMAIL_FROM: "TRAPA <login@example.com>"
+  });
+  assert.equal(failed.status, 503);
+  assert.doesNotMatch(await failed.text(), /provider failure|server-only-test-key/);
+});
