@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "TRAPA — Imagine. Solve. Build.",
+  "name": "TRAPA Marketplace",
   "short_name": "TRAPA",
-  "description": "A practical problem-solving platform.",
-  "start_url": "./",
+  "description": "Discover products and independent shops on the TRAPA marketplace.",
+  "start_url": "./marketplace/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#071426",
