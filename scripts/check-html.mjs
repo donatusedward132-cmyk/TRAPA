@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { Script } from "node:vm";
 
 function validateHtml(path, requiredPatterns) {
@@ -58,18 +58,43 @@ const storefront = validateHtml("storefront.html", [
   ["secure Paystack checkout", /checkoutUrl/],
   ["payment arrangement disclosure", /business can contact you to arrange payment/]
 ]);
+const invoiceMaker = validateHtml("invoice-maker.html", [
+  ["invoice maker title", /Simple Invoice Maker/],
+  ["print or PDF action", /Print \/ Save as PDF/],
+  ["automatic total calculation", /function update\(\)/],
+  ["local-only privacy notice", /not sent to TRAPA/],
+  ["no payment collection", /does not take payment/]
+]);
+const kit = validateHtml("business-starter-kit.html", [
+  ["starter kit product title", /Business Starter Kit/],
+  ["price list template preview", /YOUR BUSINESS PRICE LIST/],
+  ["invoice template preview", /INVOICE · SAMPLE/],
+  ["honest not-for-sale notice", /Not accepting payment yet/],
+  ["no payment collection", /does not collect payment details/],
+  ["quick-start guide link", /START-HERE\.txt/],
+  ["how-to instructions", /How to use the templates/]
+]);
 const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
   ["one-time token verification", /api.account.verify/],
   ["credentialed TRAPA account API", /credentials:"include"/],
   ["merchant order management link", /orders\.html/]
 ]);
+for (const asset of [
+  "../downloads/business-starter-kit/price-list-template.csv",
+  "../downloads/business-starter-kit/invoice-template.csv",
+  "../downloads/business-starter-kit/customer-order-tracker.csv",
+  "../downloads/business-starter-kit/daily-sales-tracker.csv",
+  "../downloads/business-starter-kit/START-HERE.txt"
+]) {
+  if (!existsSync(new URL(asset, import.meta.url))) throw new Error("Starter Kit download is missing " + asset);
+}
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.scope || manifest.display !== "standalone") {
   throw new Error("Invalid PWA manifest");
 }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./manifest.webmanifest", "./icon.svg"]) {
+for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./invoice-maker.html", "./manifest.webmanifest", "./icon.svg"]) {
   if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
 }
-console.log("Validated commercial homepage, Storefront Studio, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, account, storefront, orders);
+console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders, invoiceMaker);

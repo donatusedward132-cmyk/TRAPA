@@ -1,0 +1,43 @@
+TRAPA BUSINESS STARTER KIT
+QUICK-START GUIDE
+================================
+
+Thank you for trying the TRAPA Business Starter Kit preview.
+
+WHAT IS INCLUDED
+1. price-list-template.csv
+   Keep a clear list of products or services, descriptions, prices and availability.
+
+2. invoice-template.csv
+   Record invoice details, customer details, item quantities, prices and payment instructions.
+
+3. customer-order-tracker.csv
+   Keep track of customer orders, contact details, quantities, collection or delivery notes and status.
+
+4. daily-sales-tracker.csv
+   Record daily sales, payment methods, expenses and notes.
+
+HOW TO OPEN THE FILES
+- Download the CSV file to your phone or computer.
+- Open it in Microsoft Excel, Google Sheets, LibreOffice Calc or another spreadsheet app.
+- If your app asks how to import the file, choose comma-separated values (CSV).
+- Replace the sample text with your own business information.
+- Save a working copy with a new name so you keep the original blank template.
+
+TIPS
+- Use one consistent date format, such as YYYY-MM-DD.
+- The example currency is South African rand (ZAR). Change the currency label if your business uses another currency.
+- Give each invoice and order a unique reference number.
+- Update order and payment status only when the status has actually changed.
+- Keep a separate backup of your business records.
+- Check totals before sending an invoice or confirming an order.
+
+PRIVACY AND IMPORTANT NOTES
+- These are downloadable starter templates. Your edits are saved by the spreadsheet app you choose; this preview does not upload your spreadsheet to TRAPA.
+- Do not put bank card numbers, passwords, identity numbers or other sensitive information into these templates.
+- These templates are record-keeping aids, not tax, accounting or legal advice. Check local requirements for your business.
+- The four CSV files are free preview resources. The complete paid kit and its price have not been finalised.
+- TRAPA is not accepting payment for this product yet.
+
+TRAPA
+Digital tools for ambitious small businesses.

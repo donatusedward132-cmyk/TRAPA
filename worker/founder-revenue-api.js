@@ -15,6 +15,11 @@ function amount(value) {
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function signedAmount(value) {
+  const parsed = Number(value ?? 0);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 // The caller must pass the result of the existing private founder session check.
 export async function handleFounderRevenueRequest(request, env, authorized) {
   const url = new URL(request.url);
@@ -25,23 +30,25 @@ export async function handleFounderRevenueRequest(request, env, authorized) {
 
   try {
     const result = await env.TRAPA_DB_POOL.query(`
+      WITH bounds AS (
+        SELECT
+          date_trunc('day', NOW() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg' AS start_day,
+          date_trunc('month', NOW() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg' AS start_month
+      )
       SELECT
-        COALESCE(SUM(gross_cents), 0)::text AS total_gross_cents,
-        COALESCE(SUM(gross_cents) FILTER (
-          WHERE verified_at >= date_trunc('day', NOW() AT TIME ZONE 'Africa/Johannesburg')
-            AT TIME ZONE 'Africa/Johannesburg'
-        ), 0)::text AS today_gross_cents,
-        COALESCE(SUM(gross_cents) FILTER (
-          WHERE verified_at >= date_trunc('month', NOW() AT TIME ZONE 'Africa/Johannesburg')
-            AT TIME ZONE 'Africa/Johannesburg'
-        ), 0)::text AS month_gross_cents,
-        COUNT(*)::text AS verified_transactions
-      FROM trapa_platform_revenue_ledger
+        (SELECT COALESCE(SUM(gross_cents), 0) FROM trapa_platform_revenue_ledger)
+          - (SELECT COALESCE(SUM(refund_cents), 0) FROM trapa_platform_revenue_refunds) AS total_gross_cents,
+        ((SELECT COALESCE(SUM(gross_cents), 0) FROM trapa_platform_revenue_ledger, bounds WHERE verified_at >= bounds.start_day)
+          - (SELECT COALESCE(SUM(refund_cents), 0) FROM trapa_platform_revenue_refunds, bounds WHERE verified_at >= bounds.start_day)) AS today_gross_cents,
+        ((SELECT COALESCE(SUM(gross_cents), 0) FROM trapa_platform_revenue_ledger, bounds WHERE verified_at >= bounds.start_month)
+          - (SELECT COALESCE(SUM(refund_cents), 0) FROM trapa_platform_revenue_refunds, bounds WHERE verified_at >= bounds.start_month)) AS month_gross_cents,
+        (SELECT COUNT(*) FROM trapa_platform_revenue_ledger) AS verified_transactions
+      FROM bounds
     `);
     const row = result.rows?.[0] || {};
     const total = amount(row.total_gross_cents);
-    const today = amount(row.today_gross_cents);
-    const month = amount(row.month_gross_cents);
+    const today = signedAmount(row.today_gross_cents);
+    const month = signedAmount(row.month_gross_cents);
     const count = amount(row.verified_transactions);
     if ([total, today, month, count].some(value => value === null)) {
       return json({ error: "Revenue records returned an invalid amount." }, 503);
@@ -54,9 +61,9 @@ export async function handleFounderRevenueRequest(request, env, authorized) {
       verifiedTransactions: count,
       availableToWithdrawCents: null,
       payoutStatus: "not_connected",
-      note: "Sales are verified revenue, not a provider-confirmed withdrawable balance."
+      note: "Verified receipts are reduced by processed refunds; this is not a provider-confirmed withdrawable balance."
     }, 200);
   } catch {
-    return json({ error: "Verified TRAPA revenue records are not available. Confirm that the platform revenue migration has been reviewed and applied." }, 503);
+    return json({ error: "Verified TRAPA revenue records are not available. Confirm that the platform revenue and refund migrations have been reviewed and applied." }, 503);
   }
 }

@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { Readable } from "node:stream";
 import app from "./index.js";
 import pg from "pg";
 const { Pool } = pg;
@@ -51,6 +52,13 @@ const env = {
   TRAPA_SESSION_SECRET: process.env.TRAPA_SESSION_SECRET || "",
   RESEND_API_KEY: process.env.RESEND_API_KEY || "",
   TRAPA_EMAIL_FROM: process.env.TRAPA_EMAIL_FROM || "",
+  TRAPA_PUBLIC_API_URL: process.env.TRAPA_PUBLIC_API_URL || "",
+  TRAPA_PRODUCTS_S3_ENDPOINT: process.env.TRAPA_PRODUCTS_S3_ENDPOINT || "",
+  TRAPA_PRODUCTS_S3_BUCKET: process.env.TRAPA_PRODUCTS_S3_BUCKET || "",
+  TRAPA_PRODUCTS_S3_REGION: process.env.TRAPA_PRODUCTS_S3_REGION || "",
+  TRAPA_PRODUCTS_S3_ACCESS_KEY_ID: process.env.TRAPA_PRODUCTS_S3_ACCESS_KEY_ID || "",
+  TRAPA_PRODUCTS_S3_SECRET_ACCESS_KEY: process.env.TRAPA_PRODUCTS_S3_SECRET_ACCESS_KEY || "",
+  TRAPA_STARTER_KIT_OBJECT_KEY: process.env.TRAPA_STARTER_KIT_OBJECT_KEY || "",
   TRAPA_RATE_LIMITER: limiter,
   TRAPA_DB_POOL: databasePool
 };
@@ -95,6 +103,12 @@ const server = createServer(async (incoming, outgoing) => {
     const response = await app.fetch(request, env);
     const responseHeaders = Object.fromEntries(response.headers.entries());
     outgoing.writeHead(response.status, responseHeaders);
+    if (response.headers.get("Content-Type") === "application/zip" && response.body) {
+      const downloadStream = Readable.fromWeb(response.body);
+      downloadStream.on("error", () => outgoing.destroy());
+      downloadStream.pipe(outgoing);
+      return;
+    }
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch {
     outgoing.writeHead(500, { "Content-Type": "application/json" });
