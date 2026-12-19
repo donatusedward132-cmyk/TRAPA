@@ -76,7 +76,8 @@ export async function handleStorefrontOrderRequest(request,env,origin) {
   const publicMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
   const orderMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)\/orders$/);
   const publishMatch=path.match(/^\/api\/business\/storefronts\/([1-9][0-9]*)\/publish$/);
-  const statusMatch=path.match(/^\/api\/business\/orders\/([1-9][0-9]*)$/);\n  const checkoutMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)\/orders\/([1-9][0-9]*)\/checkout$/);
+  const statusMatch=path.match(/^\/api\/business\/orders\/([1-9][0-9]*)$/);
+  const checkoutMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)\/orders\/([1-9][0-9]*)\/checkout$/);
   const known=(publicMatch&&method==="GET")||(orderMatch&&method==="POST")||(publishMatch&&method==="POST")||(path==="/api/business/orders"&&method==="GET")||(statusMatch&&method==="PATCH")||(checkoutMatch&&method==="POST");
   if(!known) return null;
   if(!ORIGINS.has(origin)) return reply({error:"Approved TRAPA website origin required."},403,origin);
@@ -99,7 +100,8 @@ export async function handleStorefrontOrderRequest(request,env,origin) {
       const name=typeof body?.customerName==="string"?body.customerName.trim():"";
       const contact=typeof body?.customerContact==="string"?body.customerContact.trim():"";
       const note=typeof body?.note==="string"?body.note.trim():"";
-      if(!name || name.length>80 || contact.length<3 || contact.length>40 || note.length>500) throw new TypeError("Enter your name, a valid contact number, and a short optional note.");
+      const email=typeof body?.customerEmail==="string"?body.customerEmail.trim().toLowerCase():"";
+      if(!name || name.length>80 || contact.length<3 || contact.length>40 || note.length>500 || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new TypeError("Enter your name, a valid email address, phone number, and a short optional note.");
       if(!Array.isArray(body?.items)||body.items.length<1||body.items.length>3) throw new TypeError("Choose at least one listed product or service.");
       const items=[]; let total=0; const seen=new Set();
       for(const item of body.items) {
@@ -115,8 +117,8 @@ export async function handleStorefrontOrderRequest(request,env,origin) {
         total+=line; items.push({key,name:label,quantity,unitPriceCents:unit,lineTotalCents:line});
       }
       const saved=await pool.query(
-        "INSERT INTO trapa_orders (storefront_id,user_id,customer_name,customer_contact,customer_note,items,total_cents) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7) RETURNING id,created_at,status,payment_status",
-        [store.id,String(store.user_id),name,contact,note,JSON.stringify(items),total]
+        "INSERT INTO trapa_orders (storefront_id,user_id,customer_name,customer_contact,customer_email,customer_note,items,total_cents) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8) RETURNING id,created_at,status,payment_status",
+        [store.id,String(store.user_id),name,contact,email,note,JSON.stringify(items),total]
       );
       return reply({accepted:true,order:saved.rows?.[0],totalCents:total,currency:"ZAR",message:"Your order request was received. Continue to secure checkout when available; no payment has been taken yet."},201,origin);
     }
