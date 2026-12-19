@@ -53,3 +53,28 @@ test("provider verification failure never marks an order paid",async()=>{
 test("webhook route ignores unrelated paths",async()=>{
   assert.equal(await handlePaystackWebhook(new Request("https://api.example/health"),{}),null);
 });
+
+test("verified TRAPA digital product purchase enters platform revenue ledger, not merchant ledger",async()=>{
+  const payload={event:"charge.success",data:{id:987654,reference:"trapa_product_test123",amount:25000,currency:"ZAR"}};
+  const calls=[];
+  const client={
+    async query(sql,params=[]){
+      calls.push({sql,params});
+      if(sql.includes("FROM trapa_digital_product_orders")) return {rows:[{id:"5",product_code:"business-starter-kit",amount_cents:25000,currency:"ZAR",status:"pending",payment_provider:"paystack",payment_reference:payload.data.reference}]};
+      if(sql.includes("INSERT INTO trapa_platform_revenue_ledger")) return {rows:[{id:"77"}]};
+      return {rows:[]};
+    },release(){}
+  };
+  const pool={async query(){return {rows:[]};},async connect(){return client;}};
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify({status:true,data:{...payload.data,status:"success",fees:150}}),{status:200});
+  try {
+    const response=await handlePaystackWebhook(signedRequest(payload),{PAYSTACK_SECRET_KEY:secret,TRAPA_DB_POOL:pool});
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).productOrder,true);
+    assert.ok(calls.some(x=>x.sql.includes("INSERT INTO trapa_platform_revenue_ledger")&&x.params[4]===25000&&x.params[5]===150&&x.params[6]===24850));
+    assert.ok(calls.some(x=>x.sql.includes("UPDATE trapa_digital_product_orders SET status='paid'")));
+    assert.equal(calls.some(x=>x.sql.includes("INSERT INTO trapa_payment_ledger")),false);
+    assert.equal(calls.at(-1).sql,"COMMIT");
+  } finally {globalThis.fetch=originalFetch;}
+});
