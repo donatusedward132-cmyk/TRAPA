@@ -74,14 +74,16 @@ for (const [index, match] of marketplaceScripts.entries()) {
   new Script(match[1], { filename: "marketplace/index.html:inline-script-" + (index + 1) });
 }
 for (const [name, pattern] of [
-  ["product search", /id="query"/],
+  ["product and shop search", /id="query"/],
   ["category filter", /id="category"/],
   ["product results region", /id="products"/],
   ["accessible result count", /id="count"[^>]*aria-live="polite"/],
-  ["sample listing disclosure", /Demo listings/],
-  ["no live stock disclosure", /not live inventory/],
-  ["no payment disclosure", /does not take payments or orders/],
-  ["seller registration limitation", /Seller registration/],
+  ["published seller catalogue API", /\/api\/marketplace\/stores/],
+  ["public catalogue uses no browser session", /credentials:"omit"/],
+  ["published shop rendering", /renderStores\(Array\.isArray\(body\.stores\)/],
+  ["shop detail and published listings", /Published products and services/],
+  ["seller contact link", /https:\/\/wa\.me\//],
+  ["no payment disclosure", /does not currently take payments or orders/],
   ["reduced motion support", /prefers-reduced-motion:\s*reduce/]
 ]) {
   if (!pattern.test(marketplace)) throw new Error("Marketplace requirement missing: " + name);
@@ -97,4 +99,5 @@ for (const [, attrs] of marketplace.matchAll(/<button\b([^>]*)>/gi)) {
 }
 const marketplaceIds = [...marketplace.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 if (marketplaceIds.some((id, index) => marketplaceIds.indexOf(id) !== index)) throw new Error("Marketplace contains duplicate HTML ids.");
-console.log("Marketplace preview validation passed: JavaScript syntax, search/filter controls, disclosures and unique ids.");
+if (/var demo=/.test(marketplace)) throw new Error("Marketplace must not present hard-coded sample products as live inventory.");
+console.log("Marketplace validation passed: JavaScript syntax, live API catalogue integration, shop detail, search/filter controls, disclosures and unique ids.");
