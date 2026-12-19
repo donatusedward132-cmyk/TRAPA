@@ -16,6 +16,12 @@ Why: short, brand-matched, and clearly communicates a global marketplace. This i
 
 Using sibling subdomains under one registrable domain makes the site and API same-site for cookie policy, while remaining different origins. This does not remove the need for strict CORS and credentialed requests.
 
+## Railway plan compatibility
+
+Railway's current documentation says the Trial plan allows one custom domain per service and the Hobby plan allows two. The proposed architecture needs only one Railway custom domain on the `trapa-api` service: `api.trapa.market`. The website hostname is configured separately in GitHub Pages and does not consume a Railway custom-domain slot.
+
+Before purchase or configuration, inspect the actual Railway service's plan and existing custom-domain usage. If the service is on Trial and has no other custom domain, its one slot may be sufficient for this architecture; do not upgrade solely for this proposed hostname. Re-check Railway's current limits in the account because plan entitlements can change.
+
 ## Safe activation sequence
 
 1. Confirm the domain is available and its first-year and renewal prices. Obtain owner approval before purchase.
