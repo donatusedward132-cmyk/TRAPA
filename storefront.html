@@ -11,7 +11,7 @@
 <body><main class="wrap">
 <div class="eyebrow">TRAPA BUSINESS STOREFRONT</div>
 <h1 id="business">Loading storefront…</h1><div id="category" class="muted"></div>
-<p id="tagline"></p><p id="location" class="muted"></p>
+<p id="tagline"></p><p id="location" class="muted"></p><p id="contact" class="muted"></p>
 <h2>Products and services</h2><div id="items"></div>
 <form id="orderForm">
 <h2>Request an order</h2>
@@ -40,6 +40,7 @@ async function load(){
  $("category").textContent=shop.category||"";
  $("tagline").textContent=shop.tagline||"";
  $("location").textContent=shop.location?"Serving: "+shop.location:"";
+ $("contact").textContent=[shop.contact?"Call / WhatsApp: "+shop.contact:"",shop.email?"Email: "+shop.email:""].filter(Boolean).join(" · ");
  const rows=[];
  for(let i=1;i<=3;i++){
   const name=shop["item"+i],price=shop["price"+i];
