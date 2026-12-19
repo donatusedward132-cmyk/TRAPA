@@ -1,2 +1,2 @@
 Date,Opening Cash (ZAR),Cash Sales (ZAR),Electronic Sales (ZAR),Other Cash Received (ZAR),Cash Expenses (ZAR),Cash Withdrawals (ZAR),Expected Closing Cash (ZAR),Counted Closing Cash (ZAR),Difference (ZAR),Notes
-YYYY-MM-DD,0.00,0.00,0.00,0.00,0.00,0.00,=B2+C2+E2-F2-G2,,=IF(I2="","",I2-H2),Enter your date and figures; expected cash and difference calculate automatically in a spreadsheet app
+YYYY-MM-DD,0.00,0.00,0.00,0.00,0.00,0.00,=B2+C2+E2-F2-G2,,"=IF(ISBLANK(I2),,I2-H2)",Enter your date and figures; expected cash and difference calculate automatically in a spreadsheet app
