@@ -1,25 +1,15 @@
 {
   "id": "./",
-  "name": "TRAPA — Imagine. Solve. Build.",
+  "name": "TRAPA — Business Tools",
   "short_name": "TRAPA",
-  "description": "A practical problem-solving platform.",
+  "description": "Simple digital tools for small businesses.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#071426",
   "theme_color": "#071426",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    {"src":"icon.svg","sizes":"192x192","type":"image/svg+xml","purpose":"any"},
+    {"src":"icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}
   ]
 }
