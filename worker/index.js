@@ -1,4 +1,15 @@
-import { listPublicStorefronts, getPublicStorefront } from "./storefront-repository.js";
+import {
+  listPublicStorefronts, getPublicStorefront, createBusinessStorefront,
+  listOwnerStorefronts, createBusinessListing, publishBusinessStorefront,
+  publishBusinessListing
+} from "./storefront-repository.js";
+import {
+  createSignInChallenge, verifySignInChallenge, findActiveAccountSession,
+  revokeAccountSession
+} from "./account-repository.js";
+import {
+  readSessionCookie, formatSessionCookie, formatExpiredSessionCookie
+} from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -68,6 +79,24 @@ export default {
     }
 
     const url = new URL(request.url);
+    const accountPool = env.TRAPA_DB_POOL;
+    const accountToken = readSessionCookie(request.headers.get("Cookie") || "");
+    const accountSession = async () => {
+      if (!accountPool || !accountToken) return null;
+      try { return await findActiveAccountSession(accountPool, accountToken); }
+      catch { return null; }
+    };
+    const readRequestJson = async () => {
+      const type = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (type !== "application/json") return { error: "Please submit JSON details.", status: 415 };
+      const length = Number(request.headers.get("Content-Length") || 0);
+      if (length > 12000) return { error: "Request is too large.", status: 413 };
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 12000) return { error: "Request is too large.", status: 413 };
+        return { value: JSON.parse(raw) };
+      } catch { return { error: "Please submit valid JSON details.", status: 400 }; }
+    };
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
@@ -205,6 +234,121 @@ export default {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
+    // Customer/seller email sign-in. The email provider must be configured;
+    // challenges and sessions are stored as hashes in PostgreSQL.
+    if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
+      if (!accountPool || !env.RESEND_API_KEY || !env.TRAPA_EMAIL_FROM) {
+        return json({ error: "Secure email sign-in is not configured yet." }, 503, origin);
+      }
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Sign-in protection is not configured." }, 503, origin);
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-signin:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+        if (!rate.success) return json({ error: "Too many sign-in attempts. Please wait and try again." }, 429, origin);
+      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
+      const parsed = await readRequestJson();
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+      const email = typeof parsed.value?.email === "string" ? parsed.value.email : "";
+      try {
+        const challenge = await createSignInChallenge(accountPool, email);
+        const verifyUrl = new URL("/api/account/verify", url.origin);
+        verifyUrl.searchParams.set("token", challenge.token);
+        const sent = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: env.TRAPA_EMAIL_FROM,
+            to: [challenge.email],
+            subject: "Your secure TRAPA sign-in link",
+            text: "Use this one-time link to sign in to TRAPA. It expires in 15 minutes and can only be used once. If you did not request it, ignore this email.\n\n" + verifyUrl.toString()
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!sent.ok) throw new Error("Email delivery failed");
+        return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin);
+      } catch {
+        return json({ error: "We could not send the sign-in email. Please try again later." }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "GET") {
+      if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin);
+      const token = url.searchParams.get("token") || "";
+      try {
+        const verified = await verifySignInChallenge(accountPool, token);
+        const headers = new Headers({ Location: "/studio/", "Cache-Control": "no-store" });
+        headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
+        return new Response(null, { status: 302, headers });
+      } catch {
+        return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      }
+    }
+
+    if (url.pathname === "/api/account/logout" && request.method === "POST") {
+      if (accountPool && accountToken) {
+        try { await revokeAccountSession(accountPool, accountToken); } catch { /* Cookie is still cleared. */ }
+      }
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": formatExpiredSessionCookie(), ...corsHeaders(origin) } });
+    }
+
+    if (url.pathname === "/api/account/me" && request.method === "GET") {
+      const account = await accountSession();
+      return account ? json({ account: { email: account.email } }, 200, origin)
+        : json({ error: "Sign in required." }, 401, origin);
+    }
+
+    if (url.pathname === "/api/account/stores" && (request.method === "GET" || request.method === "POST")) {
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      if (request.method === "GET") {
+        try { return json({ stores: await listOwnerStorefronts(accountPool, account.userId) }, 200, origin); }
+        catch { return json({ error: "Your storefronts could not be loaded." }, 503, origin); }
+      }
+      const parsed = await readRequestJson();
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+      try {
+        const store = await createBusinessStorefront(accountPool, account.userId, parsed.value);
+        return store ? json({ store }, 201, origin) : json({ error: "The storefront could not be created." }, 503, origin);
+      } catch (error) {
+        const invalid = error instanceof TypeError;
+        return json({ error: invalid ? error.message : "The storefront could not be created." }, invalid ? 400 : 503, origin);
+      }
+    }
+
+    const listingMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/listings$/);
+    const publishStoreMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/publish$/);
+    const publishListingMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/listings\/(\d+)\/publish$/);
+    if (listingMatch && request.method === "POST") {
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      const parsed = await readRequestJson();
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+      try {
+        const listing = await createBusinessListing(accountPool, account.userId, listingMatch[1], parsed.value);
+        return listing ? json({ listing }, 201, origin) : json({ error: "Storefront not found or not available to this account." }, 404, origin);
+      } catch (error) {
+        const invalid = error instanceof TypeError;
+        return json({ error: invalid ? error.message : "The listing could not be created." }, invalid ? 400 : 503, origin);
+      }
+    }
+    if (publishStoreMatch && request.method === "POST") {
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      try {
+        const store = await publishBusinessStorefront(accountPool, account.userId, publishStoreMatch[1]);
+        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found or cannot be published." }, 404, origin);
+      } catch { return json({ error: "The storefront could not be published." }, 503, origin); }
+    }
+    if (publishListingMatch && request.method === "POST") {
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      try {
+        const listing = await publishBusinessListing(accountPool, account.userId, publishListingMatch[1], publishListingMatch[2]);
+        return listing ? json({ listing }, 200, origin) : json({ error: "Listing not found or cannot be published." }, 404, origin);
+      } catch { return json({ error: "The listing could not be published." }, 503, origin); }
+    }
+
     // Public marketplace discovery exposes published storefronts only.
     if (request.method === "GET" && (
       url.pathname === "/api/marketplace/stores" ||
