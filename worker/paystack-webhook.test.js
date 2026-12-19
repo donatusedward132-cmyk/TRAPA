@@ -72,7 +72,7 @@ test("verified TRAPA digital product purchase enters platform revenue ledger, no
     const response=await handlePaystackWebhook(signedRequest(payload),{PAYSTACK_SECRET_KEY:secret,TRAPA_DB_POOL:pool});
     assert.equal(response.status,200);
     assert.equal((await response.json()).productOrder,true);
-    assert.ok(calls.some(x=>x.sql.includes("INSERT INTO trapa_platform_revenue_ledger")&&x.params[4]===25000&&x.params[5]===150&&x.params[6]===24850));
+    assert.ok(calls.some(x=>x.sql.includes("INSERT INTO trapa_platform_revenue_ledger")&&x.params[3]===25000&&x.params[4]===150&&x.params[5]===24850));
     assert.ok(calls.some(x=>x.sql.includes("UPDATE trapa_digital_product_orders SET status='paid'")));
     assert.equal(calls.some(x=>x.sql.includes("INSERT INTO trapa_payment_ledger")),false);
     assert.equal(calls.at(-1).sql,"COMMIT");
