@@ -976,3 +976,66 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+test("public marketplace search returns only published storefront records", async () => {
+  const queries = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/marketplace/stores?q=perfume&country=ZA&category=Beauty", {
+    headers: { Origin: origin }
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async ({ key }) => { assert.equal(key, "marketplace:unknown"); return { success: true }; } },
+    TRAPA_DB_POOL: { query: async (sql, params) => {
+      queries.push({ sql, params });
+      return { rows: [{ id: "5", slug: "sample-store", business_name: "Sample Store" }] };
+    } }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).stores[0].slug, "sample-store");
+  assert.match(queries[0].sql, /b\.status = 'published'/);
+  assert.deepEqual(queries[0].params, ["perfume", "ZA", "Beauty"]);
+});
+
+test("public marketplace storefront route returns a published store and its published listings", async () => {
+  const queries = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/marketplace/stores/sample-store", {
+    headers: { Origin: origin }
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async sql => {
+      queries.push(sql);
+      return sql.includes("FROM trapa_businesses")
+        ? { rows: [{ id: "5", slug: "sample-store", business_name: "Sample Store" }] }
+        : { rows: [{ id: "9", title: "Perfume" }] };
+    } }
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.store.slug, "sample-store");
+  assert.equal(body.store.listings[0].title, "Perfume");
+  assert.match(queries[0], /status = 'published'/);
+  assert.match(queries[1], /status = 'published'/);
+});
+
+test("public marketplace search fails closed when storage or rate limiting is unavailable", async () => {
+  const noDatabase = await worker.fetch(new Request("https://trapa-api.example/api/marketplace/stores", {
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(noDatabase.status, 503);
+  const noLimiter = await worker.fetch(new Request("https://trapa-api.example/api/marketplace/stores", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { query: async () => ({ rows: [] }) } });
+  assert.equal(noLimiter.status, 503);
+});
+
+test("public marketplace search does not reveal database errors", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/marketplace/stores", {
+    headers: { Origin: origin }
+  }), {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { throw new Error("private database detail"); } }
+  });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.match(body.error, /could not be loaded/);
+  assert.equal(JSON.stringify(body).includes("private database detail"), false);
+});
