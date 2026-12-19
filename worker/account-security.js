@@ -53,11 +53,11 @@ export function formatSessionCookie(token, maxAgeSeconds = SESSION_TTL_SECONDS) 
   if (!Number.isSafeInteger(maxAgeSeconds) || maxAgeSeconds < 0 || maxAgeSeconds > SESSION_TTL_SECONDS) {
     throw new RangeError("Invalid session cookie lifetime");
   }
-  return `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAgeSeconds}; Secure; HttpOnly; SameSite=Lax`;
+  return `${SESSION_COOKIE_NAME}=${token}; Path=/; Max-Age=${maxAgeSeconds}; Secure; HttpOnly; SameSite=None`;
 }
 
 export function formatExpiredSessionCookie() {
-  return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
+  return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=None`;
 }
 
 // Reject duplicate cookie names rather than choosing an attacker-controlled value.

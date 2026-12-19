@@ -9,7 +9,7 @@
 </head>
 <body><main class="wrap">
 <header class="top"><a class="brand" href="./">TRAPA</a><a class="back" href="./">← Back to TRAPA</a></header>
-<div class="eyebrow page-eyebrow">TRAPA business tool · Free preview</div><h1>Build your mini storefront.</h1><p class="hint">Enter your public business details and products. Your draft stays in this browser. Download a standalone HTML page or print it as a PDF.</p>
+<div class="eyebrow page-eyebrow">TRAPA business tool · Free preview</div><h1>Build your mini storefront.</h1><p class="hint">Enter your public business details and products. Save drafts on this device or in your TRAPA account. Sign in to access cloud drafts from another device. Download a standalone HTML page or print it as a PDF.</p>
 <div class="layout">
 <section class="panel form-panel">
 <div class="eyebrow">01 · Business details</div>
@@ -23,9 +23,9 @@
 <div class="row"><div><label for="item1">Item 1 name</label><input id="item1" maxlength="70" placeholder="Product or service"></div><div><label for="price1">Price (R)</label><input id="price1" inputmode="decimal" maxlength="14" placeholder="120"></div></div>
 <div class="row"><div><label for="item2">Item 2 name</label><input id="item2" maxlength="70" placeholder="Product or service"></div><div><label for="price2">Price (R)</label><input id="price2" inputmode="decimal" maxlength="14" placeholder="85"></div></div>
 <div class="row"><div><label for="item3">Item 3 name</label><input id="item3" maxlength="70" placeholder="Product or service"></div><div><label for="price3">Price (R)</label><input id="price3" inputmode="decimal" maxlength="14" placeholder="250"></div></div>
-<div class="actions"><button class="btn" id="refresh" type="button">Update preview</button><button class="btn secondary" id="download" type="button">Download storefront</button><button class="btn secondary" id="print" type="button">Print / Save PDF</button></div>
+<div class="actions"><button class="btn" id="refresh" type="button">Update preview</button><button class="btn secondary" id="saveDraft" type="button">Save draft on this device</button><button class="btn secondary" id="saveCloud" type="button">Save to TRAPA account</button><button class="btn secondary" id="loadCloud" type="button">Load from TRAPA account</button><button class="btn secondary" id="download" type="button">Download storefront</button><button class="btn secondary" id="print" type="button">Print / Save PDF</button></div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
-<p class="hint">This preview does not accept orders or payments. Do not enter private information, bank details or customer data.</p>
+<p class="hint">Your cloud draft is private to your account. This preview does not accept orders or payments. Do not enter bank details or customer data.</p>
 </section>
 <section class="panel">
 <div class="eyebrow">03 · Live preview</div><h2>Your storefront</h2>
@@ -62,7 +62,57 @@ function makePage(d,list){
  const contact=[d.contact?'WhatsApp / Call: '+escapeHtml(d.contact):'',d.email?'Email: '+escapeHtml(d.email):''].filter(Boolean).join(" · ")||"Contact details coming soon";
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10243a"><title>'+escapeHtml(d.business||"Business Catalogue")+'</title><style>*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef3f7;color:#172b40;font:16px/1.6 system-ui,sans-serif}.card{max-width:680px;margin:5vh auto;background:#fff;padding:28px;border-radius:18px;box-shadow:0 12px 35px #18324d18}.brand{font-size:12px;letter-spacing:.16em;font-weight:900;color:#147b88}h1{margin:12px 0 0;font-size:32px;line-height:1.12}.type{color:#728195;font-size:13px}.intro{color:#526579}.item{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #e4eaf0}.contact{background:#e9f7f8;color:#14515a;border-radius:10px;padding:14px;margin-top:20px}.area{color:#728195;font-size:13px}@media(max-width:520px){body{padding:10px}.card{padding:20px;margin:12px auto}h1{font-size:26px}}</style><main class="card"><div class="brand">BUSINESS CATALOGUE</div><h1>'+escapeHtml(d.business||"Your Business")+'</h1><div class="type">'+escapeHtml(d.category)+'</div><p class="intro">'+escapeHtml(d.tagline||"Welcome to our business.")+'</p>'+(rows||'<p>Contact us for products and services.</p>')+'<div class="contact">'+contact+'</div>'+(d.location?'<p class="area">Serving: '+escapeHtml(d.location)+'</p>':'')+'<p class="area">Made with TRAPA Storefront Studio</p></main></html>';
 }
+const DRAFT_KEY="trapa.storefront.draft.v1";
+const ACCOUNT_API="https://trapa-production.up.railway.app";
+async function accountApi(path,options={}){
+ const response=await fetch(ACCOUNT_API+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||"TRAPA account service is unavailable.");
+ return result;
+}
+async function requireAccount(){
+ try{await accountApi("/api/account/me");return true;}
+ catch{location.href="./account.html?return=store-builder.html";return false;}
+}
+async function saveToAccount(){
+ if(!await requireAccount())return;
+ const {d}=render(),title=d.business||"My storefront";
+ try{
+  const existing=await accountApi("/api/business/projects");
+  const match=(existing.projects||[]).find(project=>project.title===title);
+  const result=match
+   ?await accountApi("/api/business/projects/"+match.id,{method:"PUT",body:JSON.stringify({title,payload:d})})
+   :await accountApi("/api/business/projects",{method:"POST",body:JSON.stringify({title,payload:d})});
+  $("status").textContent="Your storefront is saved securely in your TRAPA account.";
+ }catch(error){$("status").textContent=error.message;}
+}
+async function loadFromAccount(){
+ if(!await requireAccount())return;
+ try{
+  const result=await accountApi("/api/business/projects");
+  const project=(result.projects||[])[0];
+  if(!project){$("status").textContent="No cloud storefront drafts found in this account yet.";return;}
+  fields.forEach(id=>{if(typeof project.payload?.[id]==="string")$(id).value=project.payload[id];});
+  render();$("status").textContent="Loaded your latest TRAPA account storefront: "+project.title;
+ }catch(error){$("status").textContent=error.message;}
+}
+function saveDraft(){
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),data:data()}));$("status").textContent="Draft saved on this device. It is not yet stored in a TRAPA online account.";}
+ catch{$("status").textContent="This browser could not save the draft. Check device storage settings.";}
+}
+function restoreDraft(){
+ try{
+  const raw=localStorage.getItem(DRAFT_KEY);if(!raw)return;
+  const saved=JSON.parse(raw);if(saved?.version!==1||!saved.data||typeof saved.data!=="object")return;
+  fields.forEach(id=>{if(typeof saved.data[id]==="string")$(id).value=saved.data[id];});
+  render();$("status").textContent="Your saved draft was restored from this device.";
+ }catch{$("status").textContent="A saved draft could not be restored on this device.";}
+}
 fields.forEach(id=>$(id).addEventListener("input",render));
+$("saveDraft").addEventListener("click",saveDraft);
+$("saveCloud").addEventListener("click",saveToAccount);
+$("loadCloud").addEventListener("click",loadFromAccount);
+restoreDraft();
 $("refresh").addEventListener("click",()=>{render();$("status").textContent="Preview updated.";});
 $("download").addEventListener("click",()=>{const {d,list}=render();const html=makePage(d,list);const blob=new Blob([html],{type:"text/html;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(d.business||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("status").textContent="Your storefront file has been created on this device.";});
 $("print").addEventListener("click",()=>{render();window.print();});

@@ -56,6 +56,7 @@ test("install caches the public business app shell and storefront builder", asyn
     new URL("./", scope).href,
     new URL("./index.html", scope).href,
     new URL("./store-builder.html", scope).href,
+    new URL("./account.html", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());

@@ -36,21 +36,27 @@ function validateHtml(path, requiredPatterns) {
 const homepage = validateHtml("index.html", [
   ["commercial business positioning", /digital tools for ambitious small businesses/i],
   ["storefront builder link", /store-builder\.html/],
+  ["business account link", /account.html/],
   ["honest payment status", /payments are not active yet/i]
 ]);
 const builder = validateHtml("store-builder.html", [
   ["storefront preview", /id="preview"/],
   ["download action", /Download storefront/],
   ["print or PDF action", /Print \/ Save PDF/],
-  ["local-only draft notice", /Your draft stays in this browser/],
+  ["customer cloud save action", /Save to TRAPA account/],
   ["safe HTML escaping", /escapeHtml/]
+]);
+const account = validateHtml("account.html", [
+  ["customer email sign-in", /Email me a secure sign-in link/],
+  ["one-time token verification", /api.account.verify/],
+  ["credentialed TRAPA account API", /credentials:"include"/]
 ]);
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.scope || manifest.display !== "standalone") {
   throw new Error("Invalid PWA manifest");
 }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-for (const asset of ["./", "./index.html", "./store-builder.html", "./manifest.webmanifest", "./icon.svg"]) {
+for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./manifest.webmanifest", "./icon.svg"]) {
   if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
 }
-console.log("Validated commercial homepage, Storefront Studio scripts, labels, ids, controls, manifest and offline assets.", homepage, builder);
+console.log("Validated commercial homepage, Storefront Studio scripts, labels, ids, controls, manifest and offline assets.", homepage, builder, account);

@@ -43,7 +43,7 @@ test("formats session cookies with secure __Host- attributes", () => {
   assert.match(cookie, /Path=\//);
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Secure/);
-  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /SameSite=None/);
   assert.doesNotMatch(cookie, /Domain=/i);
   assert.throws(() => formatSessionCookie("bad"), /Invalid session token/);
   assert.throws(() => formatSessionCookie(token, SESSION_TTL_SECONDS + 1), /Invalid session cookie lifetime/);
@@ -55,7 +55,7 @@ test("clears the session cookie using matching security attributes", () => {
   assert.match(cookie, /Path=\//);
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Secure/);
-  assert.match(cookie, /SameSite=Lax/);
+  assert.match(cookie, /SameSite=None/);
 });
 
 test("reads exactly one well-formed session cookie", () => {
