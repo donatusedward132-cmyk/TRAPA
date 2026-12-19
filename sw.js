@@ -1,5 +1,5 @@
 const CACHE = 'trapa-business-shell-v1';
-const ASSETS = ['./', './index.html', './store-builder.html', './manifest.webmanifest', './icon.svg'];
+const ASSETS = ['./', './index.html', './store-builder.html', './account.html', './manifest.webmanifest', './icon.svg'];
 const ASSET_URLS = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 function safeNotificationTarget(value) {
   try { const target=new URL(typeof value==="string"?value:"./",self.registration.scope);const scope=new URL(self.registration.scope);if(target.origin!==scope.origin||!target.pathname.startsWith(scope.pathname)||target.username||target.password)return scope.href;return target.href; } catch { return self.registration.scope; }
