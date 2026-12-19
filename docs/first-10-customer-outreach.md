@@ -19,7 +19,7 @@ Hi! I'm helping introduce a small-business toolkit from TRAPA. It has free edita
 
 Would you be willing to try the free preview and tell me what is useful or confusing? There is no payment required, and the paid version is not being advertised as available yet.
 
-Preview: https://donatusedward132-cmyk.github.io/TRAPA/business-starter-kit.html
+Preview link: add the confirmed live preview URL here only after the relevant changes have been approved and deployed. Do not send a draft or unverified link.
 
 ## In-person introduction
 
