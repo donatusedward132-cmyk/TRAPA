@@ -10,6 +10,9 @@ for (const [index, match] of scripts.entries()) {
 const required = [
   ["business details", /id="business"/],
   ["business category", /id="category"/],
+  ["seller website field", /id="website"/],
+  ["shop location field", /id="location"/],
+  ["HTTPS-only website validation", /url.protocol==="https:"/],
   ["price currency", /id="currency"/],
   ["product listings", /id="items"/],
   ["local product photo upload", /photo.type="file"/],
