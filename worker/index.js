@@ -62,6 +62,11 @@ function configuredWebOrigin(env) {
   }
 }
 
+function isTrustedAccountMutationOrigin(origin, env) {
+  const webOrigin = configuredWebOrigin(env);
+  return Boolean(webOrigin && origin && origin === webOrigin);
+}
+
 function isAllowedOrigin(origin, env) {
   const webOrigin = configuredWebOrigin(env);
   return ALLOWED_ORIGINS.has(origin) || Boolean(webOrigin && origin === webOrigin);
@@ -309,6 +314,7 @@ export default {
     }
 
     if (url.pathname === "/api/account/logout" && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
       if (accountPool && accountToken) {
         try { await revokeAccountSession(accountPool, accountToken); } catch { /* Cookie is still cleared. */ }
       }
@@ -328,6 +334,7 @@ export default {
         try { return json({ stores: await listOwnerStorefronts(accountPool, account.userId) }, 200, origin, env); }
         catch { return json({ error: "Your storefronts could not be loaded." }, 503, origin, env); }
       }
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
       const parsed = await readRequestJson();
       if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
       try {
@@ -343,6 +350,7 @@ export default {
     const publishStoreMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/publish$/);
     const publishListingMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/listings\/(\d+)\/publish$/);
     if (listingMatch && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
       const account = await accountSession();
       if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       const parsed = await readRequestJson();
@@ -356,6 +364,7 @@ export default {
       }
     }
     if (publishStoreMatch && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
       const account = await accountSession();
       if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       try {
@@ -364,6 +373,7 @@ export default {
       } catch { return json({ error: "The storefront could not be published." }, 503, origin, env); }
     }
     if (publishListingMatch && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
       const account = await accountSession();
       if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       try {
