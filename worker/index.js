@@ -1,4 +1,5 @@
 import { handleBusinessAccountRequest } from "./business-account-api.js";
+import { handleStorefrontOrderRequest } from "./storefront-order-api.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -69,6 +70,9 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    const orderResponse = await handleStorefrontOrderRequest(request, env, origin);
+    if (orderResponse) return orderResponse;
 
     const accountResponse = await handleBusinessAccountRequest(request, env, origin);
     if (accountResponse) return accountResponse;
