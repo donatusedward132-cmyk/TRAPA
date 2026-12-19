@@ -44,19 +44,30 @@ const builder = validateHtml("store-builder.html", [
   ["download action", /Download storefront/],
   ["print or PDF action", /Print \/ Save PDF/],
   ["customer cloud save action", /Save to TRAPA account/],
+  ["public storefront publishing", /Publish storefront/],
   ["safe HTML escaping", /escapeHtml/]
+]);
+const orders = validateHtml("orders.html", [
+  ["private merchant orders API", /api\/business\/orders/],
+  ["order status controls", /fulfilled/]
+]);
+const storefront = validateHtml("storefront.html", [
+  ["customer order form", /id="orderForm"/],
+  ["customer order API", /\/api\/storefronts\//],
+  ["unpaid order disclosure", /Payment has not been taken/]
 ]);
 const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
   ["one-time token verification", /api.account.verify/],
-  ["credentialed TRAPA account API", /credentials:"include"/]
+  ["credentialed TRAPA account API", /credentials:"include"/],
+  ["merchant order management link", /orders\.html/]
 ]);
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.scope || manifest.display !== "standalone") {
   throw new Error("Invalid PWA manifest");
 }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./manifest.webmanifest", "./icon.svg"]) {
+for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./manifest.webmanifest", "./icon.svg"]) {
   if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
 }
-console.log("Validated commercial homepage, Storefront Studio scripts, labels, ids, controls, manifest and offline assets.", homepage, builder, account);
+console.log("Validated commercial homepage, Storefront Studio, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, account, storefront, orders);

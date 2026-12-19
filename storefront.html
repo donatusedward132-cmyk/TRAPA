@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a"><meta name="referrer" content="no-referrer">
+<title>TRAPA Storefront</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;padding:18px;background:#eef3f7;color:#172b40;font:16px/1.55 system-ui,sans-serif}.wrap{max-width:680px;margin:3vh auto;background:#fff;border-radius:18px;padding:26px;box-shadow:0 12px 35px #18324d18}.eyebrow{font-size:12px;letter-spacing:.15em;font-weight:900;color:#147b88}h1{font-size:32px;line-height:1.15;margin:12px 0 4px}.muted{color:#66788b}.item{display:grid;grid-template-columns:1fr 90px 82px;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #e4eaf0}.price{font-weight:700}.qty{width:100%;padding:10px;border:1px solid #cbd6e1;border-radius:9px;font:inherit}.field{display:block;margin-top:14px;font-weight:650}.field input,.field textarea{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid #cbd6e1;border-radius:9px;font:inherit}.field textarea{min-height:80px;resize:vertical}.btn{margin-top:18px;padding:13px 18px;border:0;border-radius:10px;background:#102f4d;color:white;font:inherit;font-weight:750;cursor:pointer}.status{margin-top:14px;padding:12px;border-radius:10px;background:#eef5f7;white-space:pre-wrap}.notice{font-size:13px;color:#66788b;margin-top:16px}@media(max-width:480px){body{padding:8px}.wrap{padding:18px;margin:10px auto}.item{grid-template-columns:1fr 72px 66px;gap:6px}h1{font-size:27px}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="eyebrow">TRAPA BUSINESS STOREFRONT</div>
+<h1 id="business">Loading storefront…</h1><div id="category" class="muted"></div>
+<p id="tagline"></p><p id="location" class="muted"></p><p id="contact" class="muted"></p>
+<h2>Products and services</h2><div id="items"></div>
+<form id="orderForm">
+<h2>Request an order</h2>
+<label class="field">Your name<input id="customerName" maxlength="80" required autocomplete="name"></label>
+<label class="field">Phone or WhatsApp number<input id="customerContact" maxlength="40" required autocomplete="tel"></label>
+<label class="field">Note (optional)<textarea id="note" maxlength="500" placeholder="Anything the business should know?"></textarea></label>
+<button class="btn" type="submit">Send order request</button>
+</form>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<p class="notice">Your request goes to the business owner. This storefront does not collect payment. The business will contact you to confirm availability and payment arrangements. Never send card details or banking passwords in this form.</p>
+</main>
+<script>
+const API="https://trapa-production.up.railway.app";
+const $=id=>document.getElementById(id);
+const esc=value=>String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let shop=null;
+function money(value){const n=Number(value);return Number.isFinite(n)?"R"+n.toFixed(2):"Ask for price";}
+async function load(){
+ const slug=new URLSearchParams(location.search).get("shop")||"";
+ if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){throw new Error("This storefront link is incomplete.");}
+ const response=await fetch(API+"/api/storefronts/"+encodeURIComponent(slug),{headers:{Accept:"application/json"}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"This storefront could not be loaded.");
+ shop=data.storefront;
+ $("business").textContent=shop.business||"Business";
+ $("category").textContent=shop.category||"";
+ $("tagline").textContent=shop.tagline||"";
+ $("location").textContent=shop.location?"Serving: "+shop.location:"";
+ $("contact").textContent=[shop.contact?"Call / WhatsApp: "+shop.contact:"",shop.email?"Email: "+shop.email:""].filter(Boolean).join(" · ");
+ const rows=[];
+ for(let i=1;i<=3;i++){
+  const name=shop["item"+i],price=shop["price"+i];
+  if(!name)continue;
+  const row=document.createElement("div");row.className="item";
+  const label=document.createElement("strong");label.textContent=name;
+  const amount=document.createElement("span");amount.className="price";amount.textContent=price?money(price):"Ask";
+  const qty=document.createElement("input");qty.className="qty";qty.type="number";qty.min="0";qty.max="20";qty.step="1";qty.value="0";qty.inputMode="numeric";qty.setAttribute("aria-label","Quantity for "+name);qty.dataset.key="item"+i;
+  row.append(label,amount,qty);$("items").append(row);
+ }
+ if(!rows.length&&!$("items").children.length) $("items").textContent="Contact the business for its current catalogue.";
+}
+$("orderForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!shop)return;
+ const items=[...$("items").querySelectorAll("input[data-key]")].map(input=>({key:input.dataset.key,quantity:Number(input.value)})).filter(item=>item.quantity>0);
+ if(!items.length){$("status").textContent="Choose at least one item.";return;}
+ $("status").textContent="Sending your order request…";
+ const body={customerName:$("customerName").value.trim(),customerContact:$("customerContact").value.trim(),note:$("note").value.trim(),items};
+ try{
+  const slug=new URLSearchParams(location.search).get("shop");
+  const response=await fetch(API+"/api/storefronts/"+encodeURIComponent(slug)+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Your order could not be sent.");
+  $("status").textContent="Order request received. Reference: "+data.order.id+". Estimated catalogue total: "+money(data.totalCents/100)+". Payment has not been taken. The business will contact you.";
+  $("orderForm").reset();
+ }catch(error){$("status").textContent=error.message;}
+});
+load().catch(error=>{$("business").textContent="Storefront unavailable";$("status").textContent=error.message;$("orderForm").hidden=true;});
+</script>
+</body></html>

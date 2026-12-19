@@ -23,7 +23,7 @@
 <div class="row"><div><label for="item1">Item 1 name</label><input id="item1" maxlength="70" placeholder="Product or service"></div><div><label for="price1">Price (R)</label><input id="price1" inputmode="decimal" maxlength="14" placeholder="120"></div></div>
 <div class="row"><div><label for="item2">Item 2 name</label><input id="item2" maxlength="70" placeholder="Product or service"></div><div><label for="price2">Price (R)</label><input id="price2" inputmode="decimal" maxlength="14" placeholder="85"></div></div>
 <div class="row"><div><label for="item3">Item 3 name</label><input id="item3" maxlength="70" placeholder="Product or service"></div><div><label for="price3">Price (R)</label><input id="price3" inputmode="decimal" maxlength="14" placeholder="250"></div></div>
-<div class="actions"><button class="btn" id="refresh" type="button">Update preview</button><button class="btn secondary" id="saveDraft" type="button">Save draft on this device</button><button class="btn secondary" id="saveCloud" type="button">Save to TRAPA account</button><button class="btn secondary" id="loadCloud" type="button">Load from TRAPA account</button><button class="btn secondary" id="download" type="button">Download storefront</button><button class="btn secondary" id="print" type="button">Print / Save PDF</button></div>
+<div class="actions"><button class="btn" id="refresh" type="button">Update preview</button><button class="btn secondary" id="saveDraft" type="button">Save draft on this device</button><button class="btn secondary" id="saveCloud" type="button">Save to TRAPA account</button><button class="btn secondary" id="loadCloud" type="button">Load from TRAPA account</button><button class="btn secondary" id="publish" type="button">Publish storefront</button><button class="btn secondary" id="download" type="button">Download storefront</button><button class="btn secondary" id="print" type="button">Print / Save PDF</button></div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <p class="hint">Your cloud draft is private to your account. This preview does not accept orders or payments. Do not enter bank details or customer data.</p>
 </section>
@@ -84,6 +84,16 @@ async function saveToAccount(){
    ?await accountApi("/api/business/projects/"+match.id,{method:"PUT",body:JSON.stringify({title,payload:d})})
    :await accountApi("/api/business/projects",{method:"POST",body:JSON.stringify({title,payload:d})});
   $("status").textContent="Your storefront is saved securely in your TRAPA account.";
+   return result.project?.id || match?.id || null;
+ }catch(error){$("status").textContent=error.message;return null;}
+}
+async function publishStorefront(){
+ const projectId=await saveToAccount();
+ if(!projectId)return;
+ try{
+  const result=await accountApi("/api/business/storefronts/"+projectId+"/publish",{method:"POST",body:"{}"});
+  const link=location.origin+location.pathname.replace("store-builder.html","storefront.html")+"?shop="+encodeURIComponent(result.slug);
+  $("status").textContent="Your storefront is published. Share this link with customers: "+link;
  }catch(error){$("status").textContent=error.message;}
 }
 async function loadFromAccount(){
@@ -112,6 +122,7 @@ fields.forEach(id=>$(id).addEventListener("input",render));
 $("saveDraft").addEventListener("click",saveDraft);
 $("saveCloud").addEventListener("click",saveToAccount);
 $("loadCloud").addEventListener("click",loadFromAccount);
+ $("publish").addEventListener("click",publishStorefront);
 restoreDraft();
 $("refresh").addEventListener("click",()=>{render();$("status").textContent="Preview updated.";});
 $("download").addEventListener("click",()=>{const {d,list}=render();const html=makePage(d,list);const blob=new Blob([html],{type:"text/html;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(d.business||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("status").textContent="Your storefront file has been created on this device.";});
