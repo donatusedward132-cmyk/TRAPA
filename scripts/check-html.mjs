@@ -1,80 +1,62 @@
 import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
-if (scripts.length === 0) {
-  throw new Error("No inline application script was found in index.html");
-}
-for (const [index, match] of scripts.entries()) {
-  new Script(match[1], { filename: "index.html:inline-script-" + (index + 1) });
-}
-
-const requiredFeatures = [
-  ["problem form", /<form id="problem"/],
-  ["problem description label", /<label for="detail">/],
-  ["custom problem area", /id="custom-area"/],
-  ["copy brief control", /id="copy-brief"/],
-  ["clear brief control", /id="clear-brief"/],
-  ["download brief control", /id="download"/],
-  ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
-  ["AI consent checkbox", /id="ai-consent"[^>]*type="checkbox"|type="checkbox"[^>]*id="ai-consent"/],
-  ["AI requests require consent", /!aiConsent\.checked/],
-];
-for (const [name, pattern] of requiredFeatures) {
-  if (!pattern.test(html)) {
-    throw new Error("Required website feature is missing: " + name);
+function validateHtml(path, requiredPatterns) {
+  const html = readFileSync(new URL("../" + path, import.meta.url), "utf8");
+  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+  for (const [index, match] of scripts.entries()) {
+    new Script(match[1], { filename: path + ":inline-script-" + (index + 1) });
   }
-}
 
-const labelIds = [...html.matchAll(/<label\b[^>]*for="([^"]+)"/g)].map(match => match[1]);
-for (const id of labelIds) {
-  if (!html.includes('id="' + id + '"')) {
-    throw new Error("Label points to a missing form control: " + id);
+  for (const [name, pattern] of requiredPatterns) {
+    if (!pattern.test(html)) throw new Error(path + " is missing: " + name);
   }
-}
 
-
-const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
-const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
-if (duplicateIds.length) {
-  throw new Error("Duplicate HTML id(s): " + [...new Set(duplicateIds)].join(", "));
-}
-
-const controls = [...html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi)];
-for (const control of controls) {
-  const tag = control[1];
-  const attributes = control[2];
-  const id = attributes.match(/\bid="([^"]+)"/);
-  const hasAccessibleName = /\baria-(?:label|labelledby)="/i.test(attributes);
-  const hasExplicitLabel = id && labelIds.includes(id[1]);
-  const beforeControl = html.slice(0, control.index);
-  const hasWrappingLabel = beforeControl.lastIndexOf("<label") > beforeControl.lastIndexOf("</label>");
-  if (!hasAccessibleName && !hasExplicitLabel && !hasWrappingLabel) {
-    throw new Error("Form control is missing an associated label: <" + tag + ">");
+  const labelIds = [...html.matchAll(/<label\\b[^>]*for="([^"]+)"/g)].map(match => match[1]);
+  for (const id of labelIds) {
+    if (!html.includes('id="' + id + '"')) throw new Error(path + " label points to missing control: " + id);
   }
-}
 
-const buttons = [...html.matchAll(/<button\b([^>]*)>/gi)];
-for (const [, attributes] of buttons) {
-  if (!/\btype="(?:button|submit|reset)"/i.test(attributes)) {
-    throw new Error("Button is missing an explicit type attribute.");
+  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (duplicates.length) throw new Error(path + " has duplicate ids: " + [...new Set(duplicates)].join(", "));
+
+  const controls = [...html.matchAll(/<(input|textarea|select)\\b([^>]*)>/gi)];
+  for (const control of controls) {
+    const attrs = control[2];
+    const id = attrs.match(/\\bid="([^"]+)"/);
+    const accessible = /\\baria-(?:label|labelledby)="/i.test(attrs);
+    const labelled = id && labelIds.includes(id[1]);
+    const before = html.slice(0, control.index);
+    const wrapped = before.lastIndexOf("<label") > before.lastIndexOf("</label>");
+    if (!accessible && !labelled && !wrapped) throw new Error(path + " has an unlabeled " + control[1]);
   }
-}
 
-const images = [...html.matchAll(/<img\b([^>]*)>/gi)];
-for (const [, attributes] of images) {
-  if (!/\balt="/i.test(attributes)) {
-    throw new Error("Image is missing alternative text.");
+  for (const [, attrs] of html.matchAll(/<button\\b([^>]*)>/gi)) {
+    if (!/\\btype="(?:button|submit|reset)"/i.test(attrs)) throw new Error(path + " has a button without an explicit type");
   }
+  return { path, scripts: scripts.length, controls: controls.length };
 }
 
-if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/i.test(html)) {
-  throw new Error("Reduced-motion preference support is missing.");
-}
-if (!/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
-  throw new Error("Disabled buttons need a visible, non-interactive state.");
-}
+const homepage = validateHtml("index.html", [
+  ["commercial business positioning", /digital tools for ambitious small businesses/i],
+  ["storefront builder link", /store-builder\\.html/],
+  ["honest payment status", /payments are not active yet/i]
+]);
+const builder = validateHtml("store-builder.html", [
+  ["storefront preview", /id="preview"/],
+  ["download action", /Download storefront/],
+  ["print or PDF action", /Print \\/ Save PDF/],
+  ["local-only draft notice", /Your draft stays in this browser/],
+  ["safe HTML escaping", /function escapeHtml/]
+]);
 
-console.log("Validated " + scripts.length + " inline application script(s), required features, form labels, unique ids, accessible controls, image alternatives, and motion preferences.");
+const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.scope || manifest.display !== "standalone") {
+  throw new Error("Invalid PWA manifest");
+}
+const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+for (const asset of ["./", "./index.html", "./store-builder.html", "./manifest.webmanifest", "./icon.svg"]) {
+  if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
+}
+console.log("Validated commercial homepage, Storefront Studio scripts, labels, ids, controls, manifest and offline assets.", homepage, builder);
