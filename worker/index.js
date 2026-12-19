@@ -6,7 +6,7 @@ import { handleDigitalProductRequest } from "./digital-product-api.js";
 import { handleDigitalProductDeliveryRequest } from "./digital-product-delivery.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
-  "https://trapa-production.up.railway.app",
+  "https://trapa-api-production.up.railway.app",
   "https://localhost",
   "capacitor://localhost"
 ]);
