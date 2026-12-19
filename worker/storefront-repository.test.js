@@ -92,6 +92,7 @@ test("public discovery queries only published businesses with bounded filters", 
   assert.match(pool.calls[0].sql, /b\.status = 'published'/);
   assert.match(pool.calls[0].sql, /EXISTS \(/);
   assert.match(pool.calls[0].sql, /l\.title ILIKE/);
+  assert.match(pool.calls[0].sql, /b\.category ILIKE/);
   assert.deepEqual(pool.calls[0].params, ["perfume", "ZA", "Beauty"]);
   await assert.rejects(() => listPublicStorefronts(pool, { countryCode: "ZAF" }), /two-letter ISO/);
 });
