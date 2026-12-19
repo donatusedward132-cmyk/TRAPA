@@ -11,6 +11,8 @@ Storefront Studio is the first planned TRAPA business-customer product. It helps
 - Add/remove product or service listings with descriptions and prices.
 - Live mobile-friendly storefront preview.
 - Optional WhatsApp contact link using a phone number entered by the business owner.
+- Optional HTTPS business website and shop location/service-area details.
+- Local product photo uploads (JPG, PNG or WebP, limited to 300 KB per image and eight listings) embedded in the preview and downloaded HTML.
 - Save and clear a draft in the current browser only.
 - Download a standalone HTML storefront page.
 - Print the preview or save it as PDF using the device's print dialog.
