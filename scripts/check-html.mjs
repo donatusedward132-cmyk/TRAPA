@@ -64,7 +64,7 @@ const kit = validateHtml("business-starter-kit.html", [
   ["invoice template preview", /INVOICE · SAMPLE/],
   ["honest not-for-sale notice", /Not accepting payment yet/],
   ["no payment collection", /does not collect payment details/],
-  ["quick-start guide link", /START-HERE\\.txt/],
+  ["quick-start guide link", /START-HERE\.txt/],
   ["how-to instructions", /How to use the templates/]
 ]);
 const account = validateHtml("account.html", [
