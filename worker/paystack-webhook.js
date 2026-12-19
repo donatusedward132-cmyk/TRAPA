@@ -64,6 +64,52 @@ export async function handlePaystackWebhook(request,env) {
       return json({error:"Payment could not be independently verified."},400);
     }
 
+    if(reference.startsWith("trapa_product_")) {
+      const client=await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const found=await client.query(
+          "SELECT id,product_code,amount_cents,currency,status,payment_provider,payment_reference FROM trapa_digital_product_orders WHERE payment_reference=$1 FOR UPDATE",
+          [reference]
+        );
+        const order=found.rows?.[0];
+        if(!order||order.payment_provider!=="paystack"||order.currency!=="ZAR"||order.amount_cents!==payment.amount_cents && order.amount_cents!==payment.amount) {
+          await client.query("ROLLBACK");
+          return json({error:"Payment does not match a TRAPA digital product order."},409);
+        }
+        if(order.status==="paid") {
+          await client.query("COMMIT");
+          return json({received:true,duplicate:true},200);
+        }
+        if(order.status!=="pending") {
+          await client.query("ROLLBACK");
+          return json({error:"Digital product order is not payable."},409);
+        }
+        const fee=Number.isSafeInteger(payment.fees)&&payment.fees>=0?payment.fees:0;
+        if(fee>payment.amount) {
+          await client.query("ROLLBACK");
+          return json({error:"Verified payment fee is invalid."},400);
+        }
+        const ledger=await client.query(
+          "INSERT INTO trapa_platform_revenue_ledger (provider,provider_transaction_id,provider_reference,revenue_type,product_code,gross_cents,provider_fee_cents,net_cents,currency,verified_at) VALUES ('paystack',$1,$2,'digital_product',$3,$4,$5,$6,'ZAR',NOW()) ON CONFLICT DO NOTHING RETURNING id",
+          [transactionId,reference,order.product_code,payment.amount,fee,payment.amount-fee]
+        );
+        if(!ledger.rows?.[0]) {
+          await client.query("ROLLBACK");
+          return json({error:"This provider transaction is already recorded."},409);
+        }
+        await client.query(
+          "UPDATE trapa_digital_product_orders SET status='paid',provider_transaction_id=$2,paid_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='pending'",
+          [order.id,transactionId]
+        );
+        await client.query("COMMIT");
+        return json({received:true,verified:true,productOrder:true},200);
+      } catch(error) {
+        await client.query("ROLLBACK").catch(()=>{});
+        throw error;
+      } finally { client.release(); }
+    }
+
     const client=await pool.connect();
     try {
       await client.query("BEGIN");
