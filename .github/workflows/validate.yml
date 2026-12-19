@@ -35,6 +35,10 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Test secure sign-in email delivery
         run: node --test worker/email-delivery.test.js
+      - name: Check business account API syntax
+        run: node --check worker/business-account-api.js
+      - name: Test customer accounts and cloud storefront API
+        run: node --test worker/business-account-api.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Test service worker cache boundaries
@@ -49,4 +53,6 @@ jobs:
           test -s sw.js
           test -s icon.svg
           test -s worker/index.js
+          test -s account.html
+          test -s worker/business-account-api.js
           test -s worker/wrangler.toml
