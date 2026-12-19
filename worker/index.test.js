@@ -157,6 +157,32 @@ test("allows the Capacitor Android WebView origin", async () => {
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), androidOrigin);
 });
 
+test("configured HTTPS website origin receives credentials only on an exact match", async () => {
+  const webOrigin = "https://www.trapa.market";
+  const env = { TRAPA_WEB_ORIGIN: webOrigin };
+  const preflight = await worker.fetch(new Request("https://trapa-api.example/api/account/me", {
+    method: "OPTIONS",
+    headers: { Origin: webOrigin }
+  }), env);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), webOrigin);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Credentials"), "true");
+
+  const attacker = await worker.fetch(new Request("https://trapa-api.example/api/account/me", {
+    headers: { Origin: "https://www.trapa.market.attacker.example" }
+  }), env);
+  assert.equal(attacker.status, 403);
+});
+
+test("custom website CORS rejects insecure or non-origin configuration", async () => {
+  for (const configured of ["http://www.trapa.market", "https://www.trapa.market/path", "https://user:pass@www.trapa.market"]) {
+    const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+      headers: { Origin: "https://www.trapa.market" }
+    }), { TRAPA_WEB_ORIGIN: configured });
+    assert.equal(response.status, 403);
+  }
+});
+
 test("rejects unapproved origins that imitate the Android app", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: "https://localhost.attacker.example" }
