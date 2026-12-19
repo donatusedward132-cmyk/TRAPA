@@ -181,6 +181,27 @@ test("configured HTTPS website origin receives credentials only on an exact matc
   assert.equal(attacker.status, 403);
 });
 
+
+test("seller account mutations require the exact configured website origin", async () => {
+  const endpoint = "https://trapa-api.example/api/account/logout";
+  const blockedWithoutOrigin = await worker.fetch(new Request(endpoint, { method: "POST" }), {});
+  assert.equal(blockedWithoutOrigin.status, 403);
+
+  const blockedLegacyOrigin = await worker.fetch(new Request(endpoint, {
+    method: "POST",
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(blockedLegacyOrigin.status, 403);
+
+  const webOrigin = "https://www.trapa.market";
+  const accepted = await worker.fetch(new Request(endpoint, {
+    method: "POST",
+    headers: { Origin: webOrigin }
+  }), { TRAPA_WEB_ORIGIN: webOrigin });
+  assert.equal(accepted.status, 204);
+  assert.match(accepted.headers.get("Set-Cookie"), /Max-Age=0/);
+});
+
 test("legacy preview origins do not receive credentialed CORS", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: "https://donatusedward132-cmyk.github.io" }
