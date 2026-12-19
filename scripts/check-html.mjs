@@ -63,7 +63,9 @@ const kit = validateHtml("business-starter-kit.html", [
   ["price list template preview", /YOUR BUSINESS PRICE LIST/],
   ["invoice template preview", /INVOICE · SAMPLE/],
   ["honest not-for-sale notice", /Not accepting payment yet/],
-  ["no payment collection", /does not collect payment details/]
+  ["no payment collection", /does not collect payment details/],
+  ["quick-start guide link", /START-HERE\\.txt/],
+  ["how-to instructions", /How to use the templates/]
 ]);
 const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
@@ -75,7 +77,8 @@ for (const asset of [
   "../downloads/business-starter-kit/price-list-template.csv",
   "../downloads/business-starter-kit/invoice-template.csv",
   "../downloads/business-starter-kit/customer-order-tracker.csv",
-  "../downloads/business-starter-kit/daily-sales-tracker.csv"
+  "../downloads/business-starter-kit/daily-sales-tracker.csv",
+  "../downloads/business-starter-kit/START-HERE.txt"
 ]) {
   if (!existsSync(new URL(asset, import.meta.url))) throw new Error("Starter Kit download is missing " + asset);
 }
