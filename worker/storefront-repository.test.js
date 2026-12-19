@@ -5,7 +5,9 @@ import {
   listOwnerStorefronts,
   createBusinessListing,
   listPublicStorefronts,
-  getPublicStorefront
+  getPublicStorefront,
+  publishBusinessStorefront,
+  publishBusinessListing
 } from "./storefront-repository.js";
 
 function fakePool(handler) {
@@ -102,4 +104,28 @@ test("public storefront lookup rejects malformed slugs and hides unpublished sto
   assert.equal(result.listings[0].title, "Perfume");
   assert.match(pool.calls[0].sql, /status = 'published'/);
   assert.match(pool.calls[1].sql, /status = 'published'/);
+});
+
+
+test("storefront publishing is restricted to its owner and excludes suspended stores", async () => {
+  const pool = fakePool((sql) => ({ rows: [{ id: "7", slug: "my-shop", status: "published" }], rowCount: 1 }));
+  const result = await publishBusinessStorefront(pool, "42", "7");
+  assert.equal(result.status, "published");
+  assert.match(pool.calls[0].sql, /WHERE id = \$1 AND owner_user_id = \$2 AND status <> 'suspended'/);
+  assert.match(pool.calls[0].sql, /published_at = COALESCE\(published_at, NOW\(\)\)/);
+  assert.deepEqual(pool.calls[0].params, ["7", "42"]);
+  await assert.rejects(() => publishBusinessStorefront(pool, "bad", "7"), /account owner/);
+  assert.equal(pool.calls.length, 1);
+});
+
+test("a listing can be published only by its owner after the storefront is published", async () => {
+  const pool = fakePool(() => ({ rows: [{ id: "11", status: "published" }], rowCount: 1 }));
+  const result = await publishBusinessListing(pool, "42", "7", "11");
+  assert.equal(result.status, "published");
+  assert.match(pool.calls[0].sql, /b\.owner_user_id = \$3/);
+  assert.match(pool.calls[0].sql, /b\.status = 'published'/);
+  assert.match(pool.calls[0].sql, /l\.status <> 'archived'/);
+  assert.deepEqual(pool.calls[0].params, ["11", "7", "42"]);
+  await assert.rejects(() => publishBusinessListing(pool, "42", "../7", "11"), /Invalid business listing/);
+  assert.equal(pool.calls.length, 1);
 });
