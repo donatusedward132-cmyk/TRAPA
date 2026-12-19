@@ -8,7 +8,7 @@ import {
   revokeAccountSession
 } from "./account-repository.js";
 import {
-  readSessionCookie, formatSessionCookie, formatExpiredSessionCookie
+  readSessionCookie, formatSessionCookie, formatExpiredSessionCookie, normalizeEmail
 } from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
@@ -247,7 +247,10 @@ export default {
       } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
       const parsed = await readRequestJson();
       if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
-      const email = typeof parsed.value?.email === "string" ? parsed.value.email : "";
+      const email = normalizeEmail(parsed.value?.email);
+      // Keep invalid addresses indistinguishable from valid addresses to avoid
+      // exposing whether an account exists or can receive mail.
+      if (!email) return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin);
       try {
         const challenge = await createSignInChallenge(accountPool, email);
         const verifyUrl = new URL("/api/account/verify", url.origin);
