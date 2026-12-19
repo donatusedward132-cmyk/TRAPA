@@ -73,7 +73,7 @@ function signedObjectRequest(config, now = new Date()) {
     "x-amz-date:" + date + "\n";
   const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
   const canonicalRequest = "GET\n" + url.pathname + "\n\n" +
-    canonicalHeaders + "\n" + signedHeaders + "\n" + payloadHash;
+    canonicalHeaders + signedHeaders + "\n" + payloadHash;
   const scope = shortDate + "/" + config.region + "/s3/aws4_request";
   const stringToSign = "AWS4-HMAC-SHA256\n" + date + "\n" + scope + "\n" +
     createHash("sha256").update(canonicalRequest, "utf8").digest("hex");
