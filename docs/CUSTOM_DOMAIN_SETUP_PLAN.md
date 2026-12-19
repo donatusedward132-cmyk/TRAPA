@@ -20,18 +20,19 @@ Using sibling subdomains under one registrable domain makes the site and API sam
 
 1. Confirm the domain is available and its first-year and renewal prices. Obtain owner approval before purchase.
 2. Register the domain with an account controlled by the owner; enable 2FA and auto-renew only after reviewing the renewal cost.
-3. Verify domain ownership with GitHub before pointing the website hostname. Follow GitHub's current Pages DNS instructions; use the exact target records shown by GitHub for this repository.
-4. Add `api.trapa.market` to the Railway service's custom domains. Copy the exact CNAME and TXT verification records from Railway; both are required. Do not guess DNS targets.
-5. Wait for DNS verification and HTTPS certificates on both providers.
-6. Configure the Worker to allow only the exact website origin (`https://www.trapa.market`) with credentialed CORS. Never use wildcard origin with credentials.
-7. Keep the session cookie Secure and HttpOnly, with an appropriate SameSite policy. Do not move session tokens into localStorage or expose them to page JavaScript.
-8. Update frontend API configuration to `https://api.trapa.market` and use credentialed fetch requests only where required.
-9. Test sign-in, verification, session persistence, logout, expiry, and CSRF protections on Android Chrome and desktop before enabling seller accounts.
-10. Keep the current GitHub Pages URL available as a fallback until the custom-domain website is verified. Do not merge or deploy this draft without explicit approval.
+3. In GitHub Pages settings, add and verify domain ownership using GitHub's TXT challenge before pointing DNS at Pages. Keep the verification TXT record in DNS. GitHub recommends verification first to reduce domain-takeover risk; do not use wildcard DNS records.
+4. Add `www.trapa.market` as the GitHub Pages custom domain, then configure the exact DNS records GitHub shows for this repository. For a subdomain, GitHub documents a CNAME to the account's `github.io` host; do not guess or add a repository path. DNS changes may take up to 24 hours to propagate.
+5. Add `api.trapa.market` to the Railway `trapa-api` service's custom domains. Copy both the exact CNAME routing record and TXT ownership-verification record from Railway. Both are required; do not guess either value. Railway says DNS changes may take up to 72 hours to propagate.
+6. Wait for DNS verification and active HTTPS certificates on both providers. On GitHub Pages, enable Enforce HTTPS once available. Railway provisions SSL for verified custom domains.
+7. Configure the Worker to allow only the exact website origin (`https://www.trapa.market`) with credentialed CORS. Never use wildcard origin with credentials.
+8. Keep the session cookie Secure and HttpOnly, with an appropriate SameSite policy. Do not move session tokens into localStorage or expose them to page JavaScript.
+9. Update frontend API configuration to `https://api.trapa.market` and use credentialed fetch requests only where required.
+10. Test sign-in, verification, session persistence, logout, expiry, and CSRF protections on Android Chrome and desktop before enabling seller accounts.
+11. Keep the current GitHub Pages URL available as a fallback until the custom-domain website is verified. Do not merge or deploy this draft without explicit approval.
 
 ## Current blockers
 
-- No domain has been purchased or DNS configured.
+- No domain has been purchased, DNS configured, or provider domain limits checked.
 - GitHub Pages and Railway are currently on different registrable domains.
 - Seller sign-in UI is not connected.
 - Database migrations 001 and 002 are not applied.
@@ -40,4 +41,6 @@ Using sibling subdomains under one registrable domain makes the site and API sam
 ## Official setup references
 
 - GitHub Pages custom domains: https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site
+- GitHub Pages domain verification: https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages
+- GitHub Pages HTTPS: https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https
 - Railway custom domains: https://docs.railway.com/networking/domains/working-with-domains
