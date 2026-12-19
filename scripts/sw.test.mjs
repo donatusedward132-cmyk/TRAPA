@@ -97,6 +97,13 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   assert.ok(responsePromise);
   const response = await responsePromise;
   assert.equal(await response.text(), "shell");
+
+  const kitRequest = new Request(new URL("./business-starter-kit.html", scope));
+  let kitResponsePromise;
+  handlers.get("fetch")({ request: kitRequest, respondWith(promise) { kitResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
+  assert.ok(kitResponsePromise);
+  const kitResponse = await kitResponsePromise;
+  assert.equal(await kitResponse.text(), "shell");
 });
 
 test("push notifications sanitize content and keep navigation inside the app scope", async () => {
