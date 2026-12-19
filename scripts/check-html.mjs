@@ -47,7 +47,7 @@ const builder = validateHtml("store-builder.html", [
 ]);
 const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
-  ["one-time token verification", /api\\/account\\/verify/],
+  ["one-time token verification", /api.account.verify/],
   ["credentialed TRAPA account API", /credentials:"include"/]
 ]);
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
