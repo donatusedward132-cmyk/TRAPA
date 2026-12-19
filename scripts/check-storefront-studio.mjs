@@ -14,7 +14,7 @@ const required = [
   ["product listings", /id="items"/],
   ["local product photo upload", /photo.type="file"/],
   ["bounded photo size", /file.size>300000/],
-  ["photo preview", /data:image\\/(jpeg|png|webp);base64,/],
+  ["photo preview", /data:image\/(jpeg|png|webp);base64,/],
   ["live preview", /id="preview"[^>]*aria-live="polite"/],
   ["local draft save", /localStorage\.setItem\("trapa-storefront-draft-v1"/],
   ["local draft clear", /localStorage\.removeItem\("trapa-storefront-draft-v1"/],
