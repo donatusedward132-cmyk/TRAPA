@@ -33,6 +33,8 @@ jobs:
         run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
+      - name: Validate seller storefront database schema
+        run: node --test scripts/storefront-schema.test.mjs
       - name: Check customer account repository syntax
         run: node --check worker/account-repository.js
       - name: Test customer account database operations
