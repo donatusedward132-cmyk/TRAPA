@@ -37,6 +37,7 @@ label{display:block;font-weight:700;margin:13px 0 6px}input,select,textarea{widt
 <label for="tagline">Short tagline</label><input id="tagline" maxlength="100" placeholder="What makes your business special?">
 <label for="description">About your business</label><textarea id="description" maxlength="500" placeholder="Tell customers what you offer."></textarea>
 <div class="row"><div><label for="currency">Price currency</label><select id="currency"><option value="ZAR">South African rand (ZAR)</option><option value="NGN">Nigerian naira (NGN)</option><option value="USD">US dollar (USD)</option></select></div><div><label for="phone">WhatsApp number</label><input id="phone" inputmode="tel" maxlength="24" placeholder="e.g. 27820000000"></div></div>
+<div class="row"><div><label for="website">Business website (optional)</label><input id="website" type="url" maxlength="240" placeholder="https://example.com"></div><div><label for="location">Shop location / service area</label><input id="location" maxlength="140" placeholder="e.g. Durban CBD"></div></div>
 <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input id="accent" type="color" value="#123b58" style="width:54px;height:42px;padding:3px"><label for="accent" style="margin:0">Storefront colour</label></div>
 <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
 <div class="item-head"><h2 style="margin:0">2. Your listings</h2><button type="button" id="add-item" class="secondary">+ Add listing</button></div>
@@ -60,12 +61,13 @@ label{display:block;font-weight:700;margin:13px 0 6px}input,select,textarea{widt
 <script>
 (function(){
 "use strict";
-var fields=["business","category","tagline","description","currency","phone","accent"];
+var fields=["business","category","tagline","description","currency","phone","website","location","accent"];
 var items=[];
 var $=function(id){return document.getElementById(id);};
 var status=function(message){$("status").textContent=message;};
 function escapeHtml(value){return String(value||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function money(value,currency){var n=Number(value);if(!Number.isFinite(n)||n<0)return "";try{return new Intl.NumberFormat("en",{style:"currency",currency:currency,maximumFractionDigits:2}).format(n);}catch(e){return currency+" "+n.toFixed(2);}}
+function safeWebUrl(value){try{var url=new URL(value);return url.protocol==="https:"?url.href:"";}catch(e){return "";}}
 function readForm(){var data={};fields.forEach(function(id){data[id]=$(id).value.trim();});data.items=items.map(function(x){return {name:x.name,price:x.price,detail:x.detail,image:x.image||""};});return data;}
 function renderItems(){
 var host=$("items");host.textContent="";
@@ -105,15 +107,19 @@ var price=document.createElement("div");price.className="price";var numericPrice
 card.append(h,p,price);host.appendChild(card);
 });
 var digits=d.phone.replace(/\D/g,"");
-$("preview-contact").textContent=digits?"Message us on WhatsApp to ask a question or enquire.":"Add a WhatsApp number to let customers contact you.";
+var website=safeWebUrl(d.website);
+$("preview-contact").textContent=(digits||website||d.location)?"Use the contact details below to reach this business.":"Add a WhatsApp number, website or shop location.";
 var links=$("preview-links");links.textContent="";
 if(digits){var a=document.createElement("a");a.href="https://wa.me/"+digits;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Chat on WhatsApp";links.appendChild(a);}
+if(website){var site=document.createElement("a");site.href=website;site.target="_blank";site.rel="noopener noreferrer";site.textContent="Visit website";links.appendChild(site);}
+if(d.location){var place=document.createElement("p");place.textContent="Shop / service area: "+d.location;place.style.color="#536477";links.appendChild(place);}
 }
 function safeDocument(){
 var d=readForm(),list=d.items.filter(function(x){return x.name.trim();});
 var cards=list.map(function(x){var image=/^data:image\/(jpeg|png|webp);base64,/.test(x.image||"")?"<img src='"+escapeHtml(x.image)+"' alt='"+escapeHtml(x.name)+"' style='width:100%;max-width:420px;aspect-ratio:4/3;object-fit:cover;border-radius:8px'>":"";return "<article class='item'>"+image+"<h2>"+escapeHtml(x.name)+"</h2><p>"+escapeHtml(x.detail)+"</p><strong>"+escapeHtml(x.price!==""?money(x.price,d.currency):"Ask for price")+"</strong></article>";}).join("");
 var phone=d.phone.replace(/\D/g,"");
-var contact=phone?"<a href='https://wa.me/"+escapeHtml(phone)+"'>Contact on WhatsApp</a>":"";
+var website=safeWebUrl(d.website);
+var contact=(phone?"<a href='https://wa.me/"+escapeHtml(phone)+"'>Contact on WhatsApp</a>":"")+(website?" <a href='"+escapeHtml(website)+"' rel='noopener noreferrer'>Visit website</a>":"")+(d.location?"<p>Shop / service area: "+escapeHtml(d.location)+"</p>":"");
 return "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+escapeHtml(d.business||"Business storefront")+"</title><style>body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f3f6f8;color:#172333}.hero{padding:32px 22px;background:"+escapeHtml(d.accent||"#123b58")+";color:white}main{max-width:760px;margin:auto;padding:22px}.item,.contact{background:white;border:1px solid #d9e1e9;border-radius:12px;padding:16px;margin:12px 0}.item h2{font-size:1.1rem;margin:0}.item p{color:#536477}a{display:inline-block;background:#123b58;color:white;text-decoration:none;padding:10px 14px;border-radius:8px}</style></head><body><header class='hero'><small>"+escapeHtml(d.category)+"</small><h1>"+escapeHtml(d.business||"Your business")+"</h1><p>"+escapeHtml(d.tagline)+"</p></header><main><p>"+escapeHtml(d.description)+"</p><h2>Products and services</h2>"+(cards||"<p>Contact us for available products and services.</p>")+"<section class='contact'><h2>Contact</h2>"+contact+"</section><footer>Storefront created with TRAPA Storefront Studio.</footer></main></body></html>";
 }
 function download(){var blob=new Blob([safeDocument()],{type:"text/html;charset=utf-8"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=(($("business").value.trim()||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"trapa-storefront")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status("Your storefront webpage has been prepared for download.");}
