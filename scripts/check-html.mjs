@@ -71,6 +71,14 @@ const account = validateHtml("account.html", [
   ["credentialed TRAPA account API", /credentials:"include"/],
   ["merchant order management link", /orders\.html/]
 ]);
+for (const asset of [
+  "../downloads/business-starter-kit/price-list-template.csv",
+  "../downloads/business-starter-kit/invoice-template.csv",
+  "../downloads/business-starter-kit/customer-order-tracker.csv",
+  "../downloads/business-starter-kit/daily-sales-tracker.csv"
+]) {
+  if (!existsSync(new URL(asset, import.meta.url))) throw new Error("Starter Kit download is missing " + asset);
+}
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.scope || manifest.display !== "standalone") {
   throw new Error("Invalid PWA manifest");
