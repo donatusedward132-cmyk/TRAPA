@@ -17,7 +17,7 @@ Status: delivery API and customer request form are implemented in the draft bran
 
 Use a private Railway S3-compatible bucket in the same project/environment as the TRAPA API. The API should consume bucket connection details through Railway reference variables, not copied credentials:
 
-- `TRAPA_PRODUCTS_S3_ENDPOINT`
+- `TRAPA_PUBLIC_API_URL` (HTTPS public API origin used to construct the email link)\n- `TRAPA_PRODUCTS_S3_ENDPOINT`
 - `TRAPA_PRODUCTS_S3_BUCKET`
 - `TRAPA_PRODUCTS_S3_REGION`
 - `TRAPA_PRODUCTS_S3_ACCESS_KEY_ID`
@@ -42,12 +42,12 @@ The values above are proposed application variable names only. They are not conf
 - Build and review the actual paid ZIP; the current CSV preview is not the finished paid product.
 - Get explicit approval before creating the private Railway bucket.
 - Review and complete testing of migration 006, the download-token API routes, customer request form, and resend-safe delivery flow. Automated tests are included in the draft branch.
-- Add refund/reversal accounting and download revocation.
+- Refund processing is now independently verified through Paystack's refund lookup endpoint; verified refunds are recorded separately, revoke active download tokens, and reduce the private Founder Dashboard receipt totals. The new refund migration still requires review and approval before application.
 - Configure private storage, Resend sender/domain, public API base URL, and Paystack credentials securely in Railway.
 - Apply database migrations only after backup and explicit approval.
 - Test checkout, webhook retries, duplicate email requests, token expiry, single-use behavior, refund behavior, and Android downloads in a non-production test.
 - Obtain explicit approval before merge or production deployment.
 
-## Implemented in the current draft branch\n\n- Migration 006 defines hashed, expiring one-time download grants tied to paid product orders.\n- The customer can request a link using the checkout email and TRAPA payment reference.\n- Delivery is sent through Resend and the active link is not re-sent on duplicate requests.\n- The download endpoint atomically consumes the token, verifies that the order remains paid, then streams the ZIP from private S3-compatible storage using a server-side signed request.\n- The Railway adapter reads storage and public API settings from environment variables. No credentials or bucket have been configured.\n- A customer-facing delivery request form has been added to the product preview page.\n\n## Launch gate
+## Implemented in the current draft branch\n\n- Migration 006 defines hashed, expiring one-time download grants tied to paid product orders.\n- The customer can request a link using the checkout email and TRAPA payment reference.\n- Delivery is sent through Resend and the active link is not re-sent on duplicate requests.\n- The download endpoint atomically consumes the token, verifies that the order remains paid, then streams the ZIP from private S3-compatible storage using a server-side signed request.\n- The Railway adapter reads storage and public API settings from environment variables. No credentials or bucket have been configured.\n- Processed Paystack refunds are independently checked against the provider's refund lookup response, written to a separate refund ledger, and revoke outstanding download tokens. Founder receipt totals subtract verified refund amounts.\n- A customer-facing delivery request form has been added to the product preview page.\n\n## Launch gate
 
 Until every required check above is complete, the product page must continue to say that the complete kit is in development and not for sale. Checkout must remain disabled unless a final price and credentials are deliberately configured.
