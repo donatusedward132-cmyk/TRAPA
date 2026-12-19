@@ -33,7 +33,8 @@ assert(/checkout, subscriptions and international payment processing are not con
 assert(/id="query"/.test(marketplace), "Marketplace search control is missing.");
 assert(/id="category"/.test(marketplace), "Marketplace category filter is missing.");
 assert(/id="products"/.test(marketplace), "Marketplace product results container is missing.");
-assert(/api\.trapa-api-production\.up\.railway\.app\/api\/marketplace\/stores/.test(marketplace),
+assert(/var API="https:\/\/trapa-api-production\.up\.railway\.app"/.test(marketplace) &&
+  /\/api\/marketplace\/stores/.test(marketplace),
   "Marketplace must load shops from the public API.");
 assert(/credentials:\s*"omit"/.test(marketplace),
   "Public marketplace discovery must not send browser credentials.");
