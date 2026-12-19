@@ -181,6 +181,15 @@ test("configured HTTPS website origin receives credentials only on an exact matc
   assert.equal(attacker.status, 403);
 });
 
+test("legacy preview origins do not receive credentialed CORS", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: "https://donatusedward132-cmyk.github.io" }
+  }), {});
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://donatusedward132-cmyk.github.io");
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), null);
+});
+
 test("custom website CORS rejects insecure or non-origin configuration", async () => {
   for (const configured of ["http://www.trapa.market", "https://www.trapa.market/path", "https://user:pass@www.trapa.market"]) {
     const response = await worker.fetch(new Request("https://trapa-api.example/health", {
