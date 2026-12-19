@@ -27,6 +27,8 @@ jobs:
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax and business MVP contract
         run: node scripts/check-html.mjs
+      - name: Validate Business Starter Kit CSV templates
+        run: node scripts/check-business-kit-csv.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
       - name: Check customer account repository syntax
