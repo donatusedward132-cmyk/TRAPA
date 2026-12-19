@@ -31,6 +31,7 @@ const required = [
   ["WhatsApp number length validation", /digits\.length<7\|\|digits\.length>15/],
   ["HTTPS website required for export", /The business website must be a valid HTTPS link/],
   ["PDF print action", /window\.print\(\)/],
+  ["PDF export validation", /validateExport\\(readForm\\(\\)\\)/],
   ["WhatsApp contact", /https:\/\/wa\.me\//],
   ["payment limitation disclosure", /does not accept payments/],
   ["cloud publishing limitation disclosure", /cloud publishing/],
