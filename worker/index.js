@@ -50,9 +50,27 @@ async function readJsonLimited(response, maxBytes = 262144) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function corsHeaders(origin) {
-  return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
+function configuredWebOrigin(env) {
+  const value = String(env.TRAPA_WEB_ORIGIN || "").trim();
+  if (!value) return "";
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" || parsed.origin !== value || parsed.username || parsed.password) return "";
+    return parsed.origin;
+  } catch {
+    return "";
+  }
+}
+
+function isAllowedOrigin(origin, env) {
+  const webOrigin = configuredWebOrigin(env);
+  return ALLOWED_ORIGINS.has(origin) || Boolean(webOrigin && origin === webOrigin);
+}
+
+function corsHeaders(origin, env) {
+  const webOrigin = configuredWebOrigin(env);
+  const headers = {
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin, env) ? origin : "null",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin",
@@ -60,22 +78,24 @@ function corsHeaders(origin) {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer"
   };
+  if (webOrigin && origin === webOrigin) headers["Access-Control-Allow-Credentials"] = "true";
+  return headers;
 }
 
 function json(data, status, origin) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) }
+    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin, env) }
   });
 }
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+    if (origin && !isAllowedOrigin(origin, env)) return json({ error: "Origin not allowed." }, 403, origin);
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
     }
 
     const url = new URL(request.url);
@@ -292,7 +312,7 @@ export default {
       if (accountPool && accountToken) {
         try { await revokeAccountSession(accountPool, accountToken); } catch { /* Cookie is still cleared. */ }
       }
-      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": formatExpiredSessionCookie(), ...corsHeaders(origin) } });
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": formatExpiredSessionCookie(), ...corsHeaders(origin, env) } });
     }
 
     if (url.pathname === "/api/account/me" && request.method === "GET") {
