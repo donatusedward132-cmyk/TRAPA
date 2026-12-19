@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071426">
+<title>TRAPA Storefront Studio</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10243a;--line:#2d4964;--muted:#a9bdd0;--cyan:#63d9e8;--white:#f5f8fc}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1100px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{color:var(--cyan);font-weight:950;letter-spacing:.2em;text-decoration:none}.back{color:var(--muted);text-decoration:none}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:20px}.eyebrow{color:var(--cyan);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;font-weight:850}h1{font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.08;margin:8px 0 12px}h2{font-size:1.2rem;margin:4px 0 14px}p{color:var(--muted)}label{display:block;font-weight:700;margin:14px 0 6px}input,textarea,select{width:100%;padding:12px;border:1px solid #45617b;border-radius:9px;background:#08182a;color:#fff;font:inherit}textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns:1fr 130px;gap:10px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.btn{border:0;border-radius:9px;padding:12px 15px;font:inherit;font-weight:800;background:var(--cyan);color:#061522;cursor:pointer}.btn.secondary{background:#1b3855;color:#fff;border:1px solid #45617b}.preview{background:#f6f8fb;color:#15263a;border-radius:14px;padding:22px;min-height:320px}.preview h2{font-size:1.7rem;margin:12px 0 2px;color:#13283e}.preview p{color:#53667a}.preview-item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e0e6ec;color:#24384d}.preview .contact{margin-top:18px;padding:12px;border-radius:10px;background:#e9f7f8;color:#14515a}.hint{font-size:.82rem;color:var(--muted)}.status{min-height:24px;color:var(--cyan);font-size:.9rem}.foot{margin-top:20px;color:var(--muted);font-size:.83rem}@media(max-width:760px){.layout{grid-template-columns:1fr}.wrap{padding:14px}.panel{padding:16px}.row{grid-template-columns:1fr 110px}}@media print{body{background:#fff}.top,.form-panel,.actions,.foot,.eyebrow.page-eyebrow{display:none!important}.wrap{padding:0}.layout{display:block}.preview{box-shadow:none;border:0;min-height:0;padding:12px}.preview h2{font-size:26px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="./">TRAPA</a><a class="back" href="./">← Back to TRAPA</a></header>
+<div class="eyebrow page-eyebrow">TRAPA business tool · Free preview</div><h1>Build your mini storefront.</h1><p class="hint">Enter your public business details and products. Your draft stays in this browser. Download a standalone HTML page or print it as a PDF.</p>
+<div class="layout">
+<section class="panel form-panel">
+<div class="eyebrow">01 · Business details</div>
+<label for="business">Business name</label><input id="business" maxlength="80" placeholder="For example: Don C Fragrances">
+<label for="category">Business type</label><select id="category"><option>Retail shop</option><option>Beauty and fragrance</option><option>Food and catering</option><option>Clothing and fashion</option><option>Professional services</option><option>Creative business</option><option>Other</option></select>
+<label for="tagline">Short introduction</label><textarea id="tagline" maxlength="220" placeholder="Tell customers what you sell or what service you provide."></textarea>
+<label for="location">Town or service area</label><input id="location" maxlength="90" placeholder="For example: Durban, South Africa">
+<label for="contact">Public contact number or WhatsApp</label><input id="contact" maxlength="40" placeholder="Enter a number customers can use">
+<label for="email">Business email (optional)</label><input id="email" type="email" maxlength="120" placeholder="business@example.com">
+<div class="eyebrow" style="margin-top:24px">02 · Your products or services</div>
+<div class="row"><div><label for="item1">Item 1 name</label><input id="item1" maxlength="70" placeholder="Product or service"></div><div><label for="price1">Price (R)</label><input id="price1" inputmode="decimal" maxlength="14" placeholder="120"></div></div>
+<div class="row"><div><label for="item2">Item 2 name</label><input id="item2" maxlength="70" placeholder="Product or service"></div><div><label for="price2">Price (R)</label><input id="price2" inputmode="decimal" maxlength="14" placeholder="85"></div></div>
+<div class="row"><div><label for="item3">Item 3 name</label><input id="item3" maxlength="70" placeholder="Product or service"></div><div><label for="price3">Price (R)</label><input id="price3" inputmode="decimal" maxlength="14" placeholder="250"></div></div>
+<div class="actions"><button class="btn" id="refresh" type="button">Update preview</button><button class="btn secondary" id="download" type="button">Download storefront</button><button class="btn secondary" id="print" type="button">Print / Save PDF</button></div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<p class="hint">This preview does not accept orders or payments. Do not enter private information, bank details or customer data.</p>
+</section>
+<section class="panel">
+<div class="eyebrow">03 · Live preview</div><h2>Your storefront</h2>
+<div class="preview" id="preview">
+<div style="font-size:.75rem;letter-spacing:.13em;font-weight:900;color:#167887">YOUR BUSINESS</div>
+<h2 id="pvBusiness">Your business name</h2><div id="pvCategory" style="font-size:.78rem;color:#748397">Retail shop</div>
+<p id="pvTagline">Your short business introduction will appear here.</p><div id="pvItems"><div class="preview-item"><span>Your first product</span><strong>Price</strong></div></div>
+<div class="contact" id="pvContact">Add a public contact number to help customers reach you.</div><p id="pvLocation" style="font-size:.82rem"></p>
+</div>
+<p class="hint">The downloaded page is a simple static catalogue. You can share the file directly or upload it to a website host.</p>
+</section>
+</div>
+<footer class="foot">TRAPA Storefront Studio · Free preview. Your entries stay on this device unless you choose to download the page.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fields=["business","category","tagline","location","contact","email","item1","price1","item2","price2","item3","price3"];
+const clean=value=>String(value||"").trim();
+const escapeHtml=value=>clean(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+function data(){return Object.fromEntries(fields.map(id=>[id,clean($(id).value)]));}
+function items(d){return [1,2,3].map(n=>({name:d["item"+n],price:d["price"+n]})).filter(x=>x.name);}
+function render(){
+ const d=data(), list=items(d);
+ $("pvBusiness").textContent=d.business||"Your business name";
+ $("pvCategory").textContent=d.category;
+ $("pvTagline").textContent=d.tagline||"Your short business introduction will appear here.";
+ $("pvItems").innerHTML=list.length?list.map(x=>'<div class="preview-item"><span>'+escapeHtml(x.name)+'</span><strong>'+(x.price?"R"+escapeHtml(x.price):"Ask for price")+'</strong></div>').join(""):'<div class="preview-item"><span>Add your first product</span><strong>Price</strong></div>';
+ $("pvContact").textContent=d.contact?"WhatsApp / Call: "+d.contact:(d.email?"Email: "+d.email:"Add a public contact number to help customers reach you.");
+ $("pvLocation").textContent=d.location?"Serving: "+d.location:"";
+ return {d,list};
+}
+function makePage(d,list){
+ const rows=list.map(x=>'<div class="item"><span>'+escapeHtml(x.name)+'</span><strong>'+(x.price?"R"+escapeHtml(x.price):"Ask for price")+'</strong></div>').join("");
+ const contact=[d.contact?'WhatsApp / Call: '+escapeHtml(d.contact):'',d.email?'Email: '+escapeHtml(d.email):''].filter(Boolean).join(" · ")||"Contact details coming soon";
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10243a"><title>'+escapeHtml(d.business||"Business Catalogue")+'</title><style>*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef3f7;color:#172b40;font:16px/1.6 system-ui,sans-serif}.card{max-width:680px;margin:5vh auto;background:#fff;padding:28px;border-radius:18px;box-shadow:0 12px 35px #18324d18}.brand{font-size:12px;letter-spacing:.16em;font-weight:900;color:#147b88}h1{margin:12px 0 0;font-size:32px;line-height:1.12}.type{color:#728195;font-size:13px}.intro{color:#526579}.item{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #e4eaf0}.contact{background:#e9f7f8;color:#14515a;border-radius:10px;padding:14px;margin-top:20px}.area{color:#728195;font-size:13px}@media(max-width:520px){body{padding:10px}.card{padding:20px;margin:12px auto}h1{font-size:26px}}</style><main class="card"><div class="brand">BUSINESS CATALOGUE</div><h1>'+escapeHtml(d.business||"Your Business")+'</h1><div class="type">'+escapeHtml(d.category)+'</div><p class="intro">'+escapeHtml(d.tagline||"Welcome to our business.")+'</p>'+(rows||'<p>Contact us for products and services.</p>')+'<div class="contact">'+contact+'</div>'+(d.location?'<p class="area">Serving: '+escapeHtml(d.location)+'</p>':'')+'<p class="area">Made with TRAPA Storefront Studio</p></main></html>';
+}
+fields.forEach(id=>$(id).addEventListener("input",render));
+$("refresh").addEventListener("click",()=>{render();$("status").textContent="Preview updated.";});
+$("download").addEventListener("click",()=>{const {d,list}=render();const html=makePage(d,list);const blob=new Blob([html],{type:"text/html;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(d.business||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("status").textContent="Your storefront file has been created on this device.";});
+$("print").addEventListener("click",()=>{render();window.print();});
+render();
+</script>
+</body></html>
