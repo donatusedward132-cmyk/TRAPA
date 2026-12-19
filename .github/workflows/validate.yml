@@ -43,6 +43,8 @@ jobs:
         run: node --test worker/founder-revenue-api.test.js
       - name: Check TRAPA digital product checkout API
         run: node --check worker/digital-product-api.js && node --test worker/digital-product-api.test.js
+      - name: Check private digital product delivery API
+        run: node --check worker/digital-product-delivery.js && node --test worker/digital-product-delivery.test.js
       - name: Check verified payment webhook syntax
         run: node --check worker/paystack-webhook.js
       - name: Test verified payment webhook and ledger safety
