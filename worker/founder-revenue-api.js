@@ -15,6 +15,11 @@ function amount(value) {
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function signedAmount(value) {
+  const parsed = Number(value ?? 0);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 // The caller must pass the result of the existing private founder session check.
 export async function handleFounderRevenueRequest(request, env, authorized) {
   const url = new URL(request.url);
@@ -42,8 +47,8 @@ export async function handleFounderRevenueRequest(request, env, authorized) {
     `);
     const row = result.rows?.[0] || {};
     const total = amount(row.total_gross_cents);
-    const today = amount(row.today_gross_cents);
-    const month = amount(row.month_gross_cents);
+    const today = signedAmount(row.today_gross_cents);
+    const month = signedAmount(row.month_gross_cents);
     const count = amount(row.verified_transactions);
     if ([total, today, month, count].some(value => value === null)) {
       return json({ error: "Revenue records returned an invalid amount." }, 503);
