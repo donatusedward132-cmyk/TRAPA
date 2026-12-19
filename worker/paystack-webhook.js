@@ -47,7 +47,8 @@ export async function handlePaystackWebhook(request,env) {
     const transactionReference=typeof refundEvent.transaction_reference==="string"?refundEvent.transaction_reference:"";
     const refundReference=typeof refundEvent.refund_reference==="string"?refundEvent.refund_reference:"";
     const refundAmount=typeof refundEvent.amount==="string"&&/^\d+$/.test(refundEvent.amount)?Number(refundEvent.amount):refundEvent.amount;
-    if(!transactionReference.startsWith("trapa_product_")||!refundReference||refundReference.length>128||
+    if(!transactionReference.startsWith("trapa_product_")) return json({received:true,ignored:true},200);
+    if(!refundReference||refundReference.length>128||
        !Number.isSafeInteger(refundAmount)||refundAmount<=0||refundEvent.currency!=="ZAR") {
       return json({error:"Digital product refund event details are invalid."},400);
     }
