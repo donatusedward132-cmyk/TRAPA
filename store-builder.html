@@ -85,6 +85,15 @@ async function saveToAccount(){
    :await accountApi("/api/business/projects",{method:"POST",body:JSON.stringify({title,payload:d})});
   $("status").textContent="Your storefront is saved securely in your TRAPA account.";
    return result.project?.id || match?.id || null;
+ }catch(error){$("status").textContent=error.message;return null;}
+}
+async function publishStorefront(){
+ const projectId=await saveToAccount();
+ if(!projectId)return;
+ try{
+  const result=await accountApi("/api/business/storefronts/"+projectId+"/publish",{method:"POST",body:"{}"});
+  const link=location.origin+location.pathname.replace("store-builder.html","storefront.html")+"?shop="+encodeURIComponent(result.slug);
+  $("status").textContent="Your storefront is published. Share this link with customers: "+link;
  }catch(error){$("status").textContent=error.message;}
 }
 async function loadFromAccount(){
