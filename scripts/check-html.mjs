@@ -25,17 +25,22 @@ assert(/<meta\s+name="description"/i.test(homepage), "Homepage description is mi
 assert(/rel="canonical"/i.test(homepage), "Homepage canonical URL is missing.");
 assert(/href="marketplace\//i.test(homepage), "Homepage marketplace link is missing.");
 assert(/href="studio\//i.test(homepage), "Homepage business storefront link is missing.");
-assert(/sample listings are not real sellers or live stock/i.test(homepage),
-  "Homepage must clearly identify sample listings as demonstrations.");
+assert(/marketplace is being connected to published seller storefronts/i.test(homepage),
+  "Homepage must describe the published-shop marketplace accurately.");
 assert(/checkout, subscriptions and international payment processing are not connected yet/i.test(homepage),
   "Homepage must not imply that checkout or subscriptions are live.");
 
 assert(/id="query"/.test(marketplace), "Marketplace search control is missing.");
 assert(/id="category"/.test(marketplace), "Marketplace category filter is missing.");
 assert(/id="products"/.test(marketplace), "Marketplace product results container is missing.");
-assert(/not live inventory/i.test(marketplace), "Marketplace must label demo listings as not live inventory.");
-assert(/No real shops or live stock are connected yet/i.test(marketplace),
-  "Marketplace must explain that demo listings are not real shops.");
+assert(/api\.trapa-api-production\.up\.railway\.app\/api\/marketplace\/stores/.test(marketplace),
+  "Marketplace must load shops from the public API.");
+assert(/credentials:\s*"omit"/.test(marketplace),
+  "Public marketplace discovery must not send browser credentials.");
+assert(/Loading published shops/i.test(marketplace),
+  "Marketplace must show its published-shop loading state.");
+assert(/No published shops match this search yet/i.test(marketplace),
+  "Marketplace must handle an empty published-shop catalogue.");
 assert(/addEventListener\(["']input["']/.test(marketplace),
   "Marketplace search input is not wired.");
 assert(/addEventListener\(["']change["']/.test(marketplace),
@@ -55,6 +60,6 @@ for (const [filename, html] of [["index.html", homepage], ["marketplace/index.ht
 }
 
 console.log(
-  "Validated TRAPA homepage and marketplace metadata, navigation, demo-data disclosures, marketplace controls, inline JavaScript syntax, unique ids, and absence of remote scripts. " +
+  "Validated TRAPA homepage and marketplace metadata, navigation, published-shop API integration, marketplace controls, inline JavaScript syntax, unique ids, and absence of remote scripts. " +
   "Homepage application scripts: " + homepageScripts + "; marketplace application scripts: " + marketplaceScripts + "."
 );
