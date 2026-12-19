@@ -61,6 +61,7 @@ test("install caches the public business app shell and storefront builder", asyn
     new URL("./orders.html", scope).href,
     new URL("./business-starter-kit.html", scope).href,
     new URL("./invoice-maker.html", scope).href,
+    new URL("./business-profit-calculator.html", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());
@@ -105,6 +106,13 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   assert.ok(kitResponsePromise);
   const kitResponse = await kitResponsePromise;
   assert.equal(await kitResponse.text(), "shell");
+
+  const calculatorRequest = new Request(new URL("./business-profit-calculator.html", scope));
+  let calculatorResponsePromise;
+  handlers.get("fetch")({ request: calculatorRequest, respondWith(promise) { calculatorResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
+  assert.ok(calculatorResponsePromise);
+  const calculatorResponse = await calculatorResponsePromise;
+  assert.equal(await calculatorResponse.text(), "shell");
 
   const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
   let invoiceResponsePromise;
