@@ -145,7 +145,7 @@ export async function handleBusinessAccountRequest(request, env, origin) {
       return response({ error: "Sign-in link is invalid or expired." }, 400, origin);
     }
     if (error instanceof SyntaxError || error instanceof TypeError || error instanceof RangeError) {
-      return response({ error: error instanceof RangeError ? "Request is too large." : "Please check the details and try again." }, 400, origin);
+      return response({ error: error instanceof RangeError ? "Request is too large." : "Please check the details and try again." }, error instanceof RangeError ? 413 : 400, origin);
     }
     return response({ error: "TRAPA could not complete this account request. Please try again later." }, 503, origin);
   }
