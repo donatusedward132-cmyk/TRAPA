@@ -15,6 +15,23 @@ Storefront Studio is the first planned TRAPA business-customer product. It helps
 - Download a standalone HTML storefront page.
 - Print the preview or save it as PDF using the device's print dialog.
 
+
+## Marketplace direction agreed for the next product stage
+
+TRAPA is intended to grow from individual storefront creation into a multi-seller shopping marketplace. Independent shops should own and maintain their listings; TRAPA provides discovery and routes customers to the seller.
+
+Build in this order:
+
+1. **Seller storefronts:** finish the business profile and product catalogue foundation.
+2. **Marketplace discovery:** create customer-facing categories, search, product cards, product details, seller profiles and clear contact / website / physical-store links.
+3. **Seller trust and listing quality:** add seller verification workflow, listing review/reporting, stock and price update timestamps, location/service-area information, and clear policies. Do not label sellers as verified until checks are actually completed.
+4. **Orders and checkout:** only after seller and customer workflows, delivery/collection rules, support, refunds, and payment-provider requirements are defined.
+5. **Verified revenue accounting:** record provider-confirmed payment events and calculate any disclosed seller fees/commissions; never treat an unverified checkout redirect as money received.
+
+The first public discovery release can direct customers to a seller's WhatsApp, phone, website or physical shop. It must clearly say that payment and fulfilment happen with the seller unless TRAPA later implements and verifies in-platform checkout.
+
+This roadmap is product direction, not a claim that marketplace search, seller onboarding, checkout or payments have been implemented. Keep all stages on the development branch until reviewed and approved for release.
+
 ## Explicitly not implemented
 
 - Public hosting or a TRAPA-hosted business URL.
