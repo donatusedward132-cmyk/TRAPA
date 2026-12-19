@@ -37,6 +37,10 @@ jobs:
         run: node --test worker/email-delivery.test.js
       - name: Check storefront order API when present
         run: if test -f worker/storefront-order-api.js; then node --check worker/storefront-order-api.js && node --test worker/storefront-order-api.test.js; fi
+      - name: Check founder revenue API syntax
+        run: node --check worker/founder-revenue-api.js
+      - name: Test private founder revenue summary
+        run: node --test worker/founder-revenue-api.test.js
       - name: Check verified payment webhook syntax
         run: node --check worker/paystack-webhook.js
       - name: Test verified payment webhook and ledger safety

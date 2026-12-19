@@ -1,6 +1,7 @@
 import { handleBusinessAccountRequest } from "./business-account-api.js";
 import { handleStorefrontOrderRequest } from "./storefront-order-api.js";
 import { handlePaystackWebhook } from "./paystack-webhook.js";
+import { handleFounderRevenueRequest } from "./founder-revenue-api.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -126,6 +127,12 @@ export default {
       const data = await verifyValue(payload, signature);
       return data && data.login === founderLogin ? data : null;
     };
+    if (url.pathname === "/api/founder/revenue") {
+      const founderAuthorized = oauthReady && Boolean(await session());
+      const revenueResponse = await handleFounderRevenueRequest(request, env, founderAuthorized);
+      if (revenueResponse) return revenueResponse;
+    }
+
     const htmlResponse = (html, status = 200, extraHeaders = {}) => new Response(html, {
       status,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", ...extraHeaders }
@@ -155,7 +162,27 @@ export default {
           subscriberRows = "<p>Subscriber records could not be loaded. The database may still be starting or the list has not been created.</p>";
         }
       }
-      return htmlResponse("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>TRAPA Founder Money Dashboard</title><style>*{box-sizing:border-box}body{margin:0;background:#071321;color:#edf6ff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:920px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-size:13px;letter-spacing:.18em;color:#66dce9;font-weight:800}.sub{color:#9fb4c9}.status{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #80663a;border-radius:99px;color:#ffd58a;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e9a83e}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:22px 0 8px}.intro{color:#aebfd0;margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:#10243a;border:1px solid #29435d;border-radius:16px;padding:19px;min-height:126px}.metric .label{color:#9fb4c9;font-size:14px}.metric .amount{font-size:30px;font-weight:750;letter-spacing:-.03em;margin-top:10px}.metric.primary{border-color:#286b79;background:linear-gradient(145deg,#103247,#10243a)}.note{margin-top:18px;padding:17px 18px;border:1px solid #65502d;background:#211d16;border-radius:14px;color:#f0d9ad}.note strong{display:block;color:#ffe0a3;margin-bottom:4px}.small{font-size:13px;color:#9fb4c9;margin-top:22px}.actions{margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}.actions a{color:#6bdde9;text-decoration:none}.actions a:hover{text-decoration:underline}</style></head><body><main class='wrap'><div class='top'><div class='brand'>TRAPA · PRIVATE FOUNDER AREA</div><span class='status'><i class='dot'></i> Payments are not connected</span></div><h1>My money</h1><p class='intro'>A simple view of money received by TRAPA. Only your founder account can see this page.</p><section class='grid' aria-label='Founder money summary'><article class='metric primary'><div class='label'>Total received</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Received today</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>This month</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Available to withdraw</div><div class='amount'>R0.00</div></article></section><section class='note'><strong>No live payment information yet</strong>These R0.00 figures are starting placeholders, not verified earnings or a payment-provider balance. When a payment provider is connected and verified, this dashboard can show real transactions and the provider-confirmed withdrawable amount. TRAPA does not hold your money.</section><p class='small'>No payment settings or customer subscription controls are shown here. Do not enter bank details or card information on this page.</p><nav class='actions'><a href='/api/founder/logout'>Sign out</a><a href='/'>Back to TRAPA</a></nav></main></body></html>");
+      let revenueCards = { total: "Not connected", today: "Not connected", month: "Not connected", withdrawable: "Not connected" };
+      let revenueNotice = "Verified TRAPA revenue records are not connected yet. These are not earnings estimates. No withdrawable balance is available.";
+      try {
+        const revenueResponse = await handleFounderRevenueRequest(new Request(new URL("/api/founder/revenue", url.origin), { method: "GET" }), env, true);
+        const revenueData = revenueResponse ? await revenueResponse.json() : null;
+        if (revenueResponse?.ok && revenueData?.currency === "ZAR") {
+          const money = cents => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" }).format(cents / 100);
+          revenueCards = {
+            total: money(revenueData.totalReceivedCents),
+            today: money(revenueData.receivedTodayCents),
+            month: money(revenueData.receivedThisMonthCents),
+            withdrawable: "Not connected"
+          };
+          revenueNotice = "Verified platform revenue records are connected. " + Number(revenueData.verifiedTransactions).toLocaleString("en-ZA") + " verified transactions are recorded. Withdrawable balance is unavailable until a payment provider confirms settlement and a verified payout account is connected. TRAPA does not hold your money.";
+        } else if (revenueData?.error) {
+          revenueNotice = revenueData.error;
+        }
+      } catch {
+        revenueNotice = "Revenue records could not be loaded. No earnings or withdrawable balance is being estimated.";
+      }
+      return htmlResponse("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>TRAPA Founder Money Dashboard</title><style>*{box-sizing:border-box}body{margin:0;background:#071321;color:#edf6ff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:920px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-size:13px;letter-spacing:.18em;color:#66dce9;font-weight:800}.sub{color:#9fb4c9}.status{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #80663a;border-radius:99px;color:#ffd58a;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e9a83e}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:22px 0 8px}.intro{color:#aebfd0;margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:#10243a;border:1px solid #29435d;border-radius:16px;padding:19px;min-height:126px}.metric .label{color:#9fb4c9;font-size:14px}.metric .amount{font-size:30px;font-weight:750;letter-spacing:-.03em;margin-top:10px}.metric.primary{border-color:#286b79;background:linear-gradient(145deg,#103247,#10243a)}.note{margin-top:18px;padding:17px 18px;border:1px solid #65502d;background:#211d16;border-radius:14px;color:#f0d9ad}.note strong{display:block;color:#ffe0a3;margin-bottom:4px}.small{font-size:13px;color:#9fb4c9;margin-top:22px}.actions{margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}.actions a{color:#6bdde9;text-decoration:none}.actions a:hover{text-decoration:underline}</style></head><body><main class='wrap'><div class='top'><div class='brand'>TRAPA · PRIVATE FOUNDER AREA</div><span class='status'><i class='dot'></i> Payments are not connected</span></div><h1>My money</h1><p class='intro'>A simple view of money received by TRAPA. Only your founder account can see this page.</p><section class='grid' aria-label='Founder money summary'><article class='metric primary'><div class='label'>Total received</div><div class='amount'>" + revenueCards.total + "</div></article><article class='metric'><div class='label'>Received today</div><div class='amount'>" + revenueCards.today + "</div></article><article class='metric'><div class='label'>This month</div><div class='amount'>" + revenueCards.month + "</div></article><article class='metric'><div class='label'>Available to withdraw</div><div class='amount'>" + revenueCards.withdrawable + "</div></article></section><section class='note'><strong>Revenue and payout status</strong>" + revenueNotice.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\'":"&#39;"}[c])) + "</section><p class='small'>No payment settings or customer subscription controls are shown here. Do not enter bank details or card information on this page.</p><nav class='actions'><a href='/api/founder/logout'>Sign out</a><a href='/'>Back to TRAPA</a></nav></main></body></html>");
     }
 
     if (url.pathname === "/api/founder/login" && request.method === "GET") {
