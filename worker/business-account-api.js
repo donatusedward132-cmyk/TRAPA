@@ -12,7 +12,6 @@ import { readSessionCookie, formatSessionCookie, formatExpiredSessionCookie } fr
 import { sendSignInEmail } from "./email-delivery.js";
 
 const ORIGINS = new Set(["https://donatusedward132-cmyk.github.io", "https://localhost", "capacitor://localhost"]);
-const COOKIE = "__Host-trapa_session";
 const MAX_BODY = 70000;
 
 function response(data, status, origin, extra = {}) {
@@ -120,6 +119,9 @@ export async function handleBusinessAccountRequest(request, env, origin) {
     }
     return response({ error: "Method not allowed." }, 405, origin, { Allow: path.endsWith("/projects") ? "GET, POST" : "GET, POST, PUT, DELETE" });
   } catch (error) {
+    if (error instanceof Error && /invalid or expired/i.test(error.message)) {
+      return response({ error: "Sign-in link is invalid or expired." }, 400, origin);
+    }
     if (error instanceof SyntaxError || error instanceof TypeError || error instanceof RangeError) {
       return response({ error: error instanceof RangeError ? "Request is too large." : "Please check the details and try again." }, 400, origin);
     }
