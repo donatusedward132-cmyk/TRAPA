@@ -16,12 +16,13 @@
 <form id="orderForm">
 <h2>Request an order</h2>
 <label class="field">Your name<input id="customerName" maxlength="80" required autocomplete="name"></label>
+<label class="field">Email address<input id="customerEmail" type="email" maxlength="254" required autocomplete="email"></label>
 <label class="field">Phone or WhatsApp number<input id="customerContact" maxlength="40" required autocomplete="tel"></label>
 <label class="field">Note (optional)<textarea id="note" maxlength="500" placeholder="Anything the business should know?"></textarea></label>
 <button class="btn" type="submit">Send order request</button>
 </form>
 <p id="status" class="status" role="status" aria-live="polite"></p>
-<p class="notice">Your request goes to the business owner. This storefront does not collect payment. The business will contact you to confirm availability and payment arrangements. Never send card details or banking passwords in this form.</p>
+<p class="notice">Your order is saved first. If secure checkout is active, you will be redirected to Paystack to pay. If it is not active, the business can contact you to arrange payment. Never send card details or banking passwords in this form.</p>
 </main>
 <script>
 const API="https://trapa-production.up.railway.app";
@@ -59,13 +60,21 @@ $("orderForm").addEventListener("submit",async event=>{
  const items=[...$("items").querySelectorAll("input[data-key]")].map(input=>({key:input.dataset.key,quantity:Number(input.value)})).filter(item=>item.quantity>0);
  if(!items.length){$("status").textContent="Choose at least one item.";return;}
  $("status").textContent="Sending your order request…";
- const body={customerName:$("customerName").value.trim(),customerContact:$("customerContact").value.trim(),note:$("note").value.trim(),items};
+ const body={customerName:$("customerName").value.trim(),customerEmail:$("customerEmail").value.trim(),customerContact:$("customerContact").value.trim(),note:$("note").value.trim(),items};
  try{
   const slug=new URLSearchParams(location.search).get("shop");
   const response=await fetch(API+"/api/storefronts/"+encodeURIComponent(slug)+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Your order could not be sent.");
-  $("status").textContent="Order request received. Reference: "+data.order.id+". Estimated catalogue total: "+money(data.totalCents/100)+". Payment has not been taken. The business will contact you.";
+  $("status").textContent="Order received. Reference: "+data.order.id+". Total: "+money(data.totalCents/100)+". Preparing secure checkout…";
+  const checkout=await fetch(API+"/api/storefronts/"+encodeURIComponent(slug)+"/orders/"+encodeURIComponent(data.order.id)+"/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customerEmail:body.customerEmail})});
+  const payment=await checkout.json().catch(()=>({}));
+  if(checkout.ok && payment.checkoutUrl && payment.checkoutUrl.startsWith("https://checkout.paystack.com/")) {
+   $("status").textContent="Opening secure Paystack checkout…";
+   location.assign(payment.checkoutUrl);
+   return;
+  }
+  $("status").textContent="Order saved. Reference: "+data.order.id+". Total: "+money(data.totalCents/100)+". "+(payment.error||"Secure checkout is not active yet. The business can contact you to arrange payment.");
   $("orderForm").reset();
  }catch(error){$("status").textContent=error.message;}
 });

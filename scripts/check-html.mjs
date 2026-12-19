@@ -54,7 +54,9 @@ const orders = validateHtml("orders.html", [
 const storefront = validateHtml("storefront.html", [
   ["customer order form", /id="orderForm"/],
   ["customer order API", /\/api\/storefronts\//],
-  ["unpaid order disclosure", /Payment has not been taken/]
+  ["customer email field", /id="customerEmail"/],
+  ["secure Paystack checkout", /checkoutUrl/],
+  ["payment arrangement disclosure", /business can contact you to arrange payment/]
 ]);
 const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
