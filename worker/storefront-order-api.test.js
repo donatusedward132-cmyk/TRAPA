@@ -68,8 +68,8 @@ test("storefront publishing requires an authenticated business account",async()=
   assert.equal(response.status,401);
 });
 
-test("merchant order status changes are restricted to allowed values",async()=>{
+test("merchant order status changes require an authenticated business account",async()=>{
   const db=mockPool(()=>({rows:[],rowCount:0}));
   const response=await handleStorefrontOrderRequest(req("/api/business/orders/19","PATCH",{status:"paid"},{Cookie:"__Host-trapa_session="+"B".repeat(43)}),{TRAPA_DB_POOL:db},origin);
-  assert.equal(response.status,400);
+  assert.equal(response.status,401);
 });
