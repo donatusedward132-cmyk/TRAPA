@@ -90,6 +90,8 @@ test("public discovery queries only published businesses with bounded filters", 
   const pool = fakePool(() => ({ rows: [{ slug: "shop-one" }], rowCount: 1 }));
   await listPublicStorefronts(pool, { query: "perfume", countryCode: "ZA", category: "Beauty" });
   assert.match(pool.calls[0].sql, /b\.status = 'published'/);
+  assert.match(pool.calls[0].sql, /EXISTS \(/);
+  assert.match(pool.calls[0].sql, /l\.title ILIKE/);
   assert.deepEqual(pool.calls[0].params, ["perfume", "ZA", "Beauty"]);
   await assert.rejects(() => listPublicStorefronts(pool, { countryCode: "ZAF" }), /two-letter ISO/);
 });
