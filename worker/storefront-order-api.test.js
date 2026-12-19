@@ -34,7 +34,7 @@ test("customer order uses saved catalogue prices and records payment as unpaid",
   const body=await response.json();
   assert.equal(body.totalCents,5100);
   assert.equal(body.order.payment_status,"unpaid");
-  assert.match(body.message,/Payment has not been taken/);
+  assert.match(body.message,/no payment has been taken yet/i);
   const insert=db.calls.find(call=>call.sql.includes("INSERT INTO trapa_orders"));
   assert.equal(insert.params[7],5100);
   assert.equal(JSON.parse(insert.params[6])[0].unitPriceCents,2550);
