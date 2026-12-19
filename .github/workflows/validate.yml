@@ -33,6 +33,8 @@ jobs:
         run: node --test worker/account-repository.test.js
       - name: Test account token and email security primitives
         run: node --test worker/account-security.test.js
+      - name: Test secure sign-in email delivery
+        run: node --test worker/email-delivery.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Test service worker cache boundaries
