@@ -35,7 +35,7 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Test secure sign-in email delivery
         run: node --test worker/email-delivery.test.js
-      - name: Check business account API syntax
+      - name: Check storefront order API syntax\n        run: node --check worker/storefront-order-api.js\n      - name: Test public storefronts and customer orders\n        run: node --test worker/storefront-order-api.test.js\n      - name: Check business account API syntax
         run: node --check worker/business-account-api.js
       - name: Test customer accounts and cloud storefront API
         run: node --test worker/business-account-api.test.js
@@ -53,6 +53,6 @@ jobs:
           test -s sw.js
           test -s icon.svg
           test -s worker/index.js
-          test -s account.html
+          test -s account.html\n          test -s storefront.html\n          test -s worker/storefront-order-api.js
           test -s worker/business-account-api.js
           test -s worker/wrangler.toml
