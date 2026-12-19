@@ -13,7 +13,7 @@ export async function sendSignInEmail({
   if (typeof from !== "string" || !from.trim() || from.length > 254) {
     throw new Error("Email sender is not configured");
   }
-  if (typeof to !== "string" || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(to)) {
+  if (typeof to !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
     throw new TypeError("Invalid recipient email");
   }
 
