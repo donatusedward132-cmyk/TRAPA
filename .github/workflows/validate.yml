@@ -41,7 +41,7 @@ jobs:
         run: node --check worker/founder-revenue-api.js
       - name: Test private founder revenue summary
         run: node --test worker/founder-revenue-api.test.js
-      - name: Check verified payment webhook syntax
+      - name: Check TRAPA digital product checkout API\n        run: node --check worker/digital-product-api.js && node --test worker/digital-product-api.test.js\n      - name: Check verified payment webhook syntax
         run: node --check worker/paystack-webhook.js
       - name: Test verified payment webhook and ledger safety
         run: node --test worker/paystack-webhook.test.js
