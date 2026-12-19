@@ -40,6 +40,7 @@
 <section class="panel"><h2>How the estimate works</h2><p class="muted">Sales = selling price × quantity. Total costs = (cost per item × quantity) + other batch costs. Estimated profit = sales − total costs. Profit margin = estimated profit ÷ sales × 100.</p><p class="notice">This is a planning estimate, not accounting or tax advice. Include all relevant costs and check local tax requirements. Your figures stay in this page and are not sent to TRAPA or saved to an account.</p></section>
 </main>
 <footer class="wrap footer">TRAPA · Digital tools for ambitious small businesses.</footer>
+<script src="scripts/profit-calculator.js"></script>
 <script>
 (()=>{
  const fields=["selling-price","unit-cost","quantity","other-costs"].map(id=>document.getElementById(id));
@@ -53,11 +54,11 @@
   const [price,cost,quantity,other]=values;
   const valid=values.every(Number.isFinite)&&values.every(value=>value>=0)&&Number.isInteger(quantity);
   if(!valid){validation.textContent="Please enter valid non-negative numbers. Quantity must be a whole number.";outputs.forEach(output=>output.textContent="—");note.textContent="Correct the highlighted figures to see your estimate.";return;}
-  const sales=price*quantity,totalCosts=cost*quantity+other,profit=sales-totalCosts,margin=sales>0?profit/sales*100:null;
-  if(![sales,totalCosts,profit].every(Number.isFinite)){validation.textContent="These figures are too large to calculate safely. Please use smaller values.";outputs.forEach(output=>output.textContent="—");return;}
+  const result=window.TRAPAProfitCalculator.calculateProfit({sellingPrice:price,unitCost:cost,quantity,otherCosts:other});
+  if(!result.valid){validation.textContent=result.error;outputs.forEach(output=>output.textContent="—");note.textContent="Correct the figures to see your estimate.";return;}
   validation.textContent="Estimate updated. Your figures remain on this device.";
-  outputs[0].textContent=money(sales);outputs[1].textContent=money(totalCosts);outputs[2].textContent=money(profit);outputs[3].textContent=margin===null?"Not available":margin.toFixed(1)+"%";
-  note.textContent=profit>=0?"Estimated profit is positive before any costs you have not entered.":"Estimated loss: costs are higher than sales. Review your price, costs and quantity.";
+  outputs[0].textContent=money(result.sales);outputs[1].textContent=money(result.totalCosts);outputs[2].textContent=money(result.profit);outputs[3].textContent=result.margin===null?"Not available":result.margin.toFixed(1)+"%";
+  note.textContent=result.profit>=0?"Estimated profit is positive before any costs you have not entered.":"Estimated loss: costs are higher than sales. Review your price, costs and quantity.";
  }
  fields.forEach(field=>field.addEventListener("input",update));
  document.getElementById("reset-calculator").addEventListener("click",()=>{[150,80,10,100].forEach((value,index)=>fields[index].value=String(value));update();});
