@@ -19,8 +19,8 @@ function json(data, status, origin) {
 }
 
 function poolOf(env) {
-  return env.TRAPA_DB_POOL && typeof env.TRAPA_DB_POOL.query === "function" &&
-    typeof env.TRAPA_DB_POOL.connect === "function" ? env.TRAPA_DB_POOL : null;
+  return env.TRAPA_DB_POOL && typeof env.TRAPA_DB_POOL.query === "function"
+    ? env.TRAPA_DB_POOL : null;
 }
 
 async function readJson(request) {
@@ -108,7 +108,7 @@ export async function handleDigitalProductDeliveryRequest(request, env, origin) 
       return json({ error: "Delivery protection is unavailable or the request limit was reached. Please try again later." }, 429, origin);
     }
     const pool = poolOf(env);
-    if (!pool) return json({ error: "Purchase delivery is not available yet." }, 503, origin);
+    if (!pool || typeof pool.connect !== "function") return json({ error: "Purchase delivery is not available yet." }, 503, origin);
     const apiBase = String(env.TRAPA_PUBLIC_API_URL || "");
     let apiUrl;
     try { apiUrl = new URL(apiBase); } catch { return json({ error: "Secure delivery is not configured yet." }, 503, origin); }
