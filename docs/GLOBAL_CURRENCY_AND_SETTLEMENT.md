@@ -2,48 +2,46 @@
 
 ## Product rule
 
-TRAPA's main international customer-facing currencies are:
+TRAPA subscription checkout supports exactly these currencies:
 
 - US dollar (USD, $)
 - Euro (EUR, €)
 - British pound sterling (GBP, £)
+- South African rand (ZAR, R)
 
-South African subscription exception:
-- Customers subscribing from South Africa may be offered South African rand (ZAR, R) checkout.
-- ZAR is a local subscription-payment exception; it does not automatically become a general marketplace listing or international display currency.
-- Nigerian naira (NGN, ₦) must not be offered for TRAPA subscriptions.
-- Do not add other currencies without the owner's explicit approval.
+Customers in other countries may subscribe using USD, EUR or GBP where their payment method and the payment provider support the transaction. South African customers may also subscribe in ZAR. Do not offer Nigerian naira (NGN) or add other subscription currencies unless the owner explicitly approves.
 
 ## Currency handling
 
-- Store each listing's original amount as a decimal-safe value and its ISO 4217 currency code. Keep the general international listing/display currency options to USD, EUR and GBP; ZAR is permitted only for the South African subscription checkout exception described above.
-- Do not use floating-point arithmetic for financial calculations. Use integer minor units or a decimal library.
-- Display general international seller prices in USD, EUR or GBP and identify the currency code clearly; symbols alone can be ambiguous.
-- Offer optional approximate conversion among USD, EUR and GBP, using a reputable, timestamped exchange-rate source. Do not present ZAR as a general listing/display conversion option.
-- Always show the rate timestamp and state that converted values are estimates. The seller's selected original currency remains authoritative at enquiry/checkout.
-- Never silently change the currency or imply a converted display price is the amount the seller will receive.
-- Handle missing rates gracefully: show the original price and currency without blocking browsing.
+- Keep subscription currency choices restricted to USD, EUR, GBP and ZAR.
+- Use USD, EUR and GBP as the general international marketplace display/conversion currencies. ZAR may be shown for South African subscription pricing and receipts; do not silently imply that every listing or seller supports ZAR.
+- Store all amounts with ISO 4217 currency codes and decimal-safe arithmetic. Never use binary floating-point for financial calculations; use integer minor units or a decimal library, including correct handling of zero- and three-decimal currencies if those are introduced later.
+- Identify currencies by code as well as symbol where ambiguity is possible.
+- Any optional exchange-rate conversion must use a reputable, timestamped source, be labelled an estimate, and never silently change the actual charge or seller's authoritative price.
+- If a conversion rate is unavailable, show the supported original price and currency without blocking browsing.
 
 ## Payments and revenue accounting
 
-- Separate display-currency conversion from actual payment settlement. Offer USD, EUR and GBP where the selected provider and merchant account support them. Permit ZAR only for South African subscription checkout when the provider account, recurring-payment product and settlement route explicitly support it. Block NGN subscription checkout.
-- Record the original transaction currency, amount, provider, provider transaction ID, fees, refunds, settlement currency, exchange rate and timestamps.
-- Reconcile using authenticated provider reports and signed webhooks, never client-side events.
+- Offer USD, EUR, GBP and ZAR subscription checkout only when the selected provider, merchant account, customer country, payment method and recurring-payment product support the exact transaction.
+- Customers outside South Africa can use USD, EUR or GBP; currency availability is not a promise that every country or card will be accepted.
+- Block NGN subscription checkout.
+- Record original transaction currency and amount, provider, provider transaction ID, fees, refunds, settlement currency, exchange rate and timestamps.
+- Reconcile payments using authenticated provider reports and signed webhooks, never client-side events.
 - Maintain separate ledger categories for ads, sponsored listings, subscriptions and transaction fees.
 - Keep gross, fees, tax, refunds, net, provider-held payable and paid-out values distinct.
-- Convert dashboard totals among USD, EUR and GBP for the main global summary, with a clear rate/time and no double counting. Retain source-currency breakdowns, including any South African ZAR subscription receipts.
+- Show dashboard totals in a selected summary currency from USD, EUR or GBP, with clear rate/time and no double counting. Retain source-currency breakdowns, including ZAR receipts.
 - Do not call a provider-held balance withdrawable cash. Payout support depends on the merchant's country, verification, provider rules and bank/payout method.
 
 ## International readiness gates
 
-- Confirm country availability, prohibited/restricted businesses, merchant onboarding, supported presentment and settlement currencies, payout routes, fees, tax reporting, refunds and disputes with each provider before launch.
+- Confirm provider country availability, merchant onboarding, supported presentment and settlement currencies, recurring-payment capability, payout routes, fees, tax reporting, refunds and disputes before launch.
 - Apply local privacy, consumer-protection, advertising, tax and payment regulations.
-- Do not promise that all three currencies can be charged or paid out merely because TRAPA can display them.
+- Do not promise that a currency can be charged or paid out merely because TRAPA can display it.
 - Do not enable real payments or paid promotion until the owner approves the provider and account setup.
 
 ## Founder Dashboard
 
-The private dashboard should show a global summary in a chosen display currency from USD/EUR/GBP, plus an expandable breakdown by original currency and revenue source. Include South African ZAR subscription receipts in that source-currency breakdown. Show exchange-rate timestamps and distinguish estimates, finalized provider earnings, provider-held payable amounts and actual payouts. Do not offer NGN subscriptions.
+The private dashboard should show a global summary in a selected display currency from USD, EUR or GBP, plus an expandable breakdown by original currency and revenue source, including ZAR subscription receipts. Show exchange-rate timestamps and distinguish estimates, finalized provider earnings, provider-held payable amounts and actual payouts. Do not offer NGN subscriptions.
 
 ## Current status
 
