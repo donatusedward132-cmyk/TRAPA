@@ -1,6 +1,6 @@
 # TRAPA digital-product delivery plan
 
-Status: design only. No bucket has been created, no migration has been applied, and no customer email or download has been sent.
+Status: delivery API and customer request form are implemented in the draft branch. No bucket has been created, no migration has been applied, and no customer email or download has been sent.
 
 ## Security requirements
 
@@ -41,13 +41,13 @@ The values above are proposed application variable names only. They are not conf
 - Select and approve the product's final contents and price.
 - Build and review the actual paid ZIP; the current CSV preview is not the finished paid product.
 - Get explicit approval before creating the private Railway bucket.
-- Implement and test the download-token and email-delivery schema, API routes, and resend-safe delivery flow.
+- Review and complete testing of migration 006, the download-token API routes, customer request form, and resend-safe delivery flow. Automated tests are included in the draft branch.
 - Add refund/reversal accounting and download revocation.
-- Configure Resend sender/domain and Paystack credentials securely in Railway.
+- Configure private storage, Resend sender/domain, public API base URL, and Paystack credentials securely in Railway.
 - Apply database migrations only after backup and explicit approval.
 - Test checkout, webhook retries, duplicate email requests, token expiry, single-use behavior, refund behavior, and Android downloads in a non-production test.
 - Obtain explicit approval before merge or production deployment.
 
-## Launch gate
+## Implemented in the current draft branch\n\n- Migration 006 defines hashed, expiring one-time download grants tied to paid product orders.\n- The customer can request a link using the checkout email and TRAPA payment reference.\n- Delivery is sent through Resend and the active link is not re-sent on duplicate requests.\n- The download endpoint atomically consumes the token, verifies that the order remains paid, then streams the ZIP from private S3-compatible storage using a server-side signed request.\n- The Railway adapter reads storage and public API settings from environment variables. No credentials or bucket have been configured.\n- A customer-facing delivery request form has been added to the product preview page.\n\n## Launch gate
 
 Until every required check above is complete, the product page must continue to say that the complete kit is in development and not for sale. Checkout must remain disabled unless a final price and credentials are deliberately configured.
