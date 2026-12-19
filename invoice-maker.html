@@ -62,7 +62,7 @@ fields.forEach(id=>$(id).addEventListener("input",update));
 $("addItem").addEventListener("click",()=>addRow());
 $("printInvoice").addEventListener("click",()=>{update();window.print();});
 $("resetForm").addEventListener("click",()=>{if(!window.confirm("Clear all invoice details?"))return;fields.forEach(id=>$(id).value="");$("discount").value="0";$("invoiceNumber").value="INV-001";$("itemRows").replaceChildren();addRow();update();$("message").textContent="Invoice cleared. Nothing was uploaded to TRAPA.";});
-$("invoiceDate").value=new Date().toISOString().slice(0,10);addRow();update();
+const today=new Date();$("invoiceDate").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");addRow();update();
 if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body>
