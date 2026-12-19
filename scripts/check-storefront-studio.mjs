@@ -76,6 +76,8 @@ for (const [index, match] of marketplaceScripts.entries()) {
 for (const [name, pattern] of [
   ["product and shop search", /id="query"/],
   ["category filter", /id="category"/],
+  ["country filter", /id="country"/],
+  ["country code query", /params\.set\("country",country\)/],
   ["product results region", /id="products"/],
   ["accessible result count", /id="count"[^>]*aria-live="polite"/],
   ["published seller catalogue API", /\/api\/marketplace\/stores/],
