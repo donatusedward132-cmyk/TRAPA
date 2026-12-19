@@ -83,6 +83,14 @@ const profitCalculator = validateHtml("business-profit-calculator.html", [
   ["shared calculation function", /TRAPAProfitCalculator\.calculateProfit/],
   ["no payment collection", /not accounting or tax advice/]
 ]);
+const breakEvenCalculator = validateHtml("break-even-calculator.html", [
+  ["break-even calculator title", /Break-Even Calculator/],
+  ["fixed costs input", /id="fixed-costs"/],
+  ["break-even quantity output", /id="units"/],
+  ["tested calculation module", /scripts\/break-even-calculator\.js/],
+  ["shared calculation function", /TRAPABreakEvenCalculator\.calculateBreakEven/],
+  ["local-only privacy notice", /not sent to TRAPA/]
+]);
 const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
   ["one-time token verification", /api.account.verify/],
@@ -103,7 +111,7 @@ if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.s
   throw new Error("Invalid PWA manifest");
 }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./invoice-maker.html", "./business-profit-calculator.html", "./scripts/profit-calculator.js", "./manifest.webmanifest", "./icon.svg"]) {
+for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./invoice-maker.html", "./business-profit-calculator.html", "./scripts/profit-calculator.js", "./break-even-calculator.html", "./scripts/break-even-calculator.js", "./manifest.webmanifest", "./icon.svg"]) {
   if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
 }
-console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders, invoiceMaker, profitCalculator);
+console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders, invoiceMaker, profitCalculator, breakEvenCalculator);
