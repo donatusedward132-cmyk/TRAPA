@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { Script } from "node:vm";
 
 function validateHtml(path, requiredPatterns) {
