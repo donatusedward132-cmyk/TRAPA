@@ -29,9 +29,31 @@ function response(data, status, origin, extra = {}) {
 async function bodyJson(request) {
   const declared = Number(request.headers.get("Content-Length") || 0);
   if (declared > MAX_BODY) throw new RangeError("Request too large");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY) throw new RangeError("Request too large");
-  return JSON.parse(text);
+  const reader = request.body?.getReader();
+  if (!reader) throw new SyntaxError("Missing request body");
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY) {
+        await reader.cancel();
+        throw new RangeError("Request too large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 function dbPool(env) {
   return env.TRAPA_DB_POOL && typeof env.TRAPA_DB_POOL.query === "function" ? env.TRAPA_DB_POOL : null;
