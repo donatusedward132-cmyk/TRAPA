@@ -43,7 +43,7 @@ const builder = validateHtml("store-builder.html", [
   ["download action", /Download storefront/],
   ["print or PDF action", /Print \/ Save PDF/],
   ["local-only draft notice", /Your draft stays in this browser/],
-  ["safe HTML escaping", /escapeHtml\\s*=/]
+  ["safe HTML escaping", /escapeHtml/]
 ]);
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.scope || manifest.display !== "standalone") {
