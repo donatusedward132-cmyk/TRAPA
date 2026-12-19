@@ -60,6 +60,7 @@ test("install caches the public business app shell and storefront builder", asyn
     new URL("./storefront.html", scope).href,
     new URL("./orders.html", scope).href,
     new URL("./business-starter-kit.html", scope).href,
+    new URL("./invoice-maker.html", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());
@@ -104,6 +105,13 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   assert.ok(kitResponsePromise);
   const kitResponse = await kitResponsePromise;
   assert.equal(await kitResponse.text(), "shell");
+
+  const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
+  let invoiceResponsePromise;
+  handlers.get("fetch")({ request: invoiceRequest, respondWith(promise) { invoiceResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
+  assert.ok(invoiceResponsePromise);
+  const invoiceResponse = await invoiceResponsePromise;
+  assert.equal(await invoiceResponse.text(), "shell");
 });
 
 test("push notifications sanitize content and keep navigation inside the app scope", async () => {
