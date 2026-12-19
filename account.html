@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#10243a">
+<title>TRAPA Business Account</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#eef3f8;color:#14283e;font:16px/1.55 system-ui,sans-serif;display:grid;place-items:center;padding:18px}
+main{width:min(100%,520px);background:#fff;border:1px solid #dce5ee;border-radius:20px;padding:28px;box-shadow:0 18px 55px #10243a12}
+.brand{font-weight:900;letter-spacing:.18em;color:#147b88;font-size:13px}h1{font-size:30px;line-height:1.15;margin:14px 0 8px}p{color:#5d6f82}
+label{display:block;font-weight:700;margin:22px 0 7px}input{width:100%;padding:14px;border:1px solid #cbd6e1;border-radius:10px;font:inherit}
+button{width:100%;border:0;border-radius:10px;padding:14px;margin-top:14px;background:#102d48;color:#fff;font:700 15px system-ui;cursor:pointer}
+.status{padding:12px;border-radius:10px;background:#edf5f7;color:#194b57;min-height:44px}a{color:#147b88;font-weight:700}
+.small{font-size:13px;color:#718094}
+</style>
+</head>
+<body><main>
+<div class="brand">TRAPA</div><h1>Your business, saved in one place.</h1>
+<p>Sign in with your email to keep your business storefront drafts in your TRAPA account and access them from another device.</p>
+<form id="signIn"><label for="email">Business email</label><input id="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><button type="submit">Email me a secure sign-in link</button></form>
+<p id="status" class="status" role="status" aria-live="polite">A one-time sign-in link will be sent if email delivery is configured.</p>
+<section id="signedIn" hidden><p id="accountEmail"></p><button id="openStudio" type="button">Open Storefront Studio</button><button id="signOut" type="button">Sign out</button></section>
+<p class="small">TRAPA will never ask for your email password or bank PIN. Sign-in links expire and can only be used once.</p>
+<p><a href="./">← Back to TRAPA</a></p>
+</main>
+<script>
+const API="https://trapa-production.up.railway.app";
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const returnTo=params.get("return")==="store-builder.html"?"store-builder.html":"store-builder.html";
+function status(message){$("status").textContent=message;}
+async function api(path,options={}) {
+ const response=await fetch(API+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"TRAPA could not complete this request.");
+ return data;
+}
+async function checkSession(){
+ try{const data=await api("/api/account/me",{method:"GET"});$("signIn").hidden=true;$("signedIn").hidden=false;$("accountEmail").textContent="Signed in as "+data.email;return true;}
+ catch{$("signIn").hidden=false;$("signedIn").hidden=true;return false;}
+}
+$("signIn").addEventListener("submit",async event=>{
+ event.preventDefault();const email=$("email").value.trim();status("Requesting your secure sign-in email…");
+ try{const data=await api("/api/account/sign-in",{method:"POST",body:JSON.stringify({email})});status(data.message||"Check your email for a sign-in link.");}
+ catch(error){status(error.message);}
+});
+$("openStudio").addEventListener("click",()=>location.href="./"+returnTo);
+$("signOut").addEventListener("click",async()=>{try{await api("/api/account/logout",{method:"POST",body:"{}"});status("You have signed out.");await checkSession();}catch(error){status(error.message);}});
+(async()=>{
+ const token=new URLSearchParams(location.hash.slice(1)).get("token");
+ if(token){
+  history.replaceState(null,"",location.pathname+location.search);
+  $("signIn").hidden=true;status("Verifying your one-time sign-in link…");
+  try{await api("/api/account/verify",{method:"POST",body:JSON.stringify({token})});status("Your TRAPA business account is ready.");await checkSession();setTimeout(()=>{location.href="./"+returnTo;},700);}
+  catch(error){$("signIn").hidden=false;status(error.message);}
+ }else{await checkSession();}
+})();
+</script>
+</body></html>
