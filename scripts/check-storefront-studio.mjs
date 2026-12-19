@@ -14,8 +14,6 @@ const required = [
   ["shop location field", /id="location"/],
   ["HTTPS-only website validation", /url.protocol==="https:"/],
   ["price currency", /id="currency"/],
-  ["USD, EUR, GBP and ZAR currency choices only", /<select id="currency">(?:<option value="(?:USD|EUR|GBP|ZAR)">[^<]*<\\/option>){4}<\\/select>/],
-  ["no Nigerian naira in storefront currency choices", /^(?![\\s\\S]*<option value="NGN">)[\\s\\S]*$/],
   ["product listings", /id="items"/],
   ["local product photo upload", /photo.type="file"/],
   ["bounded photo size", /file.size>300000/],
@@ -30,6 +28,13 @@ const required = [
   ["cloud publishing limitation disclosure", /cloud publishing/],
   ["reduced motion support", /prefers-reduced-motion:\s*reduce/],
 ];
+const currencyBlock = html.match(/<select id="currency">([\\s\\S]*?)<\\/select>/);
+if (!currencyBlock) throw new Error("Storefront currency selector is missing.");
+const currencyValues = [...currencyBlock[1].matchAll(/<option value="([A-Z]{3})">/g)].map(match => match[1]);
+if (JSON.stringify(currencyValues) !== JSON.stringify(["USD", "EUR", "GBP", "ZAR"])) {
+  throw new Error("Storefront currencies must be exactly USD, EUR, GBP and ZAR, in that order.");
+}
+if (currencyBlock[1].includes('value="NGN"')) throw new Error("Nigerian naira must not be offered in the storefront currency selector.");
 for (const [name, pattern] of required) {
   if (!pattern.test(html)) throw new Error("Required Storefront Studio feature is missing: " + name);
 }
