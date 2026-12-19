@@ -9,30 +9,32 @@ test("founder revenue endpoint is not exposed without founder authorization", as
   assert.equal(response.status, 401);
 });
 
-test("founder revenue endpoint returns only TRAPA platform ledger totals", async () => {
+test("founder revenue totals subtract verified refunds from TRAPA platform sales", async () => {
   let sql = "";
   const response = await handleFounderRevenueRequest(request(), {
     TRAPA_DB_POOL: { query: async statement => {
       sql = statement;
-      return { rows: [{ total_gross_cents: "25000", today_gross_cents: "5000", month_gross_cents: "18000", verified_transactions: "3" }] };
+      return { rows: [{ total_gross_cents: "23000", today_gross_cents: "4500", month_gross_cents: "16000", verified_transactions: "3" }] };
     } }
   }, true);
   assert.equal(response.status, 200);
   assert.match(sql, /trapa_platform_revenue_ledger/);
+  assert.match(sql, /trapa_platform_revenue_refunds/);
+  assert.match(sql, /SUM\(refund_cents\)/);
   assert.doesNotMatch(sql, /trapa_orders|trapa_payment_ledger/);
   assert.deepEqual(await response.json(), {
     currency: "ZAR",
-    totalReceivedCents: 25000,
-    receivedTodayCents: 5000,
-    receivedThisMonthCents: 18000,
+    totalReceivedCents: 23000,
+    receivedTodayCents: 4500,
+    receivedThisMonthCents: 16000,
     verifiedTransactions: 3,
     availableToWithdrawCents: null,
     payoutStatus: "not_connected",
-    note: "Sales are verified revenue, not a provider-confirmed withdrawable balance."
+    note: "Verified receipts are reduced by processed refunds; this is not a provider-confirmed withdrawable balance."
   });
 });
 
-test("missing platform ledger stays unavailable instead of showing fake zero revenue", async () => {
+test("missing platform ledger or refund migration stays unavailable instead of showing fake zero revenue", async () => {
   const response = await handleFounderRevenueRequest(request(), {
     TRAPA_DB_POOL: { query: async () => { throw new Error("relation missing"); } }
   }, true);
