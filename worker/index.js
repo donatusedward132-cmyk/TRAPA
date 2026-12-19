@@ -317,7 +317,7 @@ export default {
 
     if (url.pathname === "/api/account/me" && request.method === "GET") {
       const account = await accountSession();
-      return account ? json({ account: { email: account.email } }, 200, origin)
+      return account ? json({ account: { email: account.email } }, 200, origin, env)
         : json({ error: "Sign in required." }, 401, origin, env);
     }
 
@@ -332,7 +332,7 @@ export default {
       if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
       try {
         const store = await createBusinessStorefront(accountPool, account.userId, parsed.value);
-        return store ? json({ store }, 201, origin) : json({ error: "The storefront could not be created." }, 503, origin, env);
+        return store ? json({ store }, 201, origin, env) : json({ error: "The storefront could not be created." }, 503, origin, env);
       } catch (error) {
         const invalid = error instanceof TypeError;
         return json({ error: invalid ? error.message : "The storefront could not be created." }, invalid ? 400 : 503, origin, env);
@@ -349,7 +349,7 @@ export default {
       if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
       try {
         const listing = await createBusinessListing(accountPool, account.userId, listingMatch[1], parsed.value);
-        return listing ? json({ listing }, 201, origin) : json({ error: "Storefront not found or not available to this account." }, 404, origin, env);
+        return listing ? json({ listing }, 201, origin, env) : json({ error: "Storefront not found or not available to this account." }, 404, origin, env);
       } catch (error) {
         const invalid = error instanceof TypeError;
         return json({ error: invalid ? error.message : "The listing could not be created." }, invalid ? 400 : 503, origin, env);
@@ -360,7 +360,7 @@ export default {
       if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       try {
         const store = await publishBusinessStorefront(accountPool, account.userId, publishStoreMatch[1]);
-        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found or cannot be published." }, 404, origin, env);
+        return store ? json({ store }, 200, origin, env) : json({ error: "Storefront not found or cannot be published." }, 404, origin, env);
       } catch { return json({ error: "The storefront could not be published." }, 503, origin, env); }
     }
     if (publishListingMatch && request.method === "POST") {
@@ -368,7 +368,7 @@ export default {
       if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       try {
         const listing = await publishBusinessListing(accountPool, account.userId, publishListingMatch[1], publishListingMatch[2]);
-        return listing ? json({ listing }, 200, origin) : json({ error: "Listing not found or cannot be published." }, 404, origin, env);
+        return listing ? json({ listing }, 200, origin, env) : json({ error: "Listing not found or cannot be published." }, 404, origin, env);
       } catch { return json({ error: "The listing could not be published." }, 503, origin, env); }
     }
 
@@ -397,7 +397,7 @@ export default {
         }
         const slug = url.pathname.slice("/api/marketplace/stores/".length);
         const store = await getPublicStorefront(env.TRAPA_DB_POOL, slug);
-        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found." }, 404, origin, env);
+        return store ? json({ store }, 200, origin, env) : json({ error: "Storefront not found." }, 404, origin, env);
       } catch {
         return json({ error: "Marketplace listings could not be loaded. Please try again later." }, 503, origin, env);
       }
