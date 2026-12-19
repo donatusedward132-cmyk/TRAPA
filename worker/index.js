@@ -1,6 +1,7 @@
 import { handleBusinessAccountRequest } from "./business-account-api.js";
 import { handleStorefrontOrderRequest } from "./storefront-order-api.js";
 import { handlePaystackWebhook } from "./paystack-webhook.js";
+import { handleFounderRevenueRequest } from "./founder-revenue-api.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -126,6 +127,12 @@ export default {
       const data = await verifyValue(payload, signature);
       return data && data.login === founderLogin ? data : null;
     };
+    if (url.pathname === "/api/founder/revenue") {
+      const founderAuthorized = oauthReady && Boolean(await session());
+      const revenueResponse = await handleFounderRevenueRequest(request, env, founderAuthorized);
+      if (revenueResponse) return revenueResponse;
+    }
+
     const htmlResponse = (html, status = 200, extraHeaders = {}) => new Response(html, {
       status,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", ...extraHeaders }
