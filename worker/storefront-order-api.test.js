@@ -36,8 +36,8 @@ test("customer order uses saved catalogue prices and records payment as unpaid",
   assert.equal(body.order.payment_status,"unpaid");
   assert.match(body.message,/Payment has not been taken/);
   const insert=db.calls.find(call=>call.sql.includes("INSERT INTO trapa_orders"));
-  assert.equal(insert.params[6],5100);
-  assert.equal(JSON.parse(insert.params[5])[0].unitPriceCents,2550);
+  assert.equal(insert.params[7],5100);
+  assert.equal(JSON.parse(insert.params[6])[0].unitPriceCents,2550);
 });
 
 test("customer cannot submit a forged price or unknown catalogue item",async()=>{
