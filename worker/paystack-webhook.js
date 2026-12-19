@@ -73,7 +73,7 @@ export async function handlePaystackWebhook(request,env) {
           [reference]
         );
         const order=found.rows?.[0];
-        if(!order||order.payment_provider!=="paystack"||order.currency!=="ZAR"||order.amount_cents!==payment.amount_cents && order.amount_cents!==payment.amount) {
+        if(!order||order.payment_provider!=="paystack"||order.currency!=="ZAR"||order.amount_cents!==payment.amount) {
           await client.query("ROLLBACK");
           return json({error:"Payment does not match a TRAPA digital product order."},409);
         }
