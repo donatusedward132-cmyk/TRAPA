@@ -31,54 +31,87 @@
 </head>
 <body>
 <div class="wrap">
-<header class="top"><div class="brand">TRA<span>PA</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="sell" href="../sell/">Sell with TRAPA</a><a class="sell" href="../studio/">Build preview</a><span class="pill">Marketplace preview · Demo listings</span></div></header>
+<header class="top"><div class="brand">TRA<span>PA</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="sell" href="../sell/">Sell with TRAPA</a><a class="sell" href="../studio/">Build preview</a><span class="pill">Marketplace · Published shops</span></div></header>
 <main>
 <section class="hero"><div class="eyebrow">Discover independent shops</div><h1>Find what you're looking for.</h1><p class="muted">Explore products from different businesses. Contact the seller, visit their website or find their shop to complete your purchase.</p>
-<div class="search"><input id="query" type="search" maxlength="80" placeholder="Search bags, shoes, perfume..." aria-label="Search products and shops"><select id="category" aria-label="Filter by category"><option value="All">All categories</option><option value="Fashion">Fashion</option><option value="Beauty">Beauty</option><option value="Electronics">Electronics</option><option value="Home">Home</option></select></div>
+<div class="search"><input id="query" type="search" maxlength="80" placeholder="Search products and shops..." aria-label="Search products and shops"><select id="category" aria-label="Filter by category"><option value="All">All categories</option><option value="Fashion">Fashion</option><option value="Beauty">Beauty</option><option value="Electronics">Electronics</option><option value="Home">Home</option></select></div>
 <nav class="categories" aria-label="Popular categories"><button type="button" data-category="All" aria-pressed="true">All</button><button type="button" data-category="Fashion" aria-pressed="false">Fashion</button><button type="button" data-category="Beauty" aria-pressed="false">Beauty</button><button type="button" data-category="Electronics" aria-pressed="false">Electronics</button><button type="button" data-category="Home" aria-pressed="false">Home</button></nav>
 </section>
-<section aria-labelledby="results-title"><div class="section-head"><div><h2 id="results-title">Explore products</h2><p class="muted" id="count" aria-live="polite">Demo listings</p></div><span class="muted">Example prices in ZAR</span></div><div class="grid" id="products"></div></section>
-<section class="info"><h2>How buying works</h2><p class="muted">Choose a product, check the seller's details, then contact the shop or visit its website or physical location. These sample listings are for demonstration only. No real shops or live stock are connected yet, and TRAPA does not take payments or orders in this preview.</p></section>
+<section aria-labelledby="results-title"><div class="section-head"><div><h2 id="results-title">Explore products</h2><p class="muted" id="count" aria-live="polite">Demo listings</p></div><span class="muted">Prices shown in seller currency</span></div><div class="grid" id="products"></div><section class="info" id="store-details" hidden aria-live="polite"></section></section>
+<section class="info"><h2>How buying works</h2><p class="muted">Choose a published shop, review its products and contact the seller directly. Payment and fulfilment are arranged with the seller. TRAPA does not currently take payments or orders.</p></section>
 </main>
-<footer class="foot">TRAPA Marketplace · Development preview. Seller registration, real product listings, stock updates, checkout and payment processing are not connected.</footer>
+<footer class="foot">TRAPA Marketplace · Published seller catalogue. Checkout and payment processing are not connected.</footer>
 </div>
-<script>
-(function(){
+<script>(function(){
 "use strict";
-var demo=[
-{category:"Fashion",name:"Everyday leather handbag",price:"R450",seller:"Sample Fashion Shop",symbol:"👜",detail:"A simple everyday bag.",phone:"",website:""},
-{category:"Fashion",name:"Classic casual sneakers",price:"R699",seller:"Example Shoe Store",symbol:"👟",detail:"Comfortable casual footwear.",phone:"",website:""},
-{category:"Beauty",name:"Signature fragrance",price:"R350",seller:"Demo Fragrance Boutique",symbol:"🧴",detail:"A sample fragrance listing.",phone:"",website:""},
-{category:"Electronics",name:"Wireless headphones",price:"R599",seller:"Sample Tech Corner",symbol:"🎧",detail:"A sample electronics listing.",phone:"",website:""},
-{category:"Home",name:"Decorative table lamp",price:"R420",seller:"Example Home Finds",symbol:"💡",detail:"A sample homeware listing.",phone:"",website:""},
-{category:"Fashion",name:"Travel backpack",price:"R520",seller:"Sample Fashion Shop",symbol:"🎒",detail:"A practical carry bag.",phone:"",website:""}
-];
+var API="https://trapa-api-production.up.railway.app";
 var $=function(id){return document.getElementById(id);};
-function render(){
-var q=$("query").value.trim().toLowerCase(),cat=$("category").value;
-var selected=demo.filter(function(p){return (cat==="All"||p.category===cat)&&[p.name,p.seller,p.category,p.detail].join(" ").toLowerCase().includes(q);});
-var host=$("products");host.textContent="";
-$("count").textContent=selected.length+" example listing"+(selected.length===1?"":"s")+" · not live inventory";
-if(!selected.length){var empty=document.createElement("div");empty.className="empty";empty.textContent="No matching demo products. Try another search or category.";host.appendChild(empty);return;}
-selected.forEach(function(p){
-var card=document.createElement("article");card.className="card";
-var photo=document.createElement("div");photo.className="photo";photo.setAttribute("aria-hidden","true");photo.textContent=p.symbol;
-var body=document.createElement("div");body.className="body";
-var category=document.createElement("div");category.className="category";category.textContent=p.category;
-var name=document.createElement("div");name.className="name";name.textContent=p.name;
-var price=document.createElement("div");price.className="price";price.textContent=p.price;
-var seller=document.createElement("div");seller.className="seller";seller.textContent="Seller: "+p.seller;
-var actions=document.createElement("div");actions.className="actions";
-var placeholder=document.createElement("span");placeholder.className="muted";placeholder.style.fontSize=".8rem";placeholder.textContent="Seller contact will appear when a real shop joins.";
-actions.appendChild(placeholder);
-body.append(category,name,price,seller,actions);card.append(photo,body);host.appendChild(card);
-});
+var state={request:0};
+function el(tag,cls,value){var n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
+function safeHttps(value){try{var u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}}
+function money(value,currency){if(value===null||value===undefined||value==="")return "Contact seller for price";var n=Number(value);if(!Number.isFinite(n))return "Contact seller for price";try{return new Intl.NumberFormat(undefined,{style:"currency",currency:currency||"USD",maximumFractionDigits:3}).format(n);}catch{return String(value)+" "+(currency||"");}}
+function setMessage(message){var host=$("products");host.textContent="";host.append(el("div","empty",message));$("count").textContent=message;}
+function renderStores(stores){
+ var host=$("products");host.textContent="";
+ $("count").textContent=stores.length+" published shop"+(stores.length===1?"":"s");
+ if(!stores.length){setMessage("No published shops match this search yet. Try another search or check back as businesses join TRAPA.");return;}
+ stores.forEach(function(store){
+  var card=el("article","card"),photo=el("div","photo","🏪"),body=el("div","body");
+  photo.setAttribute("aria-hidden","true");
+  body.append(el("div","category",store.category||"Business"),el("div","name",store.business_name||"TRAPA seller"));
+  if(store.tagline)body.append(el("p","muted",store.tagline));
+  body.append(el("div","seller",[store.location_text,store.country_code].filter(Boolean).join(" · ")||"Location not provided"));
+  var actions=el("div","actions"),view=el("button","seller-link","View shop");
+  view.type="button";view.addEventListener("click",function(){loadStore(store.slug);});
+  actions.append(view);body.append(actions);card.append(photo,body);host.append(card);
+ });
 }
-$("query").addEventListener("input",render);$("category").addEventListener("change",function(){document.querySelectorAll("[data-category]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.category===$("category").value));});render();});
-document.querySelectorAll("[data-category]").forEach(function(button){button.addEventListener("click",function(){$("category").value=button.dataset.category;document.querySelectorAll("[data-category]").forEach(function(b){b.setAttribute("aria-pressed",String(b===button));});render();});});
-render();
-if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js").catch(function(){});}
-})();
-</script>
+async function loadStores(){
+ var request=++state.request,params=new URLSearchParams(),q=$("query").value.trim(),category=$("category").value;
+ if(q)params.set("q",q);if(category!=="All")params.set("category",category);
+ setMessage("Loading published shops…");
+ try{
+  var response=await fetch(API+"/api/marketplace/stores?"+params.toString(),{headers:{"Accept":"application/json"},credentials:"omit",cache:"no-store"});
+  var body=await response.json().catch(function(){return {};});
+  if(request!==state.request)return;
+  if(!response.ok)throw new Error(body.error||"Marketplace is not available yet.");
+  renderStores(Array.isArray(body.stores)?body.stores:[]);
+ }catch(error){if(request!==state.request)return;setMessage(error.message==="Failed to fetch"?"The live shop catalogue is not connected yet. Please check back soon.":(error.message||"Shops could not be loaded. Please try again."));}
+}
+function addLink(parent,label,url){var safe=safeHttps(url);if(!safe)return;var a=el("a","secondary",label);a.href=safe;a.target="_blank";a.rel="noopener noreferrer";parent.append(a);}
+async function loadStore(slug){
+ var panel=$("store-details");panel.hidden=false;panel.textContent="Loading shop…";
+ try{
+  var response=await fetch(API+"/api/marketplace/stores/"+encodeURIComponent(slug),{headers:{"Accept":"application/json"},credentials:"omit",cache:"no-store"});
+  var body=await response.json().catch(function(){return {};});
+  if(!response.ok||!body.store)throw new Error(body.error||"This shop could not be loaded.");
+  var store=body.store;panel.textContent="";
+  panel.append(el("div","eyebrow","TRAPA SHOP"),el("h2","",store.business_name||"Shop"));
+  if(store.tagline)panel.append(el("p","",store.tagline));
+  if(store.description)panel.append(el("p","muted",store.description));
+  if(store.location_text||store.country_code)panel.append(el("p","seller",[store.location_text,store.country_code].filter(Boolean).join(" · ")));
+  var contact=el("div","actions"),digits=String(store.whatsapp_number||"").replace(/[^0-9]/g,"");
+  if(digits.length>=7&&digits.length<=15){var wa=el("a","","WhatsApp seller");wa.href="https://wa.me/"+digits;wa.target="_blank";wa.rel="noopener noreferrer";contact.append(wa);}
+  addLink(contact,"Visit seller website",store.website_url);if(contact.childNodes.length)panel.append(contact);
+  panel.append(el("h2","","Published products and services"));
+  var listings=Array.isArray(store.listings)?store.listings:[];
+  if(!listings.length)panel.append(el("p","muted","This shop has not published any products or services yet."));
+  listings.forEach(function(item){
+   var row=el("article","card"),body=el("div","body"),imageUrl=safeHttps(item.image_url);
+   if(imageUrl){var img=document.createElement("img");img.src=imageUrl;img.alt=item.title||"Product image";img.loading="lazy";img.referrerPolicy="no-referrer";img.style.cssText="width:100%;max-height:220px;object-fit:cover";row.append(img);}
+   body.append(el("div","name",item.title||"Product"));
+   if(item.description)body.append(el("p","muted",item.description));
+   body.append(el("div","price",money(item.price_amount,item.currency_code)));
+   row.append(body);panel.append(row);
+  });
+  panel.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){panel.textContent=error.message||"This shop could not be loaded.";}
+}
+var timer;$("query").addEventListener("input",function(){clearTimeout(timer);timer=setTimeout(loadStores,300);});
+$("category").addEventListener("change",function(){document.querySelectorAll("[data-category]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.category===$("category").value));});loadStores();});
+document.querySelectorAll("[data-category]").forEach(function(button){button.addEventListener("click",function(){$("category").value=button.dataset.category;document.querySelectorAll("[data-category]").forEach(function(b){b.setAttribute("aria-pressed",String(b===button));});loadStores();});});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js").catch(function(){});
+loadStores();
+})();</script>
 </body>
 </html>
