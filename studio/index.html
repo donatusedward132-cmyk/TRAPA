@@ -154,7 +154,7 @@ $("add-item").addEventListener("click",function(){if(items.length>=8){status("Th
 $("save").addEventListener("click",function(){try{localStorage.setItem("trapa-storefront-draft-v1",JSON.stringify(readForm()));status("Draft saved in this browser on this device.");}catch(e){status("This browser could not save the draft. You can still download your webpage.");}});
 $("clear").addEventListener("click",function(){try{localStorage.removeItem("trapa-storefront-draft-v1");}catch(e){}fields.forEach(function(id){var el=$(id);el.value=el.tagName==="SELECT"?el.options[0].value:(id==="accent"?"#123b58":"");});items=[];renderItems();renderPreview();status("The local draft has been cleared.");});
 $("download").addEventListener("click",download);
-$("pdf").addEventListener("click",function(){window.print();});
+$("pdf").addEventListener("click",function(){var errors=validateExport(readForm());if(errors.length){status(errors.join(" "));return;}window.print();});
 try{var saved=localStorage.getItem("trapa-storefront-draft-v1");if(saved){var d=JSON.parse(saved);fields.forEach(function(id){if(typeof d[id]==="string")$(id).value=d[id];});if(Array.isArray(d.items))items=d.items.slice(0,8).map(function(x){return {name:String(x.name||"").slice(0,80),price:x.price===undefined||x.price===null?"":String(x.price).slice(0,20),detail:String(x.detail||"").slice(0,220),image:typeof x.image==="string"&&x.image.length<=420000&&/^data:image\/(jpeg|png|webp);base64,/.test(x.image)?x.image:""};});}}catch(e){}
 renderItems();renderPreview();
 })();
