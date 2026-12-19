@@ -74,7 +74,14 @@ const kit = validateHtml("business-starter-kit.html", [
   ["quick-start guide link", /START-HERE\.txt/],
   ["how-to instructions", /How to use the templates/]
 ]);
-const profitCalculator = validateHtml("business-profit-calculator.html", [\n  ["profit calculator title", /Business Profit Calculator/],\n  ["selling price input", /id="selling-price"/],\n  ["profit output", /id="profit-total"/],\n  ["local-only privacy notice", /not sent to TRAPA/],\n  ["no payment collection", /not accounting or tax advice/]\n]);\nconst account = validateHtml("account.html", [
+const profitCalculator = validateHtml("business-profit-calculator.html", [
+  ["profit calculator title", /Business Profit Calculator/],
+  ["selling price input", /id="selling-price"/],
+  ["profit output", /id="profit-total"/],
+  ["local-only privacy notice", /not sent to TRAPA/],
+  ["no payment collection", /not accounting or tax advice/]
+]);
+const account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
   ["one-time token verification", /api.account.verify/],
   ["credentialed TRAPA account API", /credentials:"include"/],
