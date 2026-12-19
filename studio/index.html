@@ -132,7 +132,23 @@ var website=safeWebUrl(d.website);
 var contact=(phone?"<a href='https://wa.me/"+escapeHtml(phone)+"'>Contact on WhatsApp</a>":"")+(website?" <a href='"+escapeHtml(website)+"' rel='noopener noreferrer'>Visit website</a>":"")+(d.location?"<p>Shop / service area: "+escapeHtml(d.location)+"</p>":"");
 return "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+escapeHtml(d.business||"Business storefront")+"</title><style>body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f3f6f8;color:#172333}.hero{padding:32px 22px;background:"+escapeHtml(d.accent||"#123b58")+";color:white}main{max-width:760px;margin:auto;padding:22px}.item,.contact{background:white;border:1px solid #d9e1e9;border-radius:12px;padding:16px;margin:12px 0}.item h2{font-size:1.1rem;margin:0}.item p{color:#536477}a{display:inline-block;background:#123b58;color:white;text-decoration:none;padding:10px 14px;border-radius:8px}</style></head><body><header class='hero'><small>"+escapeHtml(d.category)+"</small><h1>"+escapeHtml(d.business||"Your business")+"</h1><p>"+escapeHtml(d.tagline)+"</p></header><main><p>"+escapeHtml(d.description)+"</p><h2>Products and services</h2>"+(cards||"<p>Contact us for available products and services.</p>")+"<section class='contact'><h2>Contact</h2>"+contact+"</section><footer>Storefront created with TRAPA Storefront Studio.</footer></main></body></html>";
 }
-function download(){var blob=new Blob([safeDocument()],{type:"text/html;charset=utf-8"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=(($("business").value.trim()||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"trapa-storefront")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status("Your storefront webpage has been prepared for download.");}
+function validateExport(d){
+var errors=[];
+if(!d.business.trim())errors.push("Add your business name.");
+if(!/^[A-Z]{2}$/.test(d.countryCode))errors.push("Enter a valid two-letter business country code, such as ZA, GB or US.");
+var digits=d.phone.replace(/\\D/g,"");
+if(d.phone&& (digits.length<7||digits.length>15))errors.push("Check the WhatsApp number; use 7 to 15 digits including country code.");
+if(d.website&&!safeWebUrl(d.website))errors.push("The business website must be a valid HTTPS link.");
+d.items.forEach(function(item,index){
+if(item.name.trim()&&item.price!==""&&(!Number.isFinite(Number(item.price))||Number(item.price)<0))errors.push("Check the price for listing "+(index+1)+".");
+});
+return errors;
+}
+function download(){
+var data=readForm(),errors=validateExport(data);
+if(errors.length){status(errors.join(" "));return;}
+var blob=new Blob([safeDocument()],{type:"text/html;charset=utf-8"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=(($( "business").value.trim()||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"trapa-storefront")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status("Your storefront webpage has been prepared for download.");
+}
 fields.forEach(function(id){$(id).addEventListener("input",renderPreview);$(id).addEventListener("change",renderPreview);});
 $("add-item").addEventListener("click",function(){if(items.length>=8){status("This preview supports up to 8 listings per storefront.");return;}items.push({name:"",price:"",detail:"",image:""});renderItems();renderPreview();});
 $("save").addEventListener("click",function(){try{localStorage.setItem("trapa-storefront-draft-v1",JSON.stringify(readForm()));status("Draft saved in this browser on this device.");}catch(e){status("This browser could not save the draft. You can still download your webpage.");}});
