@@ -15,6 +15,9 @@ Configure these values as hosting secrets/variables, never in Git:
 - `TRAPA_EMAIL_FROM`: verified sender, for example `TRAPA <login@your-verified-domain>`.
 - Existing `TRAPA_DB_POOL`: PostgreSQL pool with both `query()` and `connect()`.
 - Existing `TRAPA_RATE_LIMITER`: rate limiter binding.
+- `TRAPA_WEB_ORIGIN`: optional exact HTTPS website origin for the future shared-domain setup, for example `https://www.trapa.market`. It must be an origin only (no path, credentials, or trailing slash). When configured, only that exact origin receives credentialed CORS. Leave it unset until the domain is owned, verified, and serving HTTPS.
+
+The GitHub Pages preview remains an allowed non-credentialed origin for public preview/API checks; it does not receive credentialed seller-session access. Never use wildcard origins with credentials.
 
 Do not use a personal email password or put a provider key in website JavaScript.
 
