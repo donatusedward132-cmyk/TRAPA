@@ -157,7 +157,7 @@ export async function listPublicStorefronts(pool, options = {}) {
                AND (l.title ILIKE '%' || $1 || '%' OR l.description ILIKE '%' || $1 || '%')
           ))
         AND ($2::char(2) IS NULL OR b.country_code = $2)
-        AND ($3 = '' OR b.category = $3)
+        AND ($3 = '' OR b.category ILIKE '%' || $3 || '%')
       ORDER BY b.published_at DESC, b.id DESC
       LIMIT 50`,
     [query, countryCode, category]
