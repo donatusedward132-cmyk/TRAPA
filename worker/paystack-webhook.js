@@ -1,0 +1,117 @@
+import { timingSafeEqual } from "node:crypto";
+
+const MAX_BODY = 65536;
+function json(data,status=200) {
+  return new Response(JSON.stringify(data),{status,headers:{
+    "Content-Type":"application/json; charset=utf-8",
+    "Cache-Control":"no-store",
+    "X-Content-Type-Options":"nosniff",
+    "Referrer-Policy":"no-referrer"
+  }});
+}
+function poolOf(env) {
+  return env.TRAPA_DB_POOL?.query && env.TRAPA_DB_POOL?.connect ? env.TRAPA_DB_POOL : null;
+}
+function equalHex(a,b) {
+  if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length||!/^[a-f0-9]+$/i.test(a)||!/^[a-f0-9]+$/i.test(b)) return false;
+  return timingSafeEqual(Buffer.from(a,"hex"),Buffer.from(b,"hex"));
+}
+async function readBody(request) {
+  const bytes=new Uint8Array(await request.arrayBuffer());
+  if(bytes.byteLength>MAX_BODY) throw new RangeError("Webhook body too large");
+  return {bytes,text:new TextDecoder().decode(bytes)};
+}
+
+export async function handlePaystackWebhook(request,env) {
+  const url=new URL(request.url);
+  if(url.pathname!=="/api/webhooks/paystack") return null;
+  if(request.method!=="POST") return json({error:"Method not allowed."},405);
+  const secret=String(env.PAYSTACK_SECRET_KEY||"");
+  const pool=poolOf(env);
+  if(!secret||!pool) return json({error:"Payment processing is not configured."},503);
+
+  let body;
+  try { body=await readBody(request); }
+  catch { return json({error:"Invalid webhook body."},413); }
+
+  const supplied=request.headers.get("x-paystack-signature")||"";
+  const expected=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"])
+    .then(key=>crypto.subtle.sign("HMAC",key,body.bytes))
+    .then(mac=>Array.from(new Uint8Array(mac),b=>b.toString(16).padStart(2,"0")).join(""));
+  if(!equalHex(supplied,expected)) return json({error:"Invalid webhook signature."},401);
+
+  let event;
+  try { event=JSON.parse(body.text); } catch { return json({error:"Invalid webhook JSON."},400); }
+  if(event?.event!=="charge.success") return json({received:true,ignored:true},200);
+  const data=event.data;
+  const reference=typeof data?.reference==="string"?data.reference:"";
+  const transactionId=String(data?.id??"");
+  if(!reference||!/^\d+$/.test(transactionId)||!Number.isSafeInteger(data?.amount)||data.amount<=0||data.currency!=="ZAR") {
+    return json({error:"Payment event details are invalid."},400);
+  }
+
+  try {
+    const verifiedResponse=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{
+      headers:{Authorization:"Bearer "+secret,Accept:"application/json"},
+      signal:AbortSignal.timeout(12000)
+    });
+    if(!verifiedResponse.ok) return json({error:"Payment verification is temporarily unavailable."},503);
+    const verified=await verifiedResponse.json();
+    const payment=verified?.data;
+    if(verified?.status!==true||payment?.status!=="success"||payment?.reference!==reference||
+       payment?.id===undefined||String(payment.id)!==transactionId||payment?.currency!=="ZAR"||
+       payment?.amount!==data.amount||!Number.isSafeInteger(payment.amount)) {
+      return json({error:"Payment could not be independently verified."},400);
+    }
+
+    const client=await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const found=await client.query(
+        "SELECT id,user_id,total_cents,currency,payment_status,payment_provider,payment_reference FROM trapa_orders WHERE payment_reference=$1 FOR UPDATE",
+        [reference]
+      );
+      const order=found.rows?.[0];
+      if(!order||order.payment_provider!=="paystack"||order.total_cents!==payment.amount||order.currency!=="ZAR") {
+        await client.query("ROLLBACK");
+        return json({error:"Payment does not match an open TRAPA order."},409);
+      }
+      if(order.payment_status==="paid") {
+        await client.query("COMMIT");
+        return json({received:true,duplicate:true},200);
+      }
+      if(order.payment_status!=="unpaid") {
+        await client.query("ROLLBACK");
+        return json({error:"Order is not payable."},409);
+      }
+      const fee=Number.isSafeInteger(payment.fees)&&payment.fees>=0?payment.fees:0;
+      if(fee>payment.amount) {
+        await client.query("ROLLBACK");
+        return json({error:"Verified payment fee is invalid."},400);
+      }
+      const inserted=await client.query(
+        "INSERT INTO trapa_payment_events (provider,provider_transaction_id,provider_reference,order_id,amount_cents,provider_fee_cents,currency) VALUES ('paystack',$1,$2,$3,$4,$5,'ZAR') ON CONFLICT DO NOTHING RETURNING id",
+        [transactionId,reference,order.id,payment.amount,fee]
+      );
+      if(!inserted.rows?.[0]) {
+        await client.query("COMMIT");
+        return json({received:true,duplicate:true},200);
+      }
+      await client.query(
+        "INSERT INTO trapa_payment_ledger (user_id,order_id,payment_event_id,gross_cents,provider_fee_cents,net_cents,currency) VALUES ($1,$2,$3,$4,$5,$6,'ZAR')",
+        [order.user_id,order.id,inserted.rows[0].id,payment.amount,fee,payment.amount-fee]
+      );
+      await client.query(
+        "UPDATE trapa_orders SET payment_status='paid',paid_at=NOW(),updated_at=NOW() WHERE id=$1",
+        [order.id]
+      );
+      await client.query("COMMIT");
+      return json({received:true,verified:true},200);
+    } catch(error) {
+      await client.query("ROLLBACK").catch(()=>{});
+      throw error;
+    } finally { client.release(); }
+  } catch {
+    return json({error:"TRAPA could not safely record this payment. The provider may retry the notification."},503);
+  }
+}
