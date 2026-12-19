@@ -36,6 +36,7 @@ function validateHtml(path, requiredPatterns) {
 const homepage = validateHtml("index.html", [
   ["commercial business positioning", /digital tools for ambitious small businesses/i],
   ["storefront builder link", /store-builder\.html/],
+  ["business account link", /account.html/],
   ["honest payment status", /payments are not active yet/i]
 ]);
 const builder = validateHtml("store-builder.html", [
