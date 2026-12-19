@@ -136,7 +136,7 @@ function validateExport(d){
 var errors=[];
 if(!d.business.trim())errors.push("Add your business name.");
 if(!/^[A-Z]{2}$/.test(d.countryCode))errors.push("Enter a valid two-letter business country code, such as ZA, GB or US.");
-var digits=d.phone.replace(/\\D/g,"");
+var digits=d.phone.replace(/\D/g,"");
 if(d.phone&& (digits.length<7||digits.length>15))errors.push("Check the WhatsApp number; use 7 to 15 digits including country code.");
 if(d.website&&!safeWebUrl(d.website))errors.push("The business website must be a valid HTTPS link.");
 d.items.forEach(function(item,index){
@@ -147,7 +147,7 @@ return errors;
 function download(){
 var data=readForm(),errors=validateExport(data);
 if(errors.length){status(errors.join(" "));return;}
-var blob=new Blob([safeDocument()],{type:"text/html;charset=utf-8"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=(($( "business").value.trim()||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"trapa-storefront")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status("Your storefront webpage has been prepared for download.");
+var blob=new Blob([safeDocument()],{type:"text/html;charset=utf-8"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=(($("business").value.trim()||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"trapa-storefront")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status("Your storefront webpage has been prepared for download.");
 }
 fields.forEach(function(id){$(id).addEventListener("input",renderPreview);$(id).addEventListener("change",renderPreview);});
 $("add-item").addEventListener("click",function(){if(items.length>=8){status("This preview supports up to 8 listings per storefront.");return;}items.push({name:"",price:"",detail:"",image:""});renderItems();renderPreview();});
