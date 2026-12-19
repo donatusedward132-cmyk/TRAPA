@@ -44,7 +44,7 @@ if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/i.test(html)) throw new Erro
 console.log("Storefront Studio validation passed: JavaScript syntax, core features, disclosures, unique ids, labelled controls and explicit button types.");
 
 const marketplace = readFileSync(new URL("../marketplace/index.html", import.meta.url), "utf8");
-const marketplaceScripts = [...marketplace.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+const marketplaceScripts = [...marketplace.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 if (marketplaceScripts.length !== 1) throw new Error("Marketplace preview must contain exactly one inline application script.");
 for (const [index, match] of marketplaceScripts.entries()) {
   new Script(match[1], { filename: "marketplace/index.html:inline-script-" + (index + 1) });
@@ -58,13 +58,13 @@ for (const [name, pattern] of [
   ["no live stock disclosure", /not live inventory/],
   ["no payment disclosure", /does not take payments or orders/],
   ["seller registration limitation", /Seller registration/],
-  ["reduced motion support", /prefers-reduced-motion:\\s*reduce/]
+  ["reduced motion support", /prefers-reduced-motion:\s*reduce/]
 ]) {
   if (!pattern.test(marketplace)) throw new Error("Marketplace requirement missing: " + name);
 }
-for (const [, attrs] of marketplace.matchAll(/<button\\b([^>]*)>/gi)) {
-  if (!/\\btype="(?:button|submit|reset)"/i.test(attrs)) throw new Error("Marketplace button is missing an explicit type.");
+for (const [, attrs] of marketplace.matchAll(/<button\b([^>]*)>/gi)) {
+  if (!/\btype="(?:button|submit|reset)"/i.test(attrs)) throw new Error("Marketplace button is missing an explicit type.");
 }
-const marketplaceIds = [...marketplace.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+const marketplaceIds = [...marketplace.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 if (marketplaceIds.some((id, index) => marketplaceIds.indexOf(id) !== index)) throw new Error("Marketplace contains duplicate HTML ids.");
 console.log("Marketplace preview validation passed: JavaScript syntax, search/filter controls, disclosures and unique ids.");
