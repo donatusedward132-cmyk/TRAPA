@@ -107,7 +107,14 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   const kitResponse = await kitResponsePromise;
   assert.equal(await kitResponse.text(), "shell");
 
-  const calculatorRequest = new Request(new URL("./business-profit-calculator.html", scope));\n  let calculatorResponsePromise;\n  handlers.get("fetch")({ request: calculatorRequest, respondWith(promise) { calculatorResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });\n  assert.ok(calculatorResponsePromise);\n  const calculatorResponse = await calculatorResponsePromise;\n  assert.equal(await calculatorResponse.text(), "shell");\n\n  const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
+  const calculatorRequest = new Request(new URL("./business-profit-calculator.html", scope));
+  let calculatorResponsePromise;
+  handlers.get("fetch")({ request: calculatorRequest, respondWith(promise) { calculatorResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
+  assert.ok(calculatorResponsePromise);
+  const calculatorResponse = await calculatorResponsePromise;
+  assert.equal(await calculatorResponse.text(), "shell");
+
+  const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
   let invoiceResponsePromise;
   handlers.get("fetch")({ request: invoiceRequest, respondWith(promise) { invoiceResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
   assert.ok(invoiceResponsePromise);
