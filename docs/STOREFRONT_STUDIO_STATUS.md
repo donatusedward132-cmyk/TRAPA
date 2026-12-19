@@ -16,6 +16,15 @@ Storefront Studio is the first planned TRAPA business-customer product. It helps
 - Print the preview or save it as PDF using the device's print dialog.
 
 
+
+## Customer marketplace preview added
+
+A separate `marketplace/index.html` preview now demonstrates the customer-facing discovery experience: search, category filters, product cards, and clear seller/contact expectations. Its listings are illustrative demo data only. It does not contain real merchants, live stock, actual contact numbers, product image uploads, seller registration, checkout, or payment processing.
+
+The PWA manifest on this development branch now starts installed TRAPA at `/marketplace/`. The service worker caches the marketplace preview for offline opening after the first successful visit, and the Pages workflow is configured to include the `marketplace/` and `studio/` folders in a future approved release.
+
+This is a development preview, not yet ready for public installation as a live shopping service. Before release, replace demo listings with a secure seller onboarding and catalogue system, add real shop contact/website/location details, complete customer and seller testing, and verify the install/update/offline experience on Android. The existing live site is unchanged until the PR is approved and merged.
+
 ## Marketplace direction agreed for the next product stage
 
 TRAPA is intended to grow from individual storefront creation into a multi-seller shopping marketplace. Independent shops should own and maintain their listings; TRAPA provides discovery and routes customers to the seller.
