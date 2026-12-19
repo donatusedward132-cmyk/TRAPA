@@ -86,6 +86,12 @@ for (const [name, pattern] of [
 ]) {
   if (!pattern.test(marketplace)) throw new Error("Marketplace requirement missing: " + name);
 }
+for (const [name, pattern] of [
+  ["seller onboarding navigation", /href="\.\.\/sell\/">Sell with TRAPA/],
+  ["direct storefront preview navigation", /href="\.\.\/studio\/">Build preview/]
+]) {
+  if (!pattern.test(marketplace)) throw new Error("Marketplace seller navigation missing: " + name);
+}
 for (const [, attrs] of marketplace.matchAll(/<button\b([^>]*)>/gi)) {
   if (!/\btype="(?:button|submit|reset)"/i.test(attrs)) throw new Error("Marketplace button is missing an explicit type.");
 }
