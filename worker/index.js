@@ -82,7 +82,7 @@ function corsHeaders(origin, env) {
   return headers;
 }
 
-function json(data, status, origin) {
+function json(data, status, origin, env = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin, env) }
@@ -92,7 +92,7 @@ function json(data, status, origin) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (origin && !isAllowedOrigin(origin, env)) return json({ error: "Origin not allowed." }, 403, origin);
+    if (origin && !isAllowedOrigin(origin, env)) return json({ error: "Origin not allowed." }, 403, origin, env);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
@@ -196,7 +196,7 @@ export default {
     }
 
     if (url.pathname === "/api/founder/login" && request.method === "GET") {
-      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin);
+      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin, env);
       const state = base64url(crypto.getRandomValues(new Uint8Array(32)));
       const payload = base64url(new TextEncoder().encode(JSON.stringify({ state, exp: Date.now() + 10 * 60 * 1000 })));
       const signature = await signValue(payload);
@@ -210,7 +210,7 @@ export default {
     }
 
     if (url.pathname === "/api/founder/callback" && request.method === "GET") {
-      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin);
+      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin, env);
       const stateCookie = cookieValue(stateCookieName).split(".");
       const stateData = await verifyValue(stateCookie[0], stateCookie[1]);
       const suppliedState = url.searchParams.get("state") || "";
@@ -251,26 +251,26 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
-      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
-      return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin, env);
+      return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin, env);
     }
     // Customer/seller email sign-in. The email provider must be configured;
     // challenges and sessions are stored as hashes in PostgreSQL.
     if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
       if (!accountPool || !env.RESEND_API_KEY || !env.TRAPA_EMAIL_FROM) {
-        return json({ error: "Secure email sign-in is not configured yet." }, 503, origin);
+        return json({ error: "Secure email sign-in is not configured yet." }, 503, origin, env);
       }
-      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Sign-in protection is not configured." }, 503, origin);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Sign-in protection is not configured." }, 503, origin, env);
       try {
         const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-signin:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
-        if (!rate.success) return json({ error: "Too many sign-in attempts. Please wait and try again." }, 429, origin);
-      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
+        if (!rate.success) return json({ error: "Too many sign-in attempts. Please wait and try again." }, 429, origin, env);
+      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin, env); }
       const parsed = await readRequestJson();
-      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
       const email = normalizeEmail(parsed.value?.email);
       // Keep invalid addresses indistinguishable from valid addresses to avoid
       // exposing whether an account exists or can receive mail.
-      if (!email) return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin);
+      if (!email) return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin, env);
       try {
         const challenge = await createSignInChallenge(accountPool, email);
         const verifyUrl = new URL("/api/account/verify", url.origin);
@@ -287,14 +287,14 @@ export default {
           signal: AbortSignal.timeout(10000)
         });
         if (!sent.ok) throw new Error("Email delivery failed");
-        return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin);
+        return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin, env);
       } catch {
-        return json({ error: "We could not send the sign-in email. Please try again later." }, 503, origin);
+        return json({ error: "We could not send the sign-in email. Please try again later." }, 503, origin, env);
       }
     }
 
     if (url.pathname === "/api/account/verify" && request.method === "GET") {
-      if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin);
+      if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin, env);
       const token = url.searchParams.get("token") || "";
       try {
         const verified = await verifySignInChallenge(accountPool, token);
@@ -318,24 +318,24 @@ export default {
     if (url.pathname === "/api/account/me" && request.method === "GET") {
       const account = await accountSession();
       return account ? json({ account: { email: account.email } }, 200, origin)
-        : json({ error: "Sign in required." }, 401, origin);
+        : json({ error: "Sign in required." }, 401, origin, env);
     }
 
     if (url.pathname === "/api/account/stores" && (request.method === "GET" || request.method === "POST")) {
       const account = await accountSession();
-      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       if (request.method === "GET") {
-        try { return json({ stores: await listOwnerStorefronts(accountPool, account.userId) }, 200, origin); }
-        catch { return json({ error: "Your storefronts could not be loaded." }, 503, origin); }
+        try { return json({ stores: await listOwnerStorefronts(accountPool, account.userId) }, 200, origin, env); }
+        catch { return json({ error: "Your storefronts could not be loaded." }, 503, origin, env); }
       }
       const parsed = await readRequestJson();
-      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
       try {
         const store = await createBusinessStorefront(accountPool, account.userId, parsed.value);
-        return store ? json({ store }, 201, origin) : json({ error: "The storefront could not be created." }, 503, origin);
+        return store ? json({ store }, 201, origin) : json({ error: "The storefront could not be created." }, 503, origin, env);
       } catch (error) {
         const invalid = error instanceof TypeError;
-        return json({ error: invalid ? error.message : "The storefront could not be created." }, invalid ? 400 : 503, origin);
+        return json({ error: invalid ? error.message : "The storefront could not be created." }, invalid ? 400 : 503, origin, env);
       }
     }
 
@@ -344,32 +344,32 @@ export default {
     const publishListingMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/listings\/(\d+)\/publish$/);
     if (listingMatch && request.method === "POST") {
       const account = await accountSession();
-      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       const parsed = await readRequestJson();
-      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
       try {
         const listing = await createBusinessListing(accountPool, account.userId, listingMatch[1], parsed.value);
-        return listing ? json({ listing }, 201, origin) : json({ error: "Storefront not found or not available to this account." }, 404, origin);
+        return listing ? json({ listing }, 201, origin) : json({ error: "Storefront not found or not available to this account." }, 404, origin, env);
       } catch (error) {
         const invalid = error instanceof TypeError;
-        return json({ error: invalid ? error.message : "The listing could not be created." }, invalid ? 400 : 503, origin);
+        return json({ error: invalid ? error.message : "The listing could not be created." }, invalid ? 400 : 503, origin, env);
       }
     }
     if (publishStoreMatch && request.method === "POST") {
       const account = await accountSession();
-      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       try {
         const store = await publishBusinessStorefront(accountPool, account.userId, publishStoreMatch[1]);
-        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found or cannot be published." }, 404, origin);
-      } catch { return json({ error: "The storefront could not be published." }, 503, origin); }
+        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found or cannot be published." }, 404, origin, env);
+      } catch { return json({ error: "The storefront could not be published." }, 503, origin, env); }
     }
     if (publishListingMatch && request.method === "POST") {
       const account = await accountSession();
-      if (!account) return json({ error: "Sign in required." }, 401, origin);
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
       try {
         const listing = await publishBusinessListing(accountPool, account.userId, publishListingMatch[1], publishListingMatch[2]);
-        return listing ? json({ listing }, 200, origin) : json({ error: "Listing not found or cannot be published." }, 404, origin);
-      } catch { return json({ error: "The listing could not be published." }, 503, origin); }
+        return listing ? json({ listing }, 200, origin) : json({ error: "Listing not found or cannot be published." }, 404, origin, env);
+      } catch { return json({ error: "The listing could not be published." }, 503, origin, env); }
     }
 
     // Public marketplace discovery exposes published storefronts only.
@@ -377,14 +377,14 @@ export default {
       url.pathname === "/api/marketplace/stores" ||
       /^\/api\/marketplace\/stores\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname)
     )) {
-      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace storage is not connected yet." }, 503, origin);
-      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Marketplace protection is not configured." }, 503, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace storage is not connected yet." }, 503, origin, env);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Marketplace protection is not configured." }, 503, origin, env);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       try {
         const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "marketplace:" + clientIp });
-        if (!rate.success) return json({ error: "Too many marketplace searches. Please wait and try again." }, 429, origin);
+        if (!rate.success) return json({ error: "Too many marketplace searches. Please wait and try again." }, 429, origin, env);
       } catch {
-        return json({ error: "Marketplace protection is temporarily unavailable." }, 503, origin);
+        return json({ error: "Marketplace protection is temporarily unavailable." }, 503, origin, env);
       }
       try {
         if (url.pathname === "/api/marketplace/stores") {
@@ -393,33 +393,33 @@ export default {
             countryCode: url.searchParams.get("country") || undefined,
             category: url.searchParams.get("category") || ""
           });
-          return json({ stores }, 200, origin);
+          return json({ stores }, 200, origin, env);
         }
         const slug = url.pathname.slice("/api/marketplace/stores/".length);
         const store = await getPublicStorefront(env.TRAPA_DB_POOL, slug);
-        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found." }, 404, origin);
+        return store ? json({ store }, 200, origin) : json({ error: "Storefront not found." }, 404, origin, env);
       } catch {
-        return json({ error: "Marketplace listings could not be loaded. Please try again later." }, 503, origin);
+        return json({ error: "Marketplace listings could not be loaded. Please try again later." }, 503, origin, env);
       }
     }
 
     if (url.pathname === "/api/early-access" && request.method === "POST") {
-      if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin);
-      if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
-      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Registration protection is unavailable." }, 503, origin);
+      if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin, env);
+      if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin, env);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Registration protection is unavailable." }, 503, origin, env);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       try {
         const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "signup:" + clientIp });
-        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
-      } catch { return json({ error: "Registration protection is temporarily unavailable." }, 503, origin); }
+        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin, env);
+      } catch { return json({ error: "Registration protection is temporarily unavailable." }, 503, origin, env); }
       const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
-      if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin);
+      if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin, env);
       const signupLength = Number(request.headers.get("Content-Length") || 0);
-      if (signupLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      if (signupLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin, env);
       let signup;
       try {
         const reader = request.body?.getReader();
-        if (!reader) return json({ error: "Please submit registration details." }, 400, origin);
+        if (!reader) return json({ error: "Please submit registration details." }, 400, origin, env);
         const chunks = [];
         let totalBytes = 0;
         while (true) {
@@ -428,7 +428,7 @@ export default {
           totalBytes += value.byteLength;
           if (totalBytes > MAX_BODY_BYTES) {
             await reader.cancel();
-            return json({ error: "Request is too large." }, 413, origin);
+            return json({ error: "Request is too large." }, 413, origin, env);
           }
           chunks.push(value);
         }
@@ -439,10 +439,10 @@ export default {
           offset += chunk.byteLength;
         }
         signup = JSON.parse(new TextDecoder().decode(bytes));
-      } catch { return json({ error: "Please submit valid form details." }, 400, origin); }
+      } catch { return json({ error: "Please submit valid form details." }, 400, origin, env); }
       const email = typeof signup?.email === "string" ? signup.email.trim().toLowerCase() : "";
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin);
-      if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin);
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin, env);
+      if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin, env);
       try {
         await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_early_access (
           id BIGSERIAL PRIMARY KEY,
@@ -454,23 +454,23 @@ export default {
           "INSERT INTO trapa_early_access (email) VALUES ($1) ON CONFLICT (email) DO NOTHING RETURNING id",
           [email]
         );
-        return json({ accepted: true, alreadyRegistered: inserted.rowCount === 0 }, 200, origin);
+        return json({ accepted: true, alreadyRegistered: inserted.rowCount === 0 }, 200, origin, env);
       } catch {
-        return json({ error: "TRAPA could not save your registration. Please try again later." }, 503, origin);
+        return json({ error: "TRAPA could not save your registration. Please try again later." }, 503, origin, env);
       }
     }
 
     if (url.pathname === "/api/founder/subscribers" && request.method === "GET") {
-      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
-      if (!env.TRAPA_DB_POOL) return json({ error: "Subscriber storage is not connected yet." }, 503, origin);
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin, env);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Subscriber storage is not connected yet." }, 503, origin, env);
       try {
         const result = await env.TRAPA_DB_POOL.query(
           "SELECT id, email, consented_at, status FROM trapa_early_access ORDER BY consented_at DESC LIMIT 200"
         );
         const count = await env.TRAPA_DB_POOL.query("SELECT COUNT(*)::int AS total FROM trapa_early_access");
-        return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin);
+        return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin, env);
       } catch {
-        return json({ error: "Subscriber records could not be loaded." }, 503, origin);
+        return json({ error: "Subscriber records could not be loaded." }, 503, origin, env);
       }
     }
 
@@ -489,44 +489,44 @@ export default {
         status: "online",
         aiConfigured: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL)),
         database
-      }, 200, origin);
+      }, 200, origin, env);
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/solve") {
-      return json({ error: "Not found." }, 404, origin);
+      return json({ error: "Not found." }, 404, origin, env);
     }
 
     if (!env.TRAPA_RATE_LIMITER) {
-      return json({ error: "Service protection is not configured yet." }, 503, origin);
+      return json({ error: "Service protection is not configured yet." }, 503, origin, env);
     }
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     try {
       const rate = await env.TRAPA_RATE_LIMITER.limit({ key: clientIp });
       if (!rate.success) {
-        return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin);
+        return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin, env);
       }
     } catch {
       // Fail closed: never bypass abuse protection if the limiter is unavailable.
-      return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin);
+      return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin, env);
     }
 
     if (!(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL))) {
-      return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
+      return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin, env);
     }
 
     const contentType = request.headers.get("Content-Type") || "";
     const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
     if (mediaType !== "application/json") {
-      return json({ error: "Please send the problem brief as JSON." }, 415, origin);
+      return json({ error: "Please send the problem brief as JSON." }, 415, origin, env);
     }
 
     const declaredLength = Number(request.headers.get("Content-Length") || 0);
-    if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+    if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin, env);
 
     let body;
     try {
       const reader = request.body?.getReader();
-      if (!reader) return json({ error: "Please send a request body." }, 400, origin);
+      if (!reader) return json({ error: "Please send a request body." }, 400, origin, env);
       const chunks = [];
       let totalBytes = 0;
       while (true) {
@@ -535,7 +535,7 @@ export default {
         totalBytes += value.byteLength;
         if (totalBytes > MAX_BODY_BYTES) {
           await reader.cancel();
-          return json({ error: "Request is too large." }, 413, origin);
+          return json({ error: "Request is too large." }, 413, origin, env);
         }
         chunks.push(value);
       }
@@ -547,18 +547,18 @@ export default {
       }
       body = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
-      return json({ error: "Please send valid JSON." }, 400, origin);
+      return json({ error: "Please send valid JSON." }, 400, origin, env);
     }
 
     const fields = ["area", "problem", "people", "place", "goal", "sources", "constraints"];
     const brief = {};
     for (const field of fields) {
       const value = body?.[field] ?? "";
-      if (typeof value !== "string") return json({ error: "All fields must be text." }, 400, origin);
-      if (value.length > MAX_TEXT) return json({ error: "One of the fields is too long." }, 400, origin);
+      if (typeof value !== "string") return json({ error: "All fields must be text." }, 400, origin, env);
+      if (value.length > MAX_TEXT) return json({ error: "One of the fields is too long." }, 400, origin, env);
       brief[field] = value.trim();
     }
-    if (!brief.problem) return json({ error: "Describe the problem before asking TRAPA to help." }, 400, origin);
+    if (!brief.problem) return json({ error: "Describe the problem before asking TRAPA to help." }, 400, origin, env);
 
     const instructions = [
       "You are TRAPA, a careful practical problem-solving assistant.",
@@ -660,16 +660,16 @@ export default {
 
       if (!answer) {
         if (lastProviderFailure === "limit") {
-          return json({ error: "TRAPA AI is temporarily unavailable because no configured AI provider has available API credits or capacity. Please try again later." }, 503, origin);
+          return json({ error: "TRAPA AI is temporarily unavailable because no configured AI provider has available API credits or capacity. Please try again later." }, 503, origin, env);
         }
         if (lastProviderFailure === "empty") {
-          return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin);
+          return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin, env);
         }
-        return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
+        return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin, env);
       }
-      return json({ answer, researched: false, disclaimer: "AI-generated preliminary ideas; not independently researched or professionally certified." }, 200, origin);
+      return json({ answer, researched: false, disclaimer: "AI-generated preliminary ideas; not independently researched or professionally certified." }, 200, origin, env);
     } catch {
-      return json({ error: "TRAPA could not reach the AI service. Please try again later." }, 502, origin);
+      return json({ error: "TRAPA could not reach the AI service. Please try again later." }, 502, origin, env);
     }
   }
 };
