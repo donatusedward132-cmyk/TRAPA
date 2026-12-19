@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="A free, private break-even calculator for small businesses from TRAPA. Estimate how many items you need to sell to cover costs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>TRAPA Break-Even Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--line:#29445f;--muted:#a9bdd0;--cyan:#63d9e8;--white:#f5f8fc}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#143452 0,transparent 42%),var(--bg);color:var(--white);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{width:min(900px,calc(100% - 36px));margin:auto}a{color:var(--cyan)}.top{padding:20px 0;display:flex;justify-content:space-between;gap:12px}.brand{font-weight:950;letter-spacing:.2em;text-decoration:none}.muted{color:var(--muted)}.hero{padding:34px 0 22px}.eyebrow{color:var(--cyan);font-size:.78rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(2.2rem,7vw,4rem);line-height:1.05;letter-spacing:-.045em;margin:10px 0}.panel{background:linear-gradient(145deg,#102943,#0c1e32);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}label{display:block;font-weight:700;font-size:.92rem}input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #48627b;border-radius:9px;background:#071a2d;color:white;font:inherit}input:focus{outline:2px solid var(--cyan);outline-offset:2px}.hint{font-size:.82rem;color:var(--muted);margin:5px 0 0}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.result{background:#071a2d;border:1px solid var(--line);border-radius:12px;padding:16px}.result span{display:block;color:var(--muted);font-size:.86rem}.result strong{display:block;font-size:1.55rem;margin-top:5px;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.button{display:inline-flex;padding:11px 16px;border-radius:9px;background:var(--cyan);color:#061522;text-decoration:none;font-weight:850;border:0;cursor:pointer}.button.secondary{background:#18324d;color:#fff;border:1px solid #42617e}.notice{border-left:3px solid var(--cyan);padding-left:14px;color:var(--muted);font-size:.9rem}.footer{padding:24px 0 38px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);margin-top:30px}@media(max-width:620px){.fields,.results{grid-template-columns:1fr}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">TRAPA</a><a href="./#tools">← All business tools</a></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Free business tool · Private on this device</div><h1>Break-Even Calculator</h1><p class="muted">Estimate how many items you need to sell before your sales cover your fixed costs. This can help you plan a realistic sales target.</p></section>
+<section class="panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title">Enter your figures</h2>
+<div class="fields">
+<div><label for="fixed-costs">Fixed costs for the period (R)</label><input id="fixed-costs" type="number" min="0" step="0.01" value="3000" inputmode="decimal"><p class="hint">Costs that do not change with each item, such as rent.</p></div>
+<div><label for="selling-price">Selling price per item (R)</label><input id="selling-price" type="number" min="0" step="0.01" value="150" inputmode="decimal"><p class="hint">The amount a customer pays for one item.</p></div>
+<div><label for="variable-cost">Variable cost per item (R)</label><input id="variable-cost" type="number" min="0" step="0.01" value="90" inputmode="decimal"><p class="hint">The cost of buying or making one item.</p></div>
+</div>
+<p id="validation" class="hint" role="status" aria-live="polite">Enter zero or a positive amount in each field.</p>
+</section>
+<section class="panel" aria-live="polite">
+<h2>Your break-even estimate</h2>
+<div class="results">
+<div class="result"><span>Contribution per item</span><strong id="contribution">R60.00</strong></div>
+<div class="result"><span>Items to sell to break even</span><strong id="units">50</strong></div>
+<div class="result"><span>Sales needed at that quantity</span><strong id="revenue">R7,500.00</strong></div>
+<div class="result"><span>Contribution margin</span><strong id="margin">40.0%</strong></div>
+</div>
+<p id="note" class="notice">At this estimate, selling 50 items covers the fixed costs you entered.</p>
+<div class="actions"><button class="button secondary" id="reset" type="button">Reset example</button><a class="button" href="business-profit-calculator.html">Open Profit Calculator</a></div>
+</section>
+<section class="panel"><h2>How it works</h2><p class="muted">Contribution per item = selling price − variable cost. Break-even quantity = fixed costs ÷ contribution per item, rounded up to the next whole item. Sales needed = rounded quantity × selling price.</p><p class="notice">This is a planning estimate, not accounting or tax advice. Include all relevant costs, use figures for the same time period, and check local tax requirements. Your figures stay on this page and are not sent to TRAPA.</p></section>
+</main>
+<footer class="wrap footer">TRAPA · Digital tools for ambitious small businesses.</footer>
+<script src="scripts/break-even-calculator.js"></script>
+<script>
+(()=>{
+ const fields=["fixed-costs","selling-price","variable-cost"].map(id=>document.getElementById(id));
+ const outputs=["contribution","units","revenue","margin"].map(id=>document.getElementById(id));
+ const validation=document.getElementById("validation"),note=document.getElementById("note");
+ const money=value=>"R"+value.toLocaleString("en-ZA",{minimumFractionDigits:2,maximumFractionDigits:2});
+ function update(){
+  const values=fields.map(field=>field.value.trim()===""?NaN:Number(field.value));
+  if(!values.every(Number.isFinite)||values.some(value=>value<0)){validation.textContent="Enter valid non-negative numbers.";outputs.forEach(output=>output.textContent="—");note.textContent="Correct the figures to see your estimate.";return;}
+  const result=window.TRAPABreakEvenCalculator.calculateBreakEven({fixedCosts:values[0],sellingPrice:values[1],variableCost:values[2]});
+  if(!result.valid){validation.textContent=result.error;outputs.forEach(output=>output.textContent="—");note.textContent="Your selling price must cover the variable cost before fixed costs can be recovered.";return;}
+  validation.textContent="Estimate updated. Your figures remain on this device.";
+  outputs[0].textContent=money(result.contributionPerItem);outputs[1].textContent=result.units.toLocaleString("en-ZA");outputs[2].textContent=money(result.revenue);outputs[3].textContent=result.contributionMargin.toFixed(1)+"%";
+  note.textContent=result.units===0?"You entered no fixed costs, so the break-even quantity is zero.":"You need to sell at least "+result.units.toLocaleString("en-ZA")+" items to cover the fixed costs entered.";
+ }
+ fields.forEach(field=>field.addEventListener("input",update));
+ document.getElementById("reset").addEventListener("click",()=>{[3000,150,90].forEach((value,index)=>fields[index].value=String(value));update();});
+ update();
+ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+})();
+</script>
+</body>
+</html>
