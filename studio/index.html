@@ -44,7 +44,9 @@ label{display:block;font-weight:700;margin:13px 0 6px}input,select,textarea{widt
 <label for="tagline">Short tagline</label><input id="tagline" maxlength="100" placeholder="What makes your business special?">
 <label for="description">About your business</label><textarea id="description" maxlength="500" placeholder="Tell customers what you offer."></textarea>
 <div class="row"><div><label for="currency">Price currency</label><select id="currency"><option value="USD">US dollar (USD $)</option><option value="EUR">Euro (EUR €)</option><option value="GBP">British pound (GBP £)</option><option value="ZAR">South African rand (ZAR R)</option></select></div><div><label for="phone">WhatsApp number</label><input id="phone" inputmode="tel" maxlength="24" placeholder="e.g. 27820000000"></div></div>
-<div class="row"><div><label for="website">Business website (optional)</label><input id="website" type="url" maxlength="240" placeholder="https://example.com"></div><div><label for="location">Shop location / service area</label><input id="location" maxlength="140" placeholder="e.g. Durban CBD"></div></div>
+<div class="row"><div><label for="countryCode">Business country code (2 letters)</label><input id="countryCode" maxlength="2" autocomplete="country" placeholder="e.g. ZA" pattern="[A-Za-z]{2}" title="Enter a two-letter country code, such as ZA, GB or US"></div><div><label for="location">Shop location / service area</label><input id="location" maxlength="140" placeholder="e.g. Durban CBD"></div></div>
+<label for="website">Business website (optional)</label><input id="website" type="url" maxlength="240" placeholder="https://example.com">
+<p class="note">Use your shop's two-letter country code (for example ZA, GB, US or NG). Prices can be displayed only in USD, EUR, GBP or ZAR.</p>
 <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input id="accent" type="color" value="#123b58" style="width:54px;height:42px;padding:3px"><label for="accent" style="margin:0">Storefront colour</label></div>
 <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
 <div class="item-head"><h2 style="margin:0">2. Your listings</h2><button type="button" id="add-item" class="secondary">+ Add listing</button></div>
@@ -68,14 +70,14 @@ label{display:block;font-weight:700;margin:13px 0 6px}input,select,textarea{widt
 <script>
 (function(){
 "use strict";
-var fields=["business","category","tagline","description","currency","phone","website","location","accent"];
+var fields=["business","category","tagline","description","currency","phone","website","location","countryCode","accent"];
 var items=[];
 var $=function(id){return document.getElementById(id);};
 var status=function(message){$("status").textContent=message;};
 function escapeHtml(value){return String(value||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function money(value,currency){var n=Number(value);if(!Number.isFinite(n)||n<0)return "";try{return new Intl.NumberFormat("en",{style:"currency",currency:currency,maximumFractionDigits:2}).format(n);}catch(e){return currency+" "+n.toFixed(2);}}
 function safeWebUrl(value){try{var url=new URL(value);return url.protocol==="https:"?url.href:"";}catch(e){return "";}}
-function readForm(){var data={};fields.forEach(function(id){data[id]=$(id).value.trim();});data.items=items.map(function(x){return {name:x.name,price:x.price,detail:x.detail,image:x.image||""};});return data;}
+function readForm(){var data={};fields.forEach(function(id){data[id]=$(id).value.trim();});data.countryCode=(data.countryCode||"").toUpperCase();data.items=items.map(function(x){return {name:x.name,price:x.price,detail:x.detail,image:x.image||""};});return data;}
 function renderItems(){
 var host=$("items");host.textContent="";
 if(!items.length){var p=document.createElement("p");p.className="muted";p.textContent="No listings yet. Add your first product or service.";host.appendChild(p);}
@@ -97,6 +99,7 @@ host.appendChild(card);
 }
 function renderPreview(){
 var d=readForm();
+if(d.countryCode&&!/^[A-Z]{2}$/.test(d.countryCode)){status("Enter a valid two-letter country code, such as ZA, GB or US.");}else if(d.countryCode){status("");}
 $("preview-business").textContent=d.business||"Your business name";
 $("preview-category").textContent=d.category+" storefront";
 $("preview-tagline").textContent=d.tagline||"Your tagline will appear here.";
