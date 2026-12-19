@@ -1,12 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sendSignInEmail } from "./email-delivery.js";
+import { sendSignInEmail, sendDigitalProductDeliveryEmail } from "./email-delivery.js";
 
 test("sends a one-time sign-in link through Resend without exposing the token", async () => {
   let captured;
   const result = await sendSignInEmail({
-    apiKey: "re_test_secret",
-    from: "TRAPA <login@example.com>",
+    apiKey: "re_test_secret", from: "TRAPA <login@example.com>",
     to: "Person@Example.com",
     signInUrl: "https://trapa-production.up.railway.app/api/account/verify?token=opaque-token",
     fetchImpl: async (url, options) => {
@@ -20,6 +19,37 @@ test("sends a one-time sign-in link through Resend without exposing the token", 
   assert.deepEqual(captured.body.to, ["person@example.com"]);
   assert.match(captured.body.text, /opaque-token/);
   assert.match(captured.body.text, /only be used once/);
+});
+
+test("sends a private, expiring digital-product download link", async () => {
+  let captured;
+  const result = await sendDigitalProductDeliveryEmail({
+    apiKey: "re_test_secret", from: "TRAPA <sales@example.com>",
+    to: "Buyer@Example.com",
+    downloadUrl: "https://trapa-production.up.railway.app/api/digital-products/business-starter-kit/download?token=opaque-token",
+    fetchImpl: async (url, options) => {
+      captured = { url, body: JSON.parse(options.body) };
+      return { ok: true };
+    }
+  });
+  assert.deepEqual(result, { sent: true });
+  assert.equal(captured.url, "https://api.resend.com/emails");
+  assert.deepEqual(captured.body.to, ["buyer@example.com"]);
+  assert.match(captured.body.subject, /Business Starter Kit/);
+  assert.match(captured.body.text, /opaque-token/);
+  assert.match(captured.body.text, /expires in 30 minutes/);
+  assert.doesNotMatch(captured.body.text, /\.zip/);
+});
+
+test("rejects a non-TRAPA or non-HTTPS product download URL", async () => {
+  const base = {
+    apiKey: "re_test_secret", from: "TRAPA <sales@example.com>", to: "a@example.com",
+    downloadUrl: "https://example.com/private.zip"
+  };
+  await assert.rejects(() => sendDigitalProductDeliveryEmail(base), /secure TRAPA download endpoint/);
+  await assert.rejects(() => sendDigitalProductDeliveryEmail({
+    ...base, downloadUrl: "http://trapa-production.up.railway.app/api/digital-products/business-starter-kit/download?token=x"
+  }), /secure TRAPA download endpoint/);
 });
 
 test("fails closed when email configuration is missing", async () => {
