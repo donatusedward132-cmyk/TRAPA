@@ -109,7 +109,9 @@ function restoreDraft(){
  }catch{$("status").textContent="A saved draft could not be restored on this device.";}
 }
 fields.forEach(id=>$(id).addEventListener("input",render));
-$("saveDraft").addEventListener("click",saveDraft);\n$("saveCloud").addEventListener("click",saveToAccount);\n$("loadCloud").addEventListener("click",loadFromAccount);
+$("saveDraft").addEventListener("click",saveDraft);
+$("saveCloud").addEventListener("click",saveToAccount);
+$("loadCloud").addEventListener("click",loadFromAccount);
 restoreDraft();
 $("refresh").addEventListener("click",()=>{render();$("status").textContent="Preview updated.";});
 $("download").addEventListener("click",()=>{const {d,list}=render();const html=makePage(d,list);const blob=new Blob([html],{type:"text/html;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(d.business||"trapa-storefront").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".html";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("status").textContent="Your storefront file has been created on this device.";});
