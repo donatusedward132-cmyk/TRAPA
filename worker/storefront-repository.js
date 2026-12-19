@@ -73,10 +73,13 @@ function validateListing(input) {
   const description = cleanText(input.description ?? "", MAX_LISTING_DESCRIPTION, "listing description");
   let priceAmount = null;
   if (input.priceAmount !== undefined && input.priceAmount !== null && input.priceAmount !== "") {
-    if (typeof input.priceAmount !== "number" || !Number.isFinite(input.priceAmount) || input.priceAmount < 0) {
-      throw new TypeError("Price must be a non-negative number.");
+    const rawPrice = typeof input.priceAmount === "number" && Number.isFinite(input.priceAmount)
+      ? String(input.priceAmount)
+      : input.priceAmount;
+    if (typeof rawPrice !== "string" || !/^\d{1,15}(?:\.\d{1,3})?$/.test(rawPrice)) {
+      throw new TypeError("Price must be a non-negative decimal with up to three decimal places.");
     }
-    priceAmount = input.priceAmount;
+    priceAmount = rawPrice;
   }
   const currencyCode = validateCurrency(input.currencyCode);
   const imageUrl = cleanText(input.imageUrl ?? "", 1000, "image URL");
@@ -89,7 +92,7 @@ function validateListing(input) {
 }
 
 export async function createBusinessStorefront(pool, ownerUserId, input) {
-  if (ownerUserId == null || String(ownerUserId).length > 64) throw new TypeError("Invalid account owner");
+  if (!/^\d{1,18}$/.test(String(ownerUserId))) throw new TypeError("Invalid account owner");
   const business = validateBusiness(input);
   requirePool(pool);
   const result = await pool.query(
