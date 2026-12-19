@@ -5,7 +5,8 @@ const files = [
   ["downloads/business-starter-kit/price-list-template.csv", ["Business Name","Contact Details","Product or Service","Description","Price (ZAR)","Availability","Notes"]],
   ["downloads/business-starter-kit/invoice-template.csv", ["Invoice Number","Invoice Date","Due Date","Business Name","Business Contact","Customer Name","Customer Contact","Item Description","Quantity","Unit Price (ZAR)","Line Total (ZAR)","Subtotal (ZAR)","Discount (ZAR)","Total Due (ZAR)","Payment Status","Payment Instructions"]],
   ["downloads/business-starter-kit/customer-order-tracker.csv", ["Order Number","Order Date","Customer Name","Phone or Email","Product or Service","Quantity","Unit Price (ZAR)","Order Total (ZAR)","Collection or Delivery","Customer Notes","Order Status","Payment Status"]],
-  ["downloads/business-starter-kit/daily-sales-tracker.csv", ["Date","Sale Reference","Product or Service","Quantity","Sales Amount (ZAR)","Payment Method","Payment Status","Expense Description","Expense Amount (ZAR)","Daily Notes"]]
+  ["downloads/business-starter-kit/daily-sales-tracker.csv", ["Date","Sale Reference","Product or Service","Quantity","Sales Amount (ZAR)","Payment Method","Payment Status","Expense Description","Expense Amount (ZAR)","Daily Notes"]],
+  ["downloads/business-starter-kit/business-launch-checklist.csv", ["Task","Area","Priority","Target Date","Status","Owner","Notes"]]
 ];
 
 function parseCsvLine(line) {
