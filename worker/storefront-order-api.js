@@ -76,8 +76,8 @@ export async function handleStorefrontOrderRequest(request,env,origin) {
   const publicMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
   const orderMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)\/orders$/);
   const publishMatch=path.match(/^\/api\/business\/storefronts\/([1-9][0-9]*)\/publish$/);
-  const statusMatch=path.match(/^\/api\/business\/orders\/([1-9][0-9]*)$/);
-  const known=(publicMatch&&method==="GET")||(orderMatch&&method==="POST")||(publishMatch&&method==="POST")||(path==="/api/business/orders"&&method==="GET")||(statusMatch&&method==="PATCH");
+  const statusMatch=path.match(/^\/api\/business\/orders\/([1-9][0-9]*)$/);\n  const checkoutMatch=path.match(/^\/api\/storefronts\/([a-z0-9]+(?:-[a-z0-9]+)*)\/orders\/([1-9][0-9]*)\/checkout$/);
+  const known=(publicMatch&&method==="GET")||(orderMatch&&method==="POST")||(publishMatch&&method==="POST")||(path==="/api/business/orders"&&method==="GET")||(statusMatch&&method==="PATCH")||(checkoutMatch&&method==="POST");
   if(!known) return null;
   if(!ORIGINS.has(origin)) return reply({error:"Approved TRAPA website origin required."},403,origin);
   if(method!=="GET" && request.headers.get("Origin")!==origin) return reply({error:"Request origin could not be verified."},403,origin);
@@ -118,7 +118,49 @@ export async function handleStorefrontOrderRequest(request,env,origin) {
         "INSERT INTO trapa_orders (storefront_id,user_id,customer_name,customer_contact,customer_note,items,total_cents) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7) RETURNING id,created_at,status,payment_status",
         [store.id,String(store.user_id),name,contact,note,JSON.stringify(items),total]
       );
-      return reply({accepted:true,order:saved.rows?.[0],totalCents:total,currency:"ZAR",message:"Your order request was received. Payment has not been taken."},201,origin);
+      return reply({accepted:true,order:saved.rows?.[0],totalCents:total,currency:"ZAR",message:"Your order request was received. Continue to secure checkout when available; no payment has been taken yet."},201,origin);
+    }
+    if(checkoutMatch) {
+      if(!await limited(request,env,"checkout:"+checkoutMatch[2])) return reply({error:"Please wait before trying checkout again."},429,origin);
+      const body=await readJson(request);
+      const email=typeof body?.customerEmail==="string"?body.customerEmail.trim().toLowerCase():"";
+      if(email.length>254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new TypeError("Enter the email address used for this order.");
+      const secret=String(env.PAYSTACK_SECRET_KEY||"");
+      if(!secret) return reply({error:"Secure card checkout is not active yet. The business can contact you to arrange payment."},503,origin);
+      const found=await pool.query(
+        "SELECT o.id,o.customer_email,o.total_cents,o.currency,o.status,o.payment_status,o.payment_provider,o.payment_reference,o.payment_authorization_url FROM trapa_orders o JOIN trapa_storefronts s ON s.id=o.storefront_id WHERE o.id=$1 AND s.slug=$2 LIMIT 1",
+        [checkoutMatch[2],checkoutMatch[1]]
+      );
+      const order=found.rows?.[0];
+      if(!order || order.customer_email!==email) return reply({error:"Order not found. Check the order number and email address."},404,origin);
+      if(order.payment_status==="paid") return reply({paid:true,message:"This order is already marked as paid."},200,origin);
+      if(order.status==="cancelled" || order.payment_status!=="unpaid") return reply({error:"This order is not available for payment."},409,origin);
+      if(order.payment_provider==="paystack" && order.payment_reference && order.payment_authorization_url) {
+        return reply({checkoutUrl:order.payment_authorization_url,reference:order.payment_reference,reused:true},200,origin);
+      }
+      const reference="trapa_"+crypto.randomUUID().replace(/-/g,"");
+      const callbackUrl="https://donatusedward132-cmyk.github.io/TRAPA/storefront.html?shop="+encodeURIComponent(checkoutMatch[1])+"&payment="+encodeURIComponent(reference);
+      let upstream;
+      try {
+        upstream=await fetch("https://api.paystack.co/transaction/initialize",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json",Accept:"application/json"},
+          body:JSON.stringify({email,amount:Number(order.total_cents),currency:"ZAR",reference,callback_url:callbackUrl,metadata:{trapa_order_id:String(order.id),storefront:checkoutMatch[1]}}),
+          signal:AbortSignal.timeout(12000)
+        });
+      } catch { return reply({error:"Secure checkout is temporarily unavailable. Your order is still saved."},503,origin); }
+      const initialized=await upstream.json().catch(()=>({}));
+      const checkoutUrl=initialized?.data?.authorization_url;
+      const providerReference=initialized?.data?.reference;
+      if(!upstream.ok || initialized?.status!==true || typeof checkoutUrl!=="string" || !checkoutUrl.startsWith("https://checkout.paystack.com/") || providerReference!==reference) {
+        return reply({error:"The payment provider could not create checkout. Your order is still saved."},503,origin);
+      }
+      const saved=await pool.query(
+        "UPDATE trapa_orders SET payment_provider='paystack',payment_reference=$2,payment_authorization_url=$3,updated_at=NOW() WHERE id=$1 AND payment_status='unpaid' AND payment_reference IS NULL RETURNING id",
+        [order.id,reference,checkoutUrl]
+      );
+      if(!saved.rows?.[0]) return reply({error:"Checkout could not be attached safely to this order. Please contact the business."},409,origin);
+      return reply({checkoutUrl,reference},200,origin);
     }
     if(publishMatch) {
       const user=await userOf(request,pool);
