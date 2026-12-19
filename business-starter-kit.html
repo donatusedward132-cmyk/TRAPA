@@ -65,9 +65,41 @@
 </ul>
 <p class="small">The first four editable CSV templates are available as free previews. The invoice maker is available as a free browser tool. The complete paid kit and any additional premium resources are still being developed.</p>
 </section>
+<section class="card" id="purchase-delivery">
+<h2>Already purchased? Get your download link</h2>
+<p class="small">This secure delivery request is for customers with a verified TRAPA purchase. Use the same email address entered at checkout and the payment reference from your receipt. A private one-time link expires after 30 minutes.</p>
+<form id="delivery-form">
+<label for="delivery-email">Checkout email</label>
+<input id="delivery-email" name="email" type="email" autocomplete="email" maxlength="254" required style="display:block;width:100%;padding:12px;margin:6px 0 14px;border:1px solid #48627b;border-radius:8px;background:#071a2d;color:white">
+<label for="delivery-reference">TRAPA payment reference</label>
+<input id="delivery-reference" name="reference" type="text" autocomplete="off" maxlength="80" required placeholder="trapa_product_..." style="display:block;width:100%;padding:12px;margin:6px 0 14px;border:1px solid #48627b;border-radius:8px;background:#071a2d;color:white">
+<button class="button" type="submit">Email my secure download link</button>
+<p id="delivery-status" class="small" role="status" aria-live="polite">No payment details are requested here. Never enter card numbers or passwords.</p>
+</form>
+</section>
 <section class="notice"><strong>Not accepting payment yet.</strong><br>These four starter templates are free previews. The complete paid kit, its final contents and price are not ready yet. This page does not collect payment details. Secure checkout and delivery will only be enabled after they are built and tested.</section>
 </main>
 <footer class="wrap footer"><strong>TRAPA</strong> · Digital tools for ambitious small businesses.<br>Product preview only. No purchase or subscription is available on this page.</footer>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
+<script>
+document.getElementById("delivery-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const status=document.getElementById("delivery-status");
+  const button=form.querySelector("button");
+  button.disabled=true;
+  status.textContent="Checking your purchase and preparing secure delivery…";
+  try{
+    const response=await fetch("https://trapa-production.up.railway.app/api/digital-products/business-starter-kit/delivery",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email:form.elements.email.value.trim(),reference:form.elements.reference.value.trim()})
+    });
+    const result=await response.json().catch(()=>({}));
+    status.textContent=result.message||result.error||"TRAPA could not process the request. Please try again later.";
+  }catch{
+    status.textContent="TRAPA could not connect. Check your internet connection and try again.";
+  }finally{button.disabled=false;}
+});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
 </body>
 </html>
