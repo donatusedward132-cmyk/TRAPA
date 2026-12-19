@@ -43,18 +43,21 @@ Do not lead the person toward a positive answer. Record their words accurately a
 
 These are learning targets, not guaranteed conversion or sales figures.
 
+## Simple feedback record
+
+Use [the feedback log CSV](first-10-customer-feedback-log.csv) to record each conversation. It is designed to avoid collecting names, phone numbers or other unnecessary personal details. Use a short business reference you choose, and keep any contact details separately only if the person gives permission.
+
+Record:
+- Business type
+- Whether they agreed to be contacted and the date
+- Whether they opened the preview and which template they tried
+- Their current method, what helped, and what was confusing or missing
+- Whether they would use it again and why
+- Whether they expressed interest in a future paid offer (this is research, not a sale)
+- Whether they agreed to a follow-up
+
+Do not record private customer information, payment details or sensitive business data in this sheet.
+
 ## Honest status to communicate
 
 The free preview is being prepared for testing. The paid package, price, checkout and private delivery are not yet live. Never promise a purchase, download or payment feature that has not been released.
-
-## Simple feedback record
-
-For each conversation, record only what is necessary:
-
-- Business type (avoid personal or sensitive details)
-- Which template they tried
-- What worked
-- What was confusing or missing
-- Whether they would use it again, and why
-
-Keep contact details separate and only with the person's permission.
