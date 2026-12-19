@@ -4,7 +4,9 @@ import { afterEach } from "node:test";
 import { handleBusinessAccountRequest } from "./business-account-api.js";
 
 const origin="https://donatusedward132-cmyk.github.io";
-const token="B".repeat(43);\nconst originalFetch=globalThis.fetch;\nafterEach(()=>{globalThis.fetch=originalFetch;});
+const token="B".repeat(43);
+const originalFetch=globalThis.fetch;
+afterEach(()=>{globalThis.fetch=originalFetch;});
 function request(path,method="GET",body,headers={}) {
   return new Request("https://trapa-api.example"+path,{method,headers:{Origin:origin,Cookie:"__Host-trapa_session="+token,...(body!==undefined?{"Content-Type":"application/json"}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
 }
