@@ -58,7 +58,7 @@ const storefront = validateHtml("storefront.html", [
   ["secure Paystack checkout", /checkoutUrl/],
   ["payment arrangement disclosure", /business can contact you to arrange payment/]
 ]);
-const kit = validateHtml("business-starter-kit.html", [
+const invoiceMaker = validateHtml("invoice-maker.html", [\n  ["invoice maker title", /Simple Invoice Maker/],\n  ["print or PDF action", /Print \/ Save as PDF/],\n  ["automatic total calculation", /function update\\(\\)/],\n  ["local-only privacy notice", /not sent to TRAPA/],\n  ["no payment collection", /does not take payment/]\n]);\nconst kit = validateHtml("business-starter-kit.html", [
   ["starter kit product title", /Business Starter Kit/],
   ["price list template preview", /YOUR BUSINESS PRICE LIST/],
   ["invoice template preview", /INVOICE · SAMPLE/],
@@ -87,7 +87,7 @@ if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.s
   throw new Error("Invalid PWA manifest");
 }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./manifest.webmanifest", "./icon.svg"]) {
+for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./invoice-maker.html", "./manifest.webmanifest", "./icon.svg"]) {
   if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
 }
-console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders);
+console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders, invoiceMaker);
