@@ -1,0 +1,2 @@
+Order Number,Order Date,Customer Name,Phone or Email,Product or Service,Quantity,Unit Price (ZAR),Order Total (ZAR),Collection or Delivery,Customer Notes,Order Status,Payment Status
+ORD-001,YYYY-MM-DD,Customer name,Customer contact,Item 1,1,0,0,Collection or delivery,Add notes,Received,Unpaid
