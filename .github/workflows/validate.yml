@@ -27,6 +27,8 @@ jobs:
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax and business MVP contract
         run: node scripts/check-html.mjs
+      - name: Test break-even calculations and validation
+        run: node --test scripts/break-even-calculator.test.mjs
       - name: Test business profit calculations and validation
         run: node --test scripts/profit-calculator.test.mjs
       - name: Validate Business Starter Kit CSV templates
