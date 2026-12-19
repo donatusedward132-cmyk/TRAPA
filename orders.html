@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10243a"><meta name="referrer" content="no-referrer"><title>TRAPA Business Orders</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#eef3f7;color:#172b40;font:16px/1.55 system-ui,sans-serif}.wrap{max-width:820px;margin:3vh auto}.panel{background:#fff;border-radius:16px;padding:22px;margin-bottom:14px;box-shadow:0 8px 26px #18324d12}h1{margin:8px 0 4px;font-size:30px}.muted{color:#687b8e}.order{border:1px solid #e1e8ef;border-radius:12px;padding:15px;margin-top:12px}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.items{margin:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{padding:9px 12px;border:0;border-radius:8px;background:#102f4d;color:#fff;font:inherit;cursor:pointer}.btn.secondary{background:#e8eff5;color:#17334e}.status{padding:10px;border-radius:9px;background:#eef5f7;white-space:pre-wrap}.empty{padding:20px;text-align:center;color:#687b8e}
+</style></head><body><main class="wrap"><section class="panel"><div class="muted">TRAPA BUSINESS</div><h1>Your orders</h1><p class="muted">Customer requests received through your published storefronts. Orders are not payment confirmations.</p><p id="status" class="status" role="status" aria-live="polite">Checking your TRAPA account…</p><div id="orders"></div></section></main>
+<script>
+const API="https://trapa-production.up.railway.app", $=id=>document.getElementById(id);
+async function api(path,options={}){const response=await fetch(API+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(response.status===401?"Please sign in to your TRAPA business account.":data.error||"TRAPA could not complete this request.");return data;}
+function money(cents){return "R"+(Number(cents||0)/100).toFixed(2);}
+function render(orders){
+ const root=$("orders");root.replaceChildren();
+ if(!orders.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No customer orders yet. Publish your storefront and share its link with customers.";root.append(empty);return;}
+ for(const order of orders){
+  const card=document.createElement("article");card.className="order";
+  const top=document.createElement("div");top.className="top";
+  const heading=document.createElement("strong");heading.textContent=(order.business_name||"Your business")+" · Order #"+order.id;
+  const state=document.createElement("span");state.textContent=String(order.status||"received").toUpperCase()+" · "+String(order.payment_status||"unpaid").toUpperCase();
+  top.append(heading,state);card.append(top);
+  const customer=document.createElement("p");customer.textContent=order.customer_name+" · "+order.customer_contact;card.append(customer);
+  const items=document.createElement("div");items.className="items";
+  for(const item of order.items||[]){const line=document.createElement("p");line.textContent=item.quantity+" × "+item.name+" — "+money(item.lineTotalCents);items.append(line);}
+  card.append(items);
+  const total=document.createElement("strong");total.textContent="Order total: "+money(order.total_cents);card.append(total);
+  if(order.customer_note){const note=document.createElement("p");note.textContent="Customer note: "+order.customer_note;card.append(note);}
+  const actions=document.createElement("div");actions.className="actions";
+  for(const [status,label] of [["accepted","Accept"],["fulfilled","Mark fulfilled"],["cancelled","Cancel"]]){
+   if(order.status===status)continue;
+   const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent=label;
+   button.addEventListener("click",async()=>{button.disabled=true;try{await api("/api/business/orders/"+order.id,{method:"PATCH",body:JSON.stringify({status})});await load();}catch(error){$("status").textContent=error.message;button.disabled=false;}});
+   actions.append(button);
+  }
+  card.append(actions);root.append(card);
+ }
+}
+async function load(){try{const data=await api("/api/business/orders");render(data.orders||[]);$("status").textContent="Orders loaded. Payment status remains separate from order status.";}catch(error){$("status").textContent=error.message;}}
+load();
+</script></body></html>
