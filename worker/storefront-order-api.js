@@ -126,7 +126,7 @@ export async function handleStorefrontOrderRequest(request,env,origin) {
       if(!await limited(request,env,"checkout:"+checkoutMatch[2])) return reply({error:"Please wait before trying checkout again."},429,origin);
       const body=await readJson(request);
       const email=typeof body?.customerEmail==="string"?body.customerEmail.trim().toLowerCase():"";
-      if(email.length>254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new TypeError("Enter the email address used for this order.");
+      if(email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new TypeError("Enter the email address used for this order.");
       const secret=String(env.PAYSTACK_SECRET_KEY||"");
       if(!secret) return reply({error:"Secure card checkout is not active yet. The business can contact you to arrange payment."},503,origin);
       const found=await pool.query(
