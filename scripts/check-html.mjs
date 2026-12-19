@@ -74,7 +74,7 @@ const kit = validateHtml("business-starter-kit.html", [
   ["quick-start guide link", /START-HERE\.txt/],
   ["how-to instructions", /How to use the templates/]
 ]);
-const account = validateHtml("account.html", [
+const profitCalculator = validateHtml("business-profit-calculator.html", [\n  ["profit calculator title", /Business Profit Calculator/],\n  ["selling price input", /id="selling-price"/],\n  ["profit output", /id="profit-total"/],\n  ["local-only privacy notice", /not sent to TRAPA/],\n  ["no payment collection", /not accounting or tax advice/]\n]);\nconst account = validateHtml("account.html", [
   ["customer email sign-in", /Email me a secure sign-in link/],
   ["one-time token verification", /api.account.verify/],
   ["credentialed TRAPA account API", /credentials:"include"/],
@@ -94,7 +94,7 @@ if (!manifest.name || !manifest.short_name || !manifest.start_url || !manifest.s
   throw new Error("Invalid PWA manifest");
 }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./invoice-maker.html", "./manifest.webmanifest", "./icon.svg"]) {
+for (const asset of ["./", "./index.html", "./store-builder.html", "./account.html", "./storefront.html", "./orders.html", "./business-starter-kit.html", "./invoice-maker.html", "./business-profit-calculator.html", "./manifest.webmanifest", "./icon.svg"]) {
   if (!sw.includes(asset)) throw new Error("Offline shell is missing " + asset);
 }
-console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders, invoiceMaker);
+console.log("Validated commercial homepage, Storefront Studio, Starter Kit, customer storefront, labels, ids, controls, manifest and offline assets.", homepage, builder, kit, account, storefront, orders, invoiceMaker, profitCalculator);
