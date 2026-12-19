@@ -120,3 +120,12 @@ test("one-time email verification creates a secure cross-origin session cookie",
  assert.doesNotMatch(cookie,/Domain=/i);
  assert.ok(calls.some(call=>call.sql.includes("INSERT INTO trapa_sessions")));
 });
+
+test("cloud project API enforces streamed body limits without Content-Length",async()=>{
+ const db=activePool();
+ const large={title:"Oversized",payload:{content:"x".repeat(71000)}};
+ const req=new Request("https://trapa-api.example/api/business/projects",{method:"POST",headers:{Origin:origin,Cookie:"__Host-trapa_session="+token,"Content-Type":"application/json"},body:JSON.stringify(large)});
+ const response=await handleBusinessAccountRequest(req,{TRAPA_DB_POOL:db},origin);
+ assert.equal(response.status,413);
+ assert.match((await response.json()).error,/too large/i);
+});
