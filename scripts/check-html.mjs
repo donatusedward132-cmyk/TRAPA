@@ -103,6 +103,7 @@ for (const asset of [
   "../downloads/business-starter-kit/customer-order-tracker.csv",
   "../downloads/business-starter-kit/daily-sales-tracker.csv",
   "../downloads/business-starter-kit/business-launch-checklist.csv",
+  "../downloads/business-starter-kit/daily-cashbook.csv",
   "../downloads/business-starter-kit/START-HERE.txt"
 ]) {
   if (!existsSync(new URL(asset, import.meta.url))) throw new Error("Starter Kit download is missing " + asset);
