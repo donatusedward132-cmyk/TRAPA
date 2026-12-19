@@ -58,7 +58,14 @@ const storefront = validateHtml("storefront.html", [
   ["secure Paystack checkout", /checkoutUrl/],
   ["payment arrangement disclosure", /business can contact you to arrange payment/]
 ]);
-const invoiceMaker = validateHtml("invoice-maker.html", [\n  ["invoice maker title", /Simple Invoice Maker/],\n  ["print or PDF action", /Print \/ Save as PDF/],\n  ["automatic total calculation", /function update\\(\\)/],\n  ["local-only privacy notice", /not sent to TRAPA/],\n  ["no payment collection", /does not take payment/]\n]);\nconst kit = validateHtml("business-starter-kit.html", [
+const invoiceMaker = validateHtml("invoice-maker.html", [\n  ["invoice maker title", /Simple Invoice Maker/],\n  ["print or PDF action", /Print \/ Save as PDF/],\n  ["automatic total calculation", /function update\\(\\)/],\n  ["local-only privacy notice", /not sent to TRAPA/],\n  ["no payment collection", /does not take payment/]\n]);\nconst invoiceMaker = validateHtml("invoice-maker.html", [
+  ["invoice maker title", /Simple Invoice Maker/],
+  ["print or PDF action", /Print \/ Save as PDF/],
+  ["automatic total calculation", /function update\(\)/],
+  ["local-only privacy notice", /not sent to TRAPA/],
+  ["no payment collection", /does not take payment/]
+]);
+const kit = validateHtml("business-starter-kit.html", [
   ["starter kit product title", /Business Starter Kit/],
   ["price list template preview", /YOUR BUSINESS PRICE LIST/],
   ["invoice template preview", /INVOICE · SAMPLE/],
