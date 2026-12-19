@@ -150,7 +150,12 @@ export async function listPublicStorefronts(pool, options = {}) {
             b.published_at
        FROM trapa_businesses b
       WHERE b.status = 'published'
-        AND ($1 = '' OR b.business_name ILIKE '%' || $1 || '%' OR b.description ILIKE '%' || $1 || '%')
+        AND ($1 = '' OR b.business_name ILIKE '%' || $1 || '%' OR b.description ILIKE '%' || $1 || '%'
+          OR EXISTS (
+            SELECT 1 FROM trapa_business_listings l
+             WHERE l.business_id = b.id AND l.status = 'published'
+               AND (l.title ILIKE '%' || $1 || '%' OR l.description ILIKE '%' || $1 || '%')
+          ))
         AND ($2::char(2) IS NULL OR b.country_code = $2)
         AND ($3 = '' OR b.category = $3)
       ORDER BY b.published_at DESC, b.id DESC
