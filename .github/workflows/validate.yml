@@ -39,6 +39,10 @@ jobs:
         run: node --check worker/account-repository.js
       - name: Test customer account database operations
         run: node --test worker/account-repository.test.js
+      - name: Check seller storefront repository syntax
+        run: node --check worker/storefront-repository.js
+      - name: Test seller storefront database operations
+        run: node --test worker/storefront-repository.test.js
       - name: Test account token and email security primitives
         run: node --test worker/account-security.test.js
       - name: Validate encrypted push subscription schema
