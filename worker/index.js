@@ -3,6 +3,7 @@ import { handleStorefrontOrderRequest } from "./storefront-order-api.js";
 import { handlePaystackWebhook } from "./paystack-webhook.js";
 import { handleFounderRevenueRequest } from "./founder-revenue-api.js";
 import { handleDigitalProductRequest } from "./digital-product-api.js";
+import { handleDigitalProductDeliveryRequest } from "./digital-product-delivery.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -73,6 +74,9 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    const digitalProductDeliveryResponse = await handleDigitalProductDeliveryRequest(request, env, origin);
+    if (digitalProductDeliveryResponse) return digitalProductDeliveryResponse;
 
     const digitalProductResponse = await handleDigitalProductRequest(request, env, origin);
     if (digitalProductResponse) return digitalProductResponse;
