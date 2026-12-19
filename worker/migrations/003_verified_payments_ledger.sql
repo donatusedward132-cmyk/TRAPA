@@ -4,8 +4,10 @@
 BEGIN;
 
 ALTER TABLE trapa_orders
+  ADD COLUMN IF NOT EXISTS customer_email TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS payment_provider TEXT,
   ADD COLUMN IF NOT EXISTS payment_reference TEXT,
+  ADD COLUMN IF NOT EXISTS payment_authorization_url TEXT,
   ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 
 CREATE UNIQUE INDEX IF NOT EXISTS trapa_orders_payment_reference_unique
