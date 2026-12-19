@@ -13,7 +13,7 @@ export async function sendSignInEmail({
   if (typeof from !== "string" || !from.trim() || from.length > 254) {
     throw new Error("Email sender is not configured");
   }
-  if (typeof to !== "string" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)) {
+  if (typeof to !== "string" || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(to)) {
     throw new TypeError("Invalid recipient email");
   }
 
@@ -44,7 +44,7 @@ export async function sendSignInEmail({
         "",
         "This link expires shortly and can only be used once.",
         "If you did not request it, you can ignore this email."
-      ].join("\\n")
+      ].join("\n")
     })
   });
 
