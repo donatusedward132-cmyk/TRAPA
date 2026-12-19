@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { Readable } from "node:stream";
 import app from "./index.js";
 import pg from "pg";
 const { Pool } = pg;
@@ -102,6 +103,12 @@ const server = createServer(async (incoming, outgoing) => {
     const response = await app.fetch(request, env);
     const responseHeaders = Object.fromEntries(response.headers.entries());
     outgoing.writeHead(response.status, responseHeaders);
+    if (response.headers.get("Content-Type") === "application/zip" && response.body) {
+      const downloadStream = Readable.fromWeb(response.body);
+      downloadStream.on("error", () => outgoing.destroy());
+      downloadStream.pipe(outgoing);
+      return;
+    }
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch {
     outgoing.writeHead(500, { "Content-Type": "application/json" });
