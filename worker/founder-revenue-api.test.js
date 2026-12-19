@@ -14,7 +14,7 @@ test("founder revenue totals subtract verified refunds from TRAPA platform sales
   const response = await handleFounderRevenueRequest(request(), {
     TRAPA_DB_POOL: { query: async statement => {
       sql = statement;
-      return { rows: [{ total_gross_cents: "23000", today_gross_cents: "4500", month_gross_cents: "16000", verified_transactions: "3" }] };
+      return { rows: [{ total_gross_cents: "23000", today_gross_cents: "-1200", month_gross_cents: "0", verified_transactions: "3" }] };
     } }
   }, true);
   assert.equal(response.status, 200);
@@ -25,8 +25,8 @@ test("founder revenue totals subtract verified refunds from TRAPA platform sales
   assert.deepEqual(await response.json(), {
     currency: "ZAR",
     totalReceivedCents: 23000,
-    receivedTodayCents: 4500,
-    receivedThisMonthCents: 16000,
+    receivedTodayCents: -1200,
+    receivedThisMonthCents: 0,
     verifiedTransactions: 3,
     availableToWithdrawCents: null,
     payoutStatus: "not_connected",
