@@ -65,7 +65,7 @@ async function dispatch(type, event) {
   await Promise.all(event.waits);
 }
 
-test("install caches only the four public app-shell assets", async () => {
+test("install caches only the fixed public app-shell assets", async () => {
   await dispatch("install", {});
   assert.equal(store.has("trapa-shell-v6"), true);
   const keys = [...store.get("trapa-shell-v6").keys()];
