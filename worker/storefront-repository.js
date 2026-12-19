@@ -183,3 +183,42 @@ export async function getPublicStorefront(pool, slug) {
   );
   return { ...row, listings: listings.rows || [] };
 }
+
+
+// Publishing is an explicit owner action. Suspended businesses cannot be
+// published, and public discovery remains restricted to published records.
+export async function publishBusinessStorefront(pool, ownerUserId, businessId) {
+  if (!/^\d{1,18}$/.test(String(ownerUserId))) throw new TypeError("Invalid account owner");
+  if (!/^\d{1,18}$/.test(String(businessId))) throw new TypeError("Invalid business");
+  requirePool(pool);
+  const result = await pool.query(
+    `UPDATE trapa_businesses
+        SET status = 'published',
+            published_at = COALESCE(published_at, NOW()),
+            updated_at = NOW()
+      WHERE id = $1 AND owner_user_id = $2 AND status <> 'suspended'
+      RETURNING id, slug, business_name, category, country_code, currency_code, status, published_at`,
+    [String(businessId), String(ownerUserId)]
+  );
+  return result.rows?.[0] || null;
+}
+
+export async function publishBusinessListing(pool, ownerUserId, businessId, listingId) {
+  if (!/^\d{1,18}$/.test(String(ownerUserId))) throw new TypeError("Invalid account owner");
+  if (!/^\d{1,18}$/.test(String(businessId)) || !/^\d{1,18}$/.test(String(listingId))) {
+    throw new TypeError("Invalid business listing");
+  }
+  requirePool(pool);
+  const result = await pool.query(
+    `UPDATE trapa_business_listings AS l
+        SET status = 'published', updated_at = NOW()
+       FROM trapa_businesses AS b
+      WHERE l.id = $1 AND l.business_id = b.id
+        AND b.id = $2 AND b.owner_user_id = $3
+        AND b.status = 'published' AND l.status <> 'archived'
+      RETURNING l.id, l.business_id, l.title, l.description,
+                l.price_amount, l.currency_code, l.image_url, l.status`,
+    [String(listingId), String(businessId), String(ownerUserId)]
+  );
+  return result.rows?.[0] || null;
+}
