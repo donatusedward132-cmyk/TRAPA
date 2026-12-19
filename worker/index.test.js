@@ -168,6 +168,13 @@ test("configured HTTPS website origin receives credentials only on an exact matc
   assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), webOrigin);
   assert.equal(preflight.headers.get("Access-Control-Allow-Credentials"), "true");
 
+  const successfulResponse = await worker.fetch(new Request("https://trapa-api.example/health", {
+    headers: { Origin: webOrigin }
+  }), env);
+  assert.equal(successfulResponse.status, 200);
+  assert.equal(successfulResponse.headers.get("Access-Control-Allow-Origin"), webOrigin);
+  assert.equal(successfulResponse.headers.get("Access-Control-Allow-Credentials"), "true");
+
   const attacker = await worker.fetch(new Request("https://trapa-api.example/api/account/me", {
     headers: { Origin: "https://www.trapa.market.attacker.example" }
   }), env);
