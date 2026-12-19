@@ -55,8 +55,8 @@ if (!process.env.DATABASE_URL) {
       }
 
       const body = source
-        .replace(/^\s*BEGIN;\s*/i, "")
-        .replace(/\s*COMMIT;\s*$/i, "");
+        .replace(/^BEGIN;\s*/im, "")
+        .replace(/^COMMIT;\s*$/im, "");
       await client.query("BEGIN");
       try {
         await client.query(body);
