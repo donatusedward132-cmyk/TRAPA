@@ -60,7 +60,7 @@ test("install caches the public business app shell and storefront builder", asyn
     new URL("./storefront.html", scope).href,
     new URL("./orders.html", scope).href,
     new URL("./business-starter-kit.html", scope).href,
-    new URL("./invoice-maker.html", scope).href,
+    new URL("./invoice-maker.html", scope).href,\n    new URL("./business-profit-calculator.html", scope).href,
     new URL("./manifest.webmanifest", scope).href,
     new URL("./icon.svg", scope).href
   ].sort());
@@ -106,7 +106,7 @@ test("only fixed app-shell assets use the cache-first asset handler", async () =
   const kitResponse = await kitResponsePromise;
   assert.equal(await kitResponse.text(), "shell");
 
-  const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
+  const calculatorRequest = new Request(new URL("./business-profit-calculator.html", scope));\n  let calculatorResponsePromise;\n  handlers.get("fetch")({ request: calculatorRequest, respondWith(promise) { calculatorResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });\n  assert.ok(calculatorResponsePromise);\n  const calculatorResponse = await calculatorResponsePromise;\n  assert.equal(await calculatorResponse.text(), "shell");\n\n  const invoiceRequest = new Request(new URL("./invoice-maker.html", scope));
   let invoiceResponsePromise;
   handlers.get("fetch")({ request: invoiceRequest, respondWith(promise) { invoiceResponsePromise = Promise.resolve(promise); }, waitUntil(promise) { Promise.resolve(promise).catch(() => {}); } });
   assert.ok(invoiceResponsePromise);
