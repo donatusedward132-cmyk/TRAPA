@@ -56,6 +56,17 @@ for (const [, , attrs] of html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi))
 if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)/i.test(html)) throw new Error("Reduced-motion support is missing.");
 console.log("Storefront Studio validation passed: JavaScript syntax, core features, disclosures, unique ids, labelled controls and explicit button types.");
 
+const sellerPage = readFileSync(new URL("../sell/index.html", import.meta.url), "utf8");
+for (const [name, pattern] of [
+  ["seller onboarding link", /href="\.\.\/studio\/">Open Storefront Studio/],
+  ["seller publishing status disclosure", /seller publishing is not open yet/i],
+  ["seller payment status disclosure", /payment checkout are not connected yet/i],
+  ["approved currency scope", /USD, EUR, GBP and ZAR/]
+]) {
+  if (!pattern.test(sellerPage)) throw new Error("Seller onboarding requirement missing: " + name);
+}
+console.log("Seller onboarding validation passed: studio entry point, publishing and payment disclosures, and currency scope.");
+
 const marketplace = readFileSync(new URL("../marketplace/index.html", import.meta.url), "utf8");
 const marketplaceScripts = [...marketplace.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 if (marketplaceScripts.length !== 1) throw new Error("Marketplace preview must contain exactly one inline application script.");
