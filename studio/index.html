@@ -77,10 +77,10 @@ var remove=document.createElement("button");remove.type="button";remove.classNam
 head.append(title,remove);card.appendChild(head);
 var grid=document.createElement("div");grid.className="item-grid";
 var nameWrap=document.createElement("div"),priceWrap=document.createElement("div");
-var nameLabel=document.createElement("label");nameLabel.textContent="Product or service";var name=document.createElement("input");name.maxLength=80;name.placeholder="e.g. Signature fragrance";name.value=item.name;name.addEventListener("input",function(){item.name=name.value;renderPreview();});nameWrap.append(nameLabel,name);
-var priceLabel=document.createElement("label");priceLabel.textContent="Price";var price=document.createElement("input");price.type="number";price.min="0";price.step="0.01";price.placeholder="0.00";price.value=item.price;price.addEventListener("input",function(){item.price=price.value;renderPreview();});priceWrap.append(priceLabel,price);
+var nameLabel=document.createElement("label");nameLabel.textContent="Product or service";var name=document.createElement("input");name.id="item-name-"+index;nameLabel.htmlFor=name.id;name.maxLength=80;name.placeholder="e.g. Signature fragrance";name.value=item.name;name.addEventListener("input",function(){item.name=name.value;renderPreview();});nameWrap.append(nameLabel,name);
+var priceLabel=document.createElement("label");priceLabel.textContent="Price";var price=document.createElement("input");price.id="item-price-"+index;priceLabel.htmlFor=price.id;price.type="number";price.min="0";price.step="0.01";price.placeholder="0.00";price.value=item.price;price.addEventListener("input",function(){item.price=price.value;renderPreview();});priceWrap.append(priceLabel,price);
 grid.append(nameWrap,priceWrap);card.appendChild(grid);
-var detailLabel=document.createElement("label");detailLabel.textContent="Short description";var detail=document.createElement("textarea");detail.maxLength=220;detail.placeholder="A short description for customers.";detail.value=item.detail;detail.addEventListener("input",function(){item.detail=detail.value;renderPreview();});card.append(detailLabel,detail);
+var detailLabel=document.createElement("label");detailLabel.textContent="Short description";var detail=document.createElement("textarea");detail.id="item-detail-"+index;detailLabel.htmlFor=detail.id;detail.maxLength=220;detail.placeholder="A short description for customers.";detail.value=item.detail;detail.addEventListener("input",function(){item.detail=detail.value;renderPreview();});card.append(detailLabel,detail);
 host.appendChild(card);
 });
 }
@@ -98,7 +98,7 @@ valid.forEach(function(x){
 var card=document.createElement("article");card.className="product";
 var h=document.createElement("h3");h.textContent=x.name;
 var p=document.createElement("p");p.textContent=x.detail||"";
-var price=document.createElement("div");price.className="price";price.textContent=x.price!==""?money(x.price,d.currency):"Ask for price";
+var price=document.createElement("div");price.className="price";var numericPrice=Number(x.price);price.textContent=x.price!==""&&Number.isFinite(numericPrice)&&numericPrice>=0?money(numericPrice,d.currency):"Ask for price";
 card.append(h,p,price);host.appendChild(card);
 });
 var digits=d.phone.replace(/\D/g,"");
@@ -120,7 +120,7 @@ $("save").addEventListener("click",function(){try{localStorage.setItem("trapa-st
 $("clear").addEventListener("click",function(){try{localStorage.removeItem("trapa-storefront-draft-v1");}catch(e){}fields.forEach(function(id){var el=$(id);el.value=el.tagName==="SELECT"?el.options[0].value:(id==="accent"?"#123b58":"");});items=[];renderItems();renderPreview();status("The local draft has been cleared.");});
 $("download").addEventListener("click",download);
 $("pdf").addEventListener("click",function(){window.print();});
-try{var saved=localStorage.getItem("trapa-storefront-draft-v1");if(saved){var d=JSON.parse(saved);fields.forEach(function(id){if(typeof d[id]==="string")$(id).value=d[id];});if(Array.isArray(d.items))items=d.items.slice(0,50).map(function(x){return {name:String(x.name||"").slice(0,80),price:String(x.price||"").slice(0,20),detail:String(x.detail||"").slice(0,220)};});}}catch(e){}
+try{var saved=localStorage.getItem("trapa-storefront-draft-v1");if(saved){var d=JSON.parse(saved);fields.forEach(function(id){if(typeof d[id]==="string")$(id).value=d[id];});if(Array.isArray(d.items))items=d.items.slice(0,50).map(function(x){return {name:String(x.name||"").slice(0,80),price:x.price===undefined||x.price===null?"":String(x.price).slice(0,20),detail:String(x.detail||"").slice(0,220)};});}}catch(e){}
 renderItems();renderPreview();
 })();
 </script>
