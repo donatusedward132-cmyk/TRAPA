@@ -1119,7 +1119,8 @@ test("seller account and storefront routes require a verified email session", as
       headers: { Origin: origin, ...(method === "POST" ? { "Content-Type": "application/json" } : {}) },
       ...(method === "POST" ? { body: "{}" } : {})
     }), {});
-    assert.equal(response.status, method === "POST" ? 403 : 401, path);
+    const originCheckedFirst = method === "POST" && path !== "/api/account/stores";
+    assert.equal(response.status, originCheckedFirst ? 403 : 401, path);
   }
 });
 
