@@ -2,6 +2,7 @@ import { cp, mkdir, rm } from "node:fs/promises";
 
 const rootFiles = [
   "index.html",
+  "store-builder.html",
   "manifest.webmanifest",
   "icon.svg",
   "sw.js"
@@ -14,4 +15,4 @@ for (const file of rootFiles) {
   await cp(file, `www/${file}`);
 }
 
-console.log("Copied TRAPA web app into www/ for the Android build.");
+console.log("Copied TRAPA web app and Storefront Studio into www/ for the Android build.");
