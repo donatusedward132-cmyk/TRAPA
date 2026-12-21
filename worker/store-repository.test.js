@@ -57,3 +57,75 @@ test("invalid money, text and owner values are rejected before SQL", async () =>
   await assert.rejects(() => createStore(pool, "42", { displayName: " " }), /store name/i);
   assert.equal(pool.calls.length, 0);
 });
+
+
+function transactionPool(handler) {
+  const calls = [];
+  const client = {
+    async query(sql, params = []) { calls.push({ sql, params }); return handler(sql, params); },
+    release() { calls.push({ sql: "RELEASE", params: [] }); }
+  };
+  return {
+    calls,
+    async query() { throw new Error("pool.query should not be used inside enquiry transaction"); },
+    async connect() { return client; }
+  };
+}
+
+const deterministicCrypto = {
+  getRandomValues(bytes) { bytes.fill(7); return bytes; }
+};
+
+test("enquiry stores customer contact and product price snapshots in one transaction", async () => {
+  const pool = transactionPool((sql) => {
+    if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
+    if (sql.includes("SELECT id FROM trapa_stores")) return { rows: [{ id: "5" }] };
+    if (sql.includes("INSERT INTO trapa_store_enquiries")) return { rows: [{ id: "11", public_reference: "public-ref", status: "new" }] };
+    if (sql.includes("SELECT id, name, price_minor, currency")) return { rows: [{ id: "9", name: "Mug", price_minor: 9500, currency: "ZAR" }] };
+    if (sql.includes("INSERT INTO trapa_store_enquiry_items")) return { rows: [] };
+    throw new Error("Unexpected SQL: " + sql);
+  });
+  const { createStoreEnquiry } = await import("./store-repository.js");
+  const result = await createStoreEnquiry(pool, "sample-shop", {
+    customerName: "Alex", customerContact: "alex@example.com", message: "Please contact me",
+    items: [{ productId: "9", quantity: 2 }]
+  }, { cryptoProvider: deterministicCrypto });
+  assert.equal(result.id, "11");
+  assert.equal(result.itemCount, 1);
+  assert.equal(pool.calls[0].sql, "BEGIN");
+  assert.equal(pool.calls.at(-2).sql, "COMMIT");
+  assert.equal(pool.calls.at(-1).sql, "RELEASE");
+  const snapshot = pool.calls.find(call => call.sql.includes("INSERT INTO trapa_store_enquiry_items"));
+  assert.deepEqual(snapshot.params.slice(1), ["9", "Mug", 9500, "ZAR", 2]);
+});
+
+test("enquiry rolls back if a product does not belong to the published store", async () => {
+  const pool = transactionPool((sql) => {
+    if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
+    if (sql.includes("SELECT id FROM trapa_stores")) return { rows: [{ id: "5" }] };
+    if (sql.includes("INSERT INTO trapa_store_enquiries")) return { rows: [{ id: "11", public_reference: "public-ref", status: "new" }] };
+    if (sql.includes("SELECT id, name, price_minor, currency")) return { rows: [] };
+    throw new Error("Unexpected SQL: " + sql);
+  });
+  const { createStoreEnquiry } = await import("./store-repository.js");
+  await assert.rejects(() => createStoreEnquiry(pool, "sample-shop", {
+    customerContact: "alex@example.com", message: "Question",
+    items: [{ productId: "999", quantity: 1 }]
+  }, { cryptoProvider: deterministicCrypto }), /Invalid enquiry product/);
+  assert.ok(pool.calls.some(call => call.sql === "ROLLBACK"));
+  assert.equal(pool.calls.some(call => call.sql === "COMMIT"), false);
+  assert.equal(pool.calls.at(-1).sql, "RELEASE");
+});
+
+test("enquiry input validation rejects oversized or empty contact requests before opening a transaction", async () => {
+  let connections = 0;
+  const pool = { async query() {}, async connect() { connections++; throw new Error("must not connect"); } };
+  const { createStoreEnquiry } = await import("./store-repository.js");
+  await assert.rejects(() => createStoreEnquiry(pool, "sample-shop", {
+    customerContact: "x".repeat(255), message: "Question", items: [{ productId: "9" }]
+  }, { cryptoProvider: deterministicCrypto }), /customer contact/i);
+  await assert.rejects(() => createStoreEnquiry(pool, "sample-shop", {
+    customerContact: "alex@example.com", items: [{ productId: "9" }]
+  }, { cryptoProvider: deterministicCrypto }), /enquiry details/i);
+  assert.equal(connections, 0);
+});
