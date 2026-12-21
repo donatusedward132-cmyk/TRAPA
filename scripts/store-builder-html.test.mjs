@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
+
+const pages = [
+  "../business-store-builder/index.html",
+  "../business-store-builder/demo.html"
+];
+
+for (const page of pages) {
+  test(page + " has valid inline JavaScript and accessible controls", async () => {
+    const html = await readFile(new URL(page, import.meta.url), "utf8");
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+    assert.ok(scripts.length > 0, "page has an inline interaction script");
+    scripts.forEach((match, index) => new Script(match[1], { filename: page + ":script-" + index }));
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length, "IDs are unique");
+    const labelIds = [...html.matchAll(/<label\b[^>]*for="([^"]+)"/g)].map(match => match[1]);
+    for (const id of labelIds) assert.ok(html.includes('id="' + id + '"'), "label target exists: " + id);
+    for (const [, attributes] of html.matchAll(/<button\b([^>]*)>/gi)) {
+      assert.match(attributes, /\btype="(?:button|submit|reset)"/i, "buttons declare their type");
+    }
+    for (const [, attributes] of html.matchAll(/<(input|textarea|select)\b([^>]*)>/gi)) {
+      const id = attributes.match(/\bid="([^"]+)"/);
+      assert.ok(/\baria-(?:label|labelledby)=/i.test(attributes) || (id && labelIds.includes(id[1])), "form control has an accessible name");
+    }
+  });
+}
