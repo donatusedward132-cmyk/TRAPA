@@ -38,6 +38,6 @@ test("public storefront preview is read-only and validates its slug", async () =
   const html = await readFile(new URL("../business-store-builder/store.html", import.meta.url), "utf8");
   assert.match(html, /name="trapa-api-origin" content=""/, "API origin is blank by default");
   assert.match(html, /api\/public\/stores\//, "catalogue uses the public read-only endpoint");
-  assert.match(html, /test\(\)/, "slug is checked before a request");
+  assert.match(html, /slug\.length < 3/, "slug is checked before a request");
   assert.doesNotMatch(html, /method:\s*["']POST["']|innerHTML\s*=/, "public preview does not submit data or inject HTML");
 });
