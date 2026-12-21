@@ -31,7 +31,7 @@ test("business account preview stays disconnected until an API origin is configu
   assert.match(html, /credentials:\s*"include"/, "authenticated API calls explicitly include cookies");
   assert.match(html, /textContent\s*=/, "user-controlled text is rendered as text");
   assert.doesNotMatch(html, /innerHTML\s*=/, "user-controlled content is not inserted as HTML");
-  assert.match(html, /account=verified/, "verified email links return to the account workspace");
+  assert.match(html, /get\("account"\) === "verified"/, "account workspace recognises the verified-email redirect flag");
 });
 
 test("public storefront preview is read-only and validates its slug", async () => {
