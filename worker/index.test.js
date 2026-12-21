@@ -1201,3 +1201,36 @@ test("business owner routes reject oversized streamed JSON before store writes",
   assert.equal(response.status, 413);
   assert.equal(storeWrite, false);
 });
+
+
+test("merchant enquiry inbox requires a verified session and scopes the query to the owner", async () => {
+  const { createOpaqueToken, formatSessionCookie } = await import("./account-security.js");
+  const token = createOpaqueToken();
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) return { rows: [{ id: "42", email: "owner@example.com", expires_at: new Date(Date.now() + 60000).toISOString() }] };
+      if (sql.includes("FROM trapa_store_enquiries")) return { rows: [{ id: "11", public_reference: "opaque-reference", customer_contact: "customer@example.com", items: [] }] };
+      throw new Error("Unexpected SQL: " + sql);
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores/5/enquiries", {
+    headers: { Origin: origin, Cookie: formatSessionCookie(token) }
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.enquiries[0].id, "11");
+  assert.match(calls[1].sql, /s\.owner_user_id = \$2/);
+  assert.deepEqual(calls[1].params, ["5", "42"]);
+});
+
+test("merchant enquiry inbox rejects unauthenticated requests before querying enquiries", async () => {
+  let queryCount = 0;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores/5/enquiries", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { query: async () => { queryCount++; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queryCount, 0);
+});
