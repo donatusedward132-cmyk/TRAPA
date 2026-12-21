@@ -973,3 +973,45 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+test("public storefront reads fail closed when database is not configured", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/public/stores/sample-shop", {
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(response.status, 503);
+});
+
+test("public storefront returns only a published catalogue", async () => {
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (calls.length === 1) return { rows: [{ id: "7", slug: "sample-shop", display_name: "Sample Shop", description: "A sample", contact_method: "enquiry" }] };
+      return { rows: [{ id: "11", name: "Mug", description: "Stoneware mug", price_minor: 9500, currency: "ZAR" }] };
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/public/stores/sample-shop", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.slug, "sample-shop");
+  assert.equal(body.products[0].price_minor, 9500);
+  assert.equal("image_key" in body.products[0], false);
+  assert.match(calls[0].sql, /status = 'published'/);
+  assert.match(calls[1].sql, /status = 'active'/);
+});
+
+test("public storefront does not reveal unpublished or unknown stores", async () => {
+  const pool = {
+    async query() { return { rows: [] }; },
+    async connect() { throw new Error("not used"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/public/stores/hidden-shop", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Store not found." });
+});
