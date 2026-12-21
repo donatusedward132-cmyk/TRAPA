@@ -1150,6 +1150,7 @@ test("account verification refuses to consume a sign-in link before the website 
 
 test("account verification redirects to the configured TRAPA website after setting its secure session", async () => {
   const pool = {
+    async query() { return { rows: [], rowCount: 0 }; },
     async connect() {
       return {
         async query(sql) {
