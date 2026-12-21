@@ -1,3 +1,4 @@
+import { getPublishedStoreBySlug } from "./store-repository.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -67,6 +68,19 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    // Public storefront reads expose only published store and active catalogue data.
+    const publicStoreMatch = url.pathname.match(/^\/api\/public\/stores\/([a-z0-9-]{3,64})$/);
+    if (publicStoreMatch && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Storefront service is not available yet." }, 503, origin);
+      try {
+        const store = await getPublishedStoreBySlug(env.TRAPA_DB_POOL, publicStoreMatch[1]);
+        if (!store) return json({ error: "Store not found." }, 404, origin);
+        return json(store, 200, origin);
+      } catch {
+        return json({ error: "Storefront data could not be loaded." }, 503, origin);
+      }
+    }
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
