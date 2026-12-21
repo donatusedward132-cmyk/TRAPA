@@ -24,3 +24,12 @@ for (const page of pages) {
     }
   });
 }
+
+test("business account preview stays disconnected until an API origin is configured", async () => {
+  const html = await readFile(new URL("../business-store-builder/account.html", import.meta.url), "utf8");
+  assert.match(html, /name="trapa-api-origin" content=""/, "API origin is blank by default");
+  assert.match(html, /credentials:\s*"include"/, "authenticated API calls explicitly include cookies");
+  assert.match(html, /textContent\s*=/, "user-controlled text is rendered as text");
+  assert.doesNotMatch(html, /innerHTML\s*=/, "user-controlled content is not inserted as HTML");
+  assert.match(html, /account=verified/, "verified email links return to the account workspace");
+});
