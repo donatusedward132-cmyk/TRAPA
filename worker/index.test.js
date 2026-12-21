@@ -1072,3 +1072,19 @@ test("authenticated business owner can create a store through the session-protec
   assert.equal(calls[0].params[0], "\\x" + digest);
   assert.deepEqual(calls[1].params, ["42", "sample-shop", "Sample Shop", "", "enquiry"]);
 });
+
+
+test("business API CORS preflight permits credentialed PATCH requests from the TRAPA site", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores/5", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://donatusedward132-cmyk.github.io",
+      "Access-Control-Request-Method": "PATCH",
+      "Access-Control-Request-Headers": "content-type"
+    }
+  }), {});
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://donatusedward132-cmyk.github.io");
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /PATCH/);
+});
