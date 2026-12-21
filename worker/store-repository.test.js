@@ -32,7 +32,7 @@ test("product creation checks ownership in the INSERT query", async () => {
   const product = await createStoreProduct(pool, "42", "5", { name: "Mug", priceMinor: 9500 });
   assert.equal(product.id, "9");
   assert.match(pool.calls[0].sql, /s\.owner_user_id = \$2/);
-  assert.deepEqual(pool.calls[0].params, ["5", "42", null, "Mug", "", 9500, "ZAR"]);
+  assert.deepEqual(pool.calls[0].params, ["5", "42", "Mug", "", 9500, "ZAR"]);
 });
 
 test("product listing is tenant-scoped through the parent store", async () => {
