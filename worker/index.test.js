@@ -1175,3 +1175,29 @@ test("customer sign-in enforces its streamed request limit without Content-Lengt
   assert.equal(response.status, 413);
   assert.equal(databaseCalled, false);
 });
+
+test("business owner routes reject oversized streamed JSON before store writes", async () => {
+  const { createOpaqueToken, formatSessionCookie } = await import("./account-security.js");
+  const token = createOpaqueToken();
+  let storeWrite = false;
+  const pool = {
+    async query(sql) {
+      if (sql.includes("FROM trapa_sessions")) return { rows: [{ id: "42", email: "owner@example.com", expires_at: new Date(Date.now() + 60000).toISOString() }] };
+      if (sql.includes("INSERT INTO trapa_stores")) storeWrite = true;
+      throw new Error("Unexpected SQL: " + sql);
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  const body = JSON.stringify({ displayName: "Sample Shop", extra: "x".repeat(14000) });
+  const stream = new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode(body)); controller.close(); }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", Cookie: formatSessionCookie(token) },
+    body: stream,
+    duplex: "half"
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 413);
+  assert.equal(storeWrite, false);
+});
