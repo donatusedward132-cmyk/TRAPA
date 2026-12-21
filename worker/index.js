@@ -227,11 +227,14 @@ export default {
         if (storeId && isProductsRoute && request.method === "GET") {
           return json({ products: await listStoreProductsForOwner(env.TRAPA_DB_POOL, account.userId, storeId) }, 200, origin);
         }
+        if (storeId && isEnquiriesRoute && request.method === "GET") {
+          return json({ enquiries: await listStoreEnquiriesForOwner(env.TRAPA_DB_POOL, account.userId, storeId) }, 200, origin);
+        }
         if (storeId && isProductsRoute && request.method === "POST") {
           const product = await createStoreProduct(env.TRAPA_DB_POOL, account.userId, storeId, input);
           return product ? json({ product }, 201, origin) : json({ error: "Store not found or unavailable." }, 404, origin);
         }
-        if (storeId && !isProductsRoute && request.method === "PATCH") {
+        if (storeId && !routeSection && request.method === "PATCH") {
           const store = await updateStoreForOwner(env.TRAPA_DB_POOL, account.userId, storeId, input);
           return store ? json({ store }, 200, origin) : json({ error: "Store not found." }, 404, origin);
         }
