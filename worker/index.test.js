@@ -1015,3 +1015,60 @@ test("public storefront does not reveal unpublished or unknown stores", async ()
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: "Store not found." });
 });
+
+
+test("business store management rejects requests without an account session before database access", async () => {
+  let queries = 0;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "GET"
+  }), { TRAPA_DB_POOL: { query: async () => { queries++; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queries, 0);
+});
+
+test("business store management requires a trusted origin for state-changing requests", async () => {
+  let queries = 0;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "POST", headers: { "Content-Type": "application/json", Cookie: "__Host-trapa_session=" + "A".repeat(43) },
+    body: JSON.stringify({ displayName: "Sample Shop" })
+  }), { TRAPA_DB_POOL: { query: async () => { queries++; throw new Error("must not query"); } } });
+  assert.equal(response.status, 403);
+  assert.equal(queries, 0);
+});
+
+test("authenticated business owner can create a store through the session-protected API", async () => {
+  const { createOpaqueToken, hashOpaqueToken, formatSessionCookie } = await import("./account-security.js");
+  const token = createOpaqueToken();
+  const digest = await hashOpaqueToken(token);
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) {
+        return { rows: [{ id: "42", email: "owner@example.com", expires_at: new Date(Date.now() + 60000).toISOString() }] };
+      }
+      if (sql.includes("INSERT INTO trapa_stores")) {
+        return { rows: [{ id: "5", slug: "sample-shop", display_name: "Sample Shop", status: "draft" }] };
+      }
+      throw new Error("Unexpected SQL: " + sql);
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  // The account repository query selects the joined user/session row. The
+  // digest assertion confirms the cookie is hashed before reaching PostgreSQL.
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "POST",
+    headers: {
+      Origin: "https://donatusedward132-cmyk.github.io",
+      "Content-Type": "application/json",
+      Cookie: formatSessionCookie(token)
+    },
+    body: JSON.stringify({ displayName: "Sample Shop", slug: "Sample Shop" })
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).store.slug, "sample-shop");
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /token_hash = \$1/);
+  assert.equal(calls[0].params[0], "\\\\x" + digest);
+  assert.deepEqual(calls[1].params, ["42", "sample-shop", "Sample Shop", "", "enquiry"]);
+});
