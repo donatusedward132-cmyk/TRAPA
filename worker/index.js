@@ -235,7 +235,7 @@ export default {
       return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
     }
 
-    if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
+    if (url.pathname.startsWith("/api/founder/") && request.method === "GET") {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin, env);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin, env);
     }
@@ -447,20 +447,6 @@ export default {
         return json({ accepted: true, alreadyRegistered: inserted.rowCount === 0 }, 200, origin, env);
       } catch {
         return json({ error: "TRAPA could not save your registration. Please try again later." }, 503, origin, env);
-      }
-    }
-
-    if (url.pathname === "/api/founder/subscribers" && request.method === "GET") {
-      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin, env);
-      if (!env.TRAPA_DB_POOL) return json({ error: "Subscriber storage is not connected yet." }, 503, origin, env);
-      try {
-        const result = await env.TRAPA_DB_POOL.query(
-          "SELECT id, email, consented_at, status FROM trapa_early_access ORDER BY consented_at DESC LIMIT 200"
-        );
-        const count = await env.TRAPA_DB_POOL.query("SELECT COUNT(*)::int AS total FROM trapa_early_access");
-        return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin, env);
-      } catch {
-        return json({ error: "Subscriber records could not be loaded." }, 503, origin, env);
       }
     }
 
