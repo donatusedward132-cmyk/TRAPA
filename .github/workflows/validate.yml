@@ -21,6 +21,10 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: node --check worker/index.js
+      - name: Check store repository syntax
+        run: node --check worker/store-repository.js
+      - name: Test store repository ownership and validation
+        run: node --test worker/store-repository.test.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax
