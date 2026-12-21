@@ -61,6 +61,36 @@ function json(data, status, origin) {
   });
 }
 
+async function readRequestJsonLimited(request, maxBytes) {
+  const declared = Number(request.headers.get("Content-Length") || 0);
+  if (declared > maxBytes) throw new RangeError("Request is too large");
+  const reader = request.body?.getReader();
+  if (!reader) throw new TypeError("Request body is missing");
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new RangeError("Request is too large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -98,12 +128,11 @@ export default {
       try {
         const type = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
         if (type !== "application/json") return json({ error: "Submit your email as JSON." }, 415, origin);
-        const length = Number(request.headers.get("Content-Length") || 0);
-        if (length > 2048) return json({ error: "Request is too large." }, 413, origin);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 2048) return json({ error: "Request is too large." }, 413, origin);
-        body = JSON.parse(raw);
-      } catch { return json({ error: "Enter a valid email address." }, 400, origin); }
+        body = await readRequestJsonLimited(request, 2048);
+      } catch (error) {
+        if (error instanceof RangeError) return json({ error: "Request is too large." }, 413, origin);
+        return json({ error: "Enter a valid email address." }, 400, origin);
+      }
       const email = normalizeEmail(body?.email);
       if (!email) return json({ error: "Enter a valid email address." }, 400, origin);
       try {
