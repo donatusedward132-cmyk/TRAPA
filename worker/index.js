@@ -1,4 +1,4 @@
-import { getPublishedStoreBySlug, createStore, listStoresForOwner, updateStoreForOwner, createStoreProduct, listStoreProductsForOwner } from "./store-repository.js";
+import { getPublishedStoreBySlug, createStore, listStoresForOwner, updateStoreForOwner, createStoreProduct, listStoreProductsForOwner, listStoreEnquiriesForOwner } from "./store-repository.js";
 import { createSignInChallenge, verifySignInChallenge, findActiveAccountSession, revokeAccountSession } from "./account-repository.js";
 import { normalizeEmail, formatSessionCookie, formatExpiredSessionCookie, readSessionCookie } from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
@@ -204,7 +204,7 @@ export default {
       if (!account) return json({ error: "Business account sign-in required." }, 401, origin);
 
       const storeId = businessRoute[1] || null;
-      const isProductsRoute = Boolean(storeId && url.pathname.endsWith("/products"));
+      const routeSection = businessRoute[2] || null;\n      const isProductsRoute = routeSection === "products";\n      const isEnquiriesRoute = routeSection === "enquiries";
       let input = {};
       if (request.method !== "GET") {
         const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
