@@ -1069,6 +1069,6 @@ test("authenticated business owner can create a store through the session-protec
   assert.equal((await response.json()).store.slug, "sample-shop");
   assert.equal(calls.length, 2);
   assert.match(calls[0].sql, /token_hash = \$1/);
-  assert.equal(calls[0].params[0], "\\\\x" + digest);
+  assert.equal(calls[0].params[0], "\\x" + digest);
   assert.deepEqual(calls[1].params, ["42", "sample-shop", "Sample Shop", "", "enquiry"]);
 });
