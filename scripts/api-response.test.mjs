@@ -38,9 +38,11 @@ test("marketplace preview does not load unreviewed remote scripts", () => {
 
 test("marketplace category filters match the seller storefront categories", () => {
   const studio = readFileSync(new URL("../studio/index.html", import.meta.url), "utf8");
+  const normalizedStudio = studio.replaceAll("&amp;", "&");
+  const normalizedMarketplace = html.replaceAll("&amp;", "&");
   for (const category of ["Retail", "Food & drink", "Beauty & personal care", "Professional services", "Home & repairs", "Other"]) {
-    assert.ok(studio.includes('<option value="' + category + '">'), "Storefront Studio offers " + category);
-    assert.ok(html.includes('value="' + category.replaceAll("&", "&amp;") + '"'), "Marketplace filter offers " + category);
-    assert.ok(html.includes('data-category="' + category.replaceAll("&", "&amp;") + '"'), "Marketplace quick filter offers " + category);
+    assert.ok(normalizedStudio.includes('<option value="' + category + '">'), "Storefront Studio offers " + category);
+    assert.ok(normalizedMarketplace.includes('value="' + category + '"'), "Marketplace filter offers " + category);
+    assert.ok(normalizedMarketplace.includes('data-category="' + category + '"'), "Marketplace quick filter offers " + category);
   }
 });
