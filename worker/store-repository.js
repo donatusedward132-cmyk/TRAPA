@@ -124,7 +124,7 @@ export async function getPublishedStoreBySlug(pool, slug) {
   const store = storeResult.rows?.[0];
   if (!store) return null;
   const productsResult = await pool.query(
-    "SELECT id, name, description, price_minor, currency, image_key FROM trapa_store_products WHERE store_id = $1 AND status = 'active' ORDER BY id DESC LIMIT 500",
+    "SELECT id, name, description, price_minor, currency FROM trapa_store_products WHERE store_id = $1 AND status = 'active' ORDER BY id DESC LIMIT 500",
     [String(store.id)]
   );
   return { ...store, products: productsResult.rows || [] };
