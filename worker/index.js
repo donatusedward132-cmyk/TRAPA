@@ -166,7 +166,7 @@ export default {
       const token = url.searchParams.get("token") || "";
       try {
         const verified = await verifySignInChallenge(env.TRAPA_DB_POOL, token);
-        const headers = new Headers({ Location: "https://donatusedward132-cmyk.github.io/TRAPA/?account=verified", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+        const headers = new Headers({ Location: "https://donatusedward132-cmyk.github.io/TRAPA/business-store-builder/account.html?account=verified", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
         headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
         return new Response(null, { status: 302, headers });
       } catch {
