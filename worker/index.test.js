@@ -1138,6 +1138,41 @@ test("seller account and storefront routes require a verified email session", as
   }
 });
 
+test("account verification refuses to consume a sign-in link before the website origin is configured", async () => {
+  let databaseTouched = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), {
+    TRAPA_DB_POOL: { connect: async () => { databaseTouched = true; throw new Error("must not connect"); } }
+  });
+  assert.equal(response.status, 503);
+  assert.equal(databaseTouched, false);
+  assert.match((await response.json()).error, /website domain is configured/);
+});
+
+test("account verification redirects to the configured TRAPA website after setting its secure session", async () => {
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          if (sql.startsWith("SELECT id, user_id")) return { rows: [{ id: "7", user_id: "42" }], rowCount: 1 };
+          if (sql.startsWith("UPDATE trapa_auth_challenges")) return { rows: [{ id: "7" }], rowCount: 1 };
+          return { rows: [], rowCount: 1 };
+        },
+        release() {}
+      };
+    }
+  };
+  const webOrigin = "https://www.trapa.market";
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), {
+    TRAPA_DB_POOL: pool,
+    TRAPA_WEB_ORIGIN: webOrigin
+  });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("Location"), webOrigin + "/studio/");
+  assert.match(response.headers.get("Set-Cookie"), /__Host-trapa_session=/);
+  assert.match(response.headers.get("Set-Cookie"), /HttpOnly/);
+  assert.match(response.headers.get("Set-Cookie"), /Secure/);
+});
+
 test("email sign-in fails closed until a mail provider and database are configured", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
     method: "POST",
