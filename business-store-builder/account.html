@@ -63,11 +63,12 @@
       const detail = document.createElement("p"); detail.className = "muted"; detail.textContent = store.description || "No description added.";
       const meta = document.createElement("p"); const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = store.status; meta.append(pill);
       const slug = document.createElement("p"); slug.className = "muted"; slug.textContent = "Store address slug: " + store.slug;
+      const publicLink = document.createElement("a"); publicLink.href = "./store.html?slug=" + encodeURIComponent(store.slug); publicLink.textContent = "Open public storefront"; publicLink.hidden = store.status !== "published";
       const actions = document.createElement("div"); actions.className = "actions";
       const publish = document.createElement("button"); publish.type = "button"; publish.className = "btn"; publish.textContent = store.status === "published" ? "Already published" : "Publish store";
       publish.disabled = store.status === "published" || store.status === "suspended";
       publish.addEventListener("click", async () => { publish.disabled = true; try { await api("/api/business/stores/" + encodeURIComponent(store.id), { method: "PATCH", body: JSON.stringify({ displayName: store.display_name, description: store.description || "", status: "published" }) }); await loadStores(); message("store-status", "Store published."); } catch (error) { publish.disabled = false; message("store-status", error.message); } });
-      actions.append(publish); card.append(heading, detail, meta, slug, actions); root.append(card);
+      actions.append(publish); card.append(heading, detail, meta, slug, publicLink, actions); root.append(card);
       picker.add(new Option(store.display_name + " (" + store.status + ")", store.id));
     }
   }
