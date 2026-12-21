@@ -1148,3 +1148,27 @@ test("customer sign-in sends a one-time link privately and never returns its tok
   assert.ok(dbCalls.some(call => call.sql.includes("INSERT INTO trapa_auth_challenges")));
   assert.equal(dbCalls.some(call => call.params.some(value => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value))), false);
 });
+
+
+test("customer sign-in enforces its streamed request limit without Content-Length", async () => {
+  let databaseCalled = false;
+  const oversized = JSON.stringify({ email: "owner@example.com", extra: "x".repeat(3000) });
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: stream,
+    duplex: "half"
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseCalled = true; throw new Error("must not connect"); }, query: async () => { databaseCalled = true; } },
+    TRAPA_EMAIL_DELIVERY: { fetch: async () => new Response(null, { status: 200 }) },
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 413);
+  assert.equal(databaseCalled, false);
+});
