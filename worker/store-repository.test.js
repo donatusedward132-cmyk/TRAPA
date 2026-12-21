@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createStore, listStoresForOwner, createStoreProduct, listStoreProductsForOwner, getPublishedStoreBySlug } from "./store-repository.js";
+import { createStore, listStoresForOwner, createStoreProduct, listStoreProductsForOwner, getPublishedStoreBySlug, listStoreEnquiriesForOwner } from "./store-repository.js";
 
 function fakePool(responses = []) {
   const calls = [];
@@ -129,4 +129,14 @@ test("enquiry input validation rejects oversized or empty contact requests befor
     customerContact: "alex@example.com", items: [{ productId: "9" }]
   }, { cryptoProvider: deterministicCrypto }), /enquiry details/i);
   assert.equal(connections, 0);
+});
+
+
+test("merchant enquiry inbox query is scoped to the owning store and includes item snapshots", async () => {
+  const pool = fakePool([{ rows: [{ id: "11", public_reference: "opaque-reference", customer_contact: "customer@example.com", items: [] }] }]);
+  const rows = await listStoreEnquiriesForOwner(pool, "42", "5");
+  assert.equal(rows[0].id, "11");
+  assert.match(pool.calls[0].sql, /s\.owner_user_id = \$2/);
+  assert.match(pool.calls[0].sql, /trapa_store_enquiry_items/);
+  assert.deepEqual(pool.calls[0].params, ["5", "42"]);
 });
