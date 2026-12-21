@@ -190,7 +190,7 @@ export default {
     }
 
     // Business-owner store management uses verified, server-side account sessions.
-    const businessRoute = url.pathname.match(/^\/api\/business\/stores(?:\/([1-9][0-9]*)(?:\/products)?)?$/);
+    const businessRoute = url.pathname.match(/^\/api\/business\/stores(?:\/([1-9][0-9]*)(?:\/(products|enquiries))?)?$/);
     if (businessRoute && ["GET", "POST", "PATCH"].includes(request.method)) {
       if (!env.TRAPA_DB_POOL) return json({ error: "Business store service is unavailable." }, 503, origin);
       if (request.method !== "GET" && (!origin || !ALLOWED_ORIGINS.has(origin))) {
@@ -204,7 +204,9 @@ export default {
       if (!account) return json({ error: "Business account sign-in required." }, 401, origin);
 
       const storeId = businessRoute[1] || null;
-      const routeSection = businessRoute[2] || null;\n      const isProductsRoute = routeSection === "products";\n      const isEnquiriesRoute = routeSection === "enquiries";
+      const routeSection = businessRoute[2] || null;
+      const isProductsRoute = routeSection === "products";
+      const isEnquiriesRoute = routeSection === "enquiries";
       let input = {};
       if (request.method !== "GET") {
         const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
