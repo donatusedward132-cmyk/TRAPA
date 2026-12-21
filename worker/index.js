@@ -1,4 +1,6 @@
-import { getPublishedStoreBySlug } from "./store-repository.js";
+import { getPublishedStoreBySlug, createStore, listStoresForOwner, updateStoreForOwner, createStoreProduct, listStoreProductsForOwner } from "./store-repository.js";
+import { findActiveAccountSession } from "./account-repository.js";
+import { readSessionCookie } from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -79,6 +81,58 @@ export default {
         return json(store, 200, origin);
       } catch {
         return json({ error: "Storefront data could not be loaded." }, 503, origin);
+      }
+    }
+
+    // Business-owner store management uses verified, server-side account sessions.
+    const businessRoute = url.pathname.match(/^\/api\/business\/stores(?:\/([1-9][0-9]*)(?:\/products)?)?$/);
+    if (businessRoute && ["GET", "POST", "PATCH"].includes(request.method)) {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Business store service is unavailable." }, 503, origin);
+      if (request.method !== "GET" && (!origin || !ALLOWED_ORIGINS.has(origin))) {
+        return json({ error: "A trusted website origin is required." }, 403, origin);
+      }
+      const rawSession = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!rawSession) return json({ error: "Business account sign-in required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, rawSession); }
+      catch { return json({ error: "Account session could not be verified." }, 503, origin); }
+      if (!account) return json({ error: "Business account sign-in required." }, 401, origin);
+
+      const storeId = businessRoute[1] || null;
+      const isProductsRoute = Boolean(storeId && url.pathname.endsWith("/products"));
+      let input = {};
+      if (request.method !== "GET") {
+        const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+        if (mediaType !== "application/json") return json({ error: "Submit details as JSON." }, 415, origin);
+        const declared = Number(request.headers.get("Content-Length") || 0);
+        if (declared > 12000) return json({ error: "Request is too large." }, 413, origin);
+        try {
+          const raw = await request.text();
+          if (new TextEncoder().encode(raw).byteLength > 12000) return json({ error: "Request is too large." }, 413, origin);
+          input = JSON.parse(raw);
+        } catch { return json({ error: "Submit valid JSON details." }, 400, origin); }
+      }
+      try {
+        if (!storeId && request.method === "GET") return json({ stores: await listStoresForOwner(env.TRAPA_DB_POOL, account.userId) }, 200, origin);
+        if (!storeId && request.method === "POST") {
+          const store = await createStore(env.TRAPA_DB_POOL, account.userId, input);
+          return store ? json({ store }, 201, origin) : json({ error: "Store could not be created." }, 400, origin);
+        }
+        if (storeId && isProductsRoute && request.method === "GET") {
+          return json({ products: await listStoreProductsForOwner(env.TRAPA_DB_POOL, account.userId, storeId) }, 200, origin);
+        }
+        if (storeId && isProductsRoute && request.method === "POST") {
+          const product = await createStoreProduct(env.TRAPA_DB_POOL, account.userId, storeId, input);
+          return product ? json({ product }, 201, origin) : json({ error: "Store not found or unavailable." }, 404, origin);
+        }
+        if (storeId && !isProductsRoute && request.method === "PATCH") {
+          const store = await updateStoreForOwner(env.TRAPA_DB_POOL, account.userId, storeId, input);
+          return store ? json({ store }, 200, origin) : json({ error: "Store not found." }, 404, origin);
+        }
+        return json({ error: "Method not allowed for this store route." }, 405, origin);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return json({ error: error.message }, 400, origin);
+        return json({ error: "Business store request could not be completed." }, 503, origin);
       }
     }
 
