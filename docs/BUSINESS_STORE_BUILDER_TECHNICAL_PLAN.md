@@ -66,7 +66,7 @@
 - `POST /api/account/sign-in` — validates email, applies separate IP and email rate limits, creates a one-time hashed challenge and delegates email delivery to the private `TRAPA_EMAIL_DELIVERY` service binding. The raw challenge is only sent to that binding and is never returned to the browser.
 - `GET /api/account/verify?token=...` — consumes a one-time challenge, creates a hashed server-side session and issues a Secure, HttpOnly session cookie.
 - `POST /api/account/sign-out` — revokes the active session and expires the cookie.
-- These routes fail closed until PostgreSQL, the rate limiter and the private email-delivery service binding are configured. No email provider is selected or connected. The frontend sign-in/account screens are not yet wired to these routes.
+- These routes fail closed until PostgreSQL, the rate limiter, the private email-delivery service binding and an exact HTTPS `TRAPA_PUBLIC_API_ORIGIN` matching the Worker host are configured. The configured API origin is used to construct email links; request Host data is not trusted. No email provider is selected or connected. The frontend sign-in/account screens are not yet wired to these routes.
 - Owner routes require the session created by the account flow and remain unusable until the account migration is applied through a separately approved process.
 
 ### Still gated / not yet exposed
