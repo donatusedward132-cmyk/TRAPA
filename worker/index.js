@@ -120,7 +120,7 @@ export default {
     // exposed to the browser or written to application logs.
     if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
       if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
-      if (!env.TRAPA_DB_POOL || !env.TRAPA_EMAIL_DELIVERY || !env.TRAPA_RATE_LIMITER) {
+      if (!env.TRAPA_DB_POOL || !env.TRAPA_EMAIL_DELIVERY || !env.TRAPA_RATE_LIMITER || env.TRAPA_PUBLIC_API_ORIGIN !== url.origin) {
         return json({ error: "Secure account sign-in is not configured yet." }, 503, origin);
       }
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -144,7 +144,7 @@ export default {
       } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
       try {
         const challenge = await createSignInChallenge(env.TRAPA_DB_POOL, email);
-        const verifyUrl = new URL("/api/account/verify", url.origin);
+        const verifyUrl = new URL("/api/account/verify", env.TRAPA_PUBLIC_API_ORIGIN);
         verifyUrl.searchParams.set("token", challenge.token);
         const delivery = await env.TRAPA_EMAIL_DELIVERY.fetch(new Request("https://trapa-email.internal/send", {
           method: "POST",
