@@ -60,7 +60,7 @@ jobs:
           test -s worker/index.js
           test -s worker/migrations/003_business_store_builder.sql
           test -s business-store-builder/index.html
-          test -s business-store-builder/demo.html
+          test -s business-store-builder/demo.html\n          test -s business-store-builder/account.html
           test -s worker/wrangler.toml
           node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')); if (!m.name || !m.short_name || !m.start_url || !m.scope || m.display !== 'standalone' || !Array.isArray(m.icons) || !m.icons.some(i => i.sizes.includes('192x192')) || !m.icons.some(i => i.sizes.includes('512x512')) || m.icons.some(i => !fs.existsSync(i.src))) throw new Error('Invalid or incomplete PWA manifest');"
           node --input-type=module -e "import fs from 'node:fs'; const sw=fs.readFileSync('sw.js','utf8'); for (const asset of ['./','./index.html','./manifest.webmanifest','./icon.svg']) if (!sw.includes(asset)) throw new Error('Offline shell is missing '+asset);"
