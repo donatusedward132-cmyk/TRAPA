@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071426"><meta name="description" content="A TRAPA-powered small business storefront."><meta name="trapa-api-origin" content="">
+<title>Online store · TRAPA</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10243b;--line:#29445f;--cyan:#55d9e8;--muted:#afc0d4;--white:#f4f7fc}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#143653 0,transparent 38%),var(--bg);color:var(--white);font:16px/1.55 system-ui,sans-serif}.wrap{width:min(900px,calc(100% - 32px));margin:auto}.top{padding:20px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.brand{font-weight:950;letter-spacing:.16em;color:var(--cyan);text-decoration:none}.brand span{color:white}.muted{color:var(--muted)}.hero{padding:44px 0 24px}.eyebrow{font-size:.75rem;color:var(--cyan);font-weight:850;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(2.1rem,7vw,3.6rem);line-height:1.08;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.product{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.product h2{margin:0 0 6px;font-size:1.15rem}.price{color:var(--cyan);font-weight:900;font-size:1.2rem}.notice{padding:14px;border:1px solid #806a3b;background:#241f16;color:#f0dfba;border-radius:9px}.status{min-height:24px;color:var(--cyan)}footer{padding:30px 0;color:var(--muted);font-size:.85rem}a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="../">TRA<span>PA</span></a><span class="muted">A TRAPA business store</span></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Shop local · Shop direct</div><h1 id="store-name">Online store</h1><p id="store-description" class="muted">Loading store details…</p><p id="store-status" class="status" role="status" aria-live="polite"></p></section>
+<div id="products" class="grid" aria-live="polite"></div>
+</main>
+<footer class="wrap">Store catalogue powered by TRAPA. Contact and checkout features will be added only after privacy and payment safeguards are ready.</footer>
+<script>
+(() => {
+  const apiOrigin = document.querySelector('meta[name="trapa-api-origin"]').content.trim().replace(/\/$/, "");
+  const status = document.getElementById("store-status");
+  const products = document.getElementById("products");
+  const slug = new URLSearchParams(location.search).get("slug") || "";
+  const say = value => { status.textContent = value; };
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 64) { say("This store address is not valid."); return; }
+  if (!/^https:\/\//.test(apiOrigin)) { say("This storefront preview is not connected to the public TRAPA catalogue yet."); return; }
+  fetch(apiOrigin + "/api/public/stores/" + encodeURIComponent(slug), { headers: { "Accept": "application/json" } })
+    .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "Store could not be loaded."); return data; })
+    .then(store => {
+      document.title = store.display_name + " · TRAPA";
+      document.getElementById("store-name").textContent = store.display_name;
+      document.getElementById("store-description").textContent = store.description || "Welcome to our online store.";
+      products.replaceChildren();
+      if (!Array.isArray(store.products) || !store.products.length) { say("This store has no products available yet."); return; }
+      for (const item of store.products) {
+        const card = document.createElement("article"); card.className = "product";
+        const name = document.createElement("h2"); name.textContent = item.name;
+        const description = document.createElement("p"); description.className = "muted"; description.textContent = item.description || "";
+        const price = document.createElement("p"); price.className = "price";
+        const amount = Number(item.price_minor) / 100;
+        price.textContent = item.currency + " " + (Number.isFinite(amount) ? amount.toFixed(2) : "—");
+        card.append(name, description, price); products.append(card);
+      }
+      say("Showing " + store.products.length + " available product(s).");
+    })
+    .catch(error => say(error.message));
+})();
+</script>
+</body>
+</html>
