@@ -1109,6 +1109,7 @@ test("customer sign-in requires a trusted origin before creating an account chal
   }), {
     TRAPA_DB_POOL: { connect: async () => { databaseCalled = true; throw new Error("must not connect"); }, query: async () => { databaseCalled = true; } },
     TRAPA_EMAIL_DELIVERY: { fetch: async () => new Response(null, { status: 200 }) },
+    TRAPA_PUBLIC_API_ORIGIN: "https://trapa-api.example",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
   });
   assert.equal(response.status, 403);
@@ -1138,6 +1139,7 @@ test("customer sign-in sends a one-time link privately and never returns its tok
   }), {
     TRAPA_DB_POOL: pool,
     TRAPA_EMAIL_DELIVERY: { fetch: async request => { sent = JSON.parse(await request.text()); return new Response(null, { status: 202 }); } },
+    TRAPA_PUBLIC_API_ORIGIN: "https://trapa-api.example",
     TRAPA_RATE_LIMITER: { limit: async ({ key }) => { assert.ok(/account-signin-ip:192.0.2.10|account-signin-email:owner@example.com/.test(key)); return { success: true }; } }
   });
   assert.equal(response.status, 202);
@@ -1167,6 +1169,7 @@ test("customer sign-in enforces its streamed request limit without Content-Lengt
   }), {
     TRAPA_DB_POOL: { connect: async () => { databaseCalled = true; throw new Error("must not connect"); }, query: async () => { databaseCalled = true; } },
     TRAPA_EMAIL_DELIVERY: { fetch: async () => new Response(null, { status: 200 }) },
+    TRAPA_PUBLIC_API_ORIGIN: "https://trapa-api.example",
     TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
   });
   assert.equal(response.status, 413);
