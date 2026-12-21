@@ -107,8 +107,11 @@ export default {
       const email = normalizeEmail(body?.email);
       if (!email) return json({ error: "Enter a valid email address." }, 400, origin);
       try {
-        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-signin:" + ip + ":" + email });
-        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
+        const [ipRate, emailRate] = await Promise.all([
+          env.TRAPA_RATE_LIMITER.limit({ key: "account-signin-ip:" + ip }),
+          env.TRAPA_RATE_LIMITER.limit({ key: "account-signin-email:" + email })
+        ]);
+        if (!ipRate.success || !emailRate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
       } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
       try {
         const challenge = await createSignInChallenge(env.TRAPA_DB_POOL, email);
