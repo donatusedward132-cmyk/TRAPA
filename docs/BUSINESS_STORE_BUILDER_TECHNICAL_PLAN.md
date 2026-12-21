@@ -72,7 +72,7 @@
 ### Still gated / not yet exposed
 - Public enquiry POST is not enabled. It requires a published privacy notice, retention/deletion process, abuse controls, and explicit feature activation.
 - Payment checkout and webhooks are not implemented.
-- Product image upload and owner-facing store-management UI are not yet connected.
+- Product image upload is not yet implemented. The owner-facing account/store-management screen exists but remains gated on email delivery, database migration, trusted API-origin configuration and browser cookie testing.
 
 ### Current route paths
 - `GET /api/business/stores` — list only stores owned by the authenticated user.
