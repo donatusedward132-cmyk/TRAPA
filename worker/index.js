@@ -279,11 +279,13 @@ export default {
     }
 
     if (url.pathname === "/api/account/verify" && request.method === "GET") {
+      const webOrigin = configuredWebOrigin(env);
+      if (!webOrigin) return json({ error: "Seller sign-in is not ready until the TRAPA website domain is configured." }, 503, origin, env);
       if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin, env);
       const token = url.searchParams.get("token") || "";
       try {
         const verified = await verifySignInChallenge(accountPool, token);
-        const headers = new Headers({ Location: "/studio/", "Cache-Control": "no-store" });
+        const headers = new Headers({ Location: new URL("/studio/", webOrigin).toString(), "Cache-Control": "no-store" });
         headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
         return new Response(null, { status: 302, headers });
       } catch {
