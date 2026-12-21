@@ -1088,3 +1088,63 @@ test("business API CORS preflight permits credentialed PATCH requests from the T
   assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
   assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /PATCH/);
 });
+
+
+test("customer sign-in fails closed until email delivery, database, and rate limiting are configured", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com" })
+  }), {});
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /not configured/);
+});
+
+test("customer sign-in requires a trusted origin before creating an account challenge", async () => {
+  let databaseCalled = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com" })
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseCalled = true; throw new Error("must not connect"); }, query: async () => { databaseCalled = true; } },
+    TRAPA_EMAIL_DELIVERY: { fetch: async () => new Response(null, { status: 200 }) },
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(databaseCalled, false);
+});
+
+test("customer sign-in sends a one-time link privately and never returns its token", async () => {
+  const dbCalls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params = []) {
+          dbCalls.push({ sql, params });
+          if (sql.includes("INSERT INTO trapa_users")) return { rows: [{ id: 42 }], rowCount: 1 };
+          return { rows: [], rowCount: 1 };
+        },
+        release() {}
+      };
+    },
+    async query() { throw new Error("unexpected pool query"); }
+  };
+  let sent;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.10" },
+    body: JSON.stringify({ email: "Owner@Example.com" })
+  }), {
+    TRAPA_DB_POOL: pool,
+    TRAPA_EMAIL_DELIVERY: { fetch: async request => { sent = JSON.parse(await request.text()); return new Response(null, { status: 202 }); } },
+    TRAPA_RATE_LIMITER: { limit: async ({ key }) => { assert.match(key, /account-signin:192.0.2.10:owner@example.com/); return { success: true }; } }
+  });
+  assert.equal(response.status, 202);
+  assert.equal((await response.json()).accepted, true);
+  assert.equal(sent.to, "owner@example.com");
+  assert.match(sent.text, /api\/account\/verify\?token=[A-Za-z0-9_-]{43}/);
+  assert.equal(JSON.stringify(sent).includes("Owner@Example.com"), false);
+  assert.ok(dbCalls.some(call => call.sql.includes("INSERT INTO trapa_auth_challenges")));
+  assert.equal(dbCalls.some(call => call.params.some(value => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value))), false);
+});
