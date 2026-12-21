@@ -62,25 +62,25 @@
 - Authenticated owner API routes — create/list stores, update an owned store, and create/list products for an owned store. Every route resolves the account from the hashed server-side session cookie; owner IDs are never accepted from request bodies. State-changing calls require an approved Origin.
 - Automated tests cover owner scoping, session enforcement, input validation, transactional enquiry snapshots, published-only catalogue visibility, and missing-database behavior.
 
+### Implemented but gated pending configuration
+- `POST /api/account/sign-in` — validates email, applies separate IP and email rate limits, creates a one-time hashed challenge and delegates email delivery to the private `TRAPA_EMAIL_DELIVERY` service binding. The raw challenge is only sent to that binding and is never returned to the browser.
+- `GET /api/account/verify?token=...` — consumes a one-time challenge, creates a hashed server-side session and issues a Secure, HttpOnly session cookie.
+- `POST /api/account/sign-out` — revokes the active session and expires the cookie.
+- These routes fail closed until PostgreSQL, the rate limiter and the private email-delivery service binding are configured. No email provider is selected or connected. The frontend sign-in/account screens are not yet wired to these routes.
+- Owner routes require the session created by the account flow and remain unusable until the account migration is applied through a separately approved process.
+
 ### Still gated / not yet exposed
-- Customer account sign-in routes are not implemented. Existing account token/session primitives and schema exist, but email delivery is not configured.
-- Customer account sign-in routes and email delivery are not implemented. The owner routes fail closed until a verified customer session exists; existing account token/session primitives and schema are ready to be connected once a transactional email provider is selected and configured.
 - Public enquiry POST is not enabled. It requires a published privacy notice, retention/deletion process, abuse controls, and explicit feature activation.
 - Payment checkout and webhooks are not implemented.
+- Product image upload and owner-facing store-management UI are not yet connected.
 
-
-
-Authenticated owner routes:
-- POST /api/stores — create a draft store.
-- GET /api/stores/mine — list only stores owned by the authenticated user.
-- PATCH /api/stores/:storeId — update an owned store.
-- POST /api/stores/:storeId/products — add a product to an owned store.
-- PATCH /api/stores/:storeId/products/:productId — edit an owned product.
-- DELETE /api/stores/:storeId/products/:productId — archive/remove an owned product.
-
-Public routes:
-- GET /api/public/stores/:slug — return published store details and available products only.
-- POST /api/public/stores/:slug/enquiries — validate and record a customer enquiry, rate-limited and spam-protected.
+### Current route paths
+- `GET /api/business/stores` — list only stores owned by the authenticated user.
+- `POST /api/business/stores` — create a draft store.
+- `PATCH /api/business/stores/:storeId` — update an owned store.
+- `GET /api/business/stores/:storeId/products` — list products for an owned store.
+- `POST /api/business/stores/:storeId/products` — add a product to an owned store.
+- `GET /api/public/stores/:slug` — return published store details and active products only.
 
 ## Security requirements
 
