@@ -114,6 +114,15 @@ export async function listStoreProductsForOwner(pool, ownerUserId, storeId) {
   return result.rows || [];
 }
 
+export async function listStoreEnquiriesForOwner(pool, ownerUserId, storeId) {
+  requirePool(pool);
+  const result = await pool.query(
+    "SELECT e.id, e.public_reference, e.customer_name, e.customer_contact, e.message, e.status, e.created_at, e.updated_at, COALESCE(json_agg(json_build_object('product_name', i.product_name_snapshot, 'unit_price_minor', i.unit_price_minor_snapshot, 'currency', i.currency, 'quantity', i.quantity) ORDER BY i.id) FILTER (WHERE i.id IS NOT NULL), '[]'::json) AS items FROM trapa_store_enquiries e JOIN trapa_stores s ON s.id = e.store_id LEFT JOIN trapa_store_enquiry_items i ON i.enquiry_id = e.id WHERE s.id = $1 AND s.owner_user_id = $2 GROUP BY e.id ORDER BY e.created_at DESC, e.id DESC LIMIT 200",
+    [String(storeId), String(ownerUserId)]
+  );
+  return result.rows || [];
+}
+
 export async function getPublishedStoreBySlug(pool, slug) {
   requirePool(pool);
   const normalized = normalizeSlug(slug);
