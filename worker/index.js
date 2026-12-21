@@ -209,13 +209,12 @@ export default {
       if (request.method !== "GET") {
         const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
         if (mediaType !== "application/json") return json({ error: "Submit details as JSON." }, 415, origin);
-        const declared = Number(request.headers.get("Content-Length") || 0);
-        if (declared > 12000) return json({ error: "Request is too large." }, 413, origin);
         try {
-          const raw = await request.text();
-          if (new TextEncoder().encode(raw).byteLength > 12000) return json({ error: "Request is too large." }, 413, origin);
-          input = JSON.parse(raw);
-        } catch { return json({ error: "Submit valid JSON details." }, 400, origin); }
+          input = await readRequestJsonLimited(request, 12000);
+        } catch (error) {
+          if (error instanceof RangeError) return json({ error: "Request is too large." }, 413, origin);
+          return json({ error: "Submit valid JSON details." }, 400, origin);
+        }
       }
       try {
         if (!storeId && request.method === "GET") return json({ stores: await listStoresForOwner(env.TRAPA_DB_POOL, account.userId) }, 200, origin);
