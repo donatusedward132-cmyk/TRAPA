@@ -19,6 +19,20 @@ test("founder dashboard stays unavailable until private OAuth settings are confi
   assert.equal(login.status, 503);
 });
 
+test("founder subscriber endpoint is no longer exposed", async () => {
+  let databaseCalled = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/founder/subscribers"), {
+    TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    TRAPA_SESSION_SECRET: "x".repeat(40),
+    TRAPA_DB_POOL: { query: async () => { databaseCalled = true; throw new Error("Subscriber data must never be queried"); } }
+  });
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /Founder sign-in required/);
+  assert.equal(databaseCalled, false);
+});
+
 test("founder financial API never exposes data without an authenticated session", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/api/founder/summary"), {
     TRAPA_FOUNDER_GITHUB_LOGIN: "donatusedward132-cmyk",
