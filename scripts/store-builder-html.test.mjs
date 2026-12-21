@@ -41,3 +41,14 @@ test("public storefront preview is read-only and validates its slug", async () =
   assert.match(html, /slug\.length < 3/, "slug is checked before a request");
   assert.doesNotMatch(html, /method:\s*["']POST["']|innerHTML\s*=/, "public preview does not submit data or inject HTML");
 });
+
+test("business account includes an owner-only enquiry inbox with safe text rendering", async () => {
+  const html = await readFile(new URL("../business-store-builder/account.html", import.meta.url), "utf8");
+  assert.match(html, /api\/business\/stores\//, "merchant inbox uses the authenticated store API");
+  assert.match(html, /\/enquiries/, "merchant inbox requests the enquiry endpoint");
+  assert.match(html, /textContent\s*=/, "enquiry content is rendered as text");
+  assert.doesNotMatch(html, /innerHTML\s*=/, "enquiry content is never inserted as HTML");
+  assert.match(html, /View customer enquiries/, "each store exposes its private inbox action");
+  assert.match(html, /customer_contact/, "owner inbox displays customer contact details");
+  assert.match(html, /product_name/, "owner inbox displays product snapshots");
+});
