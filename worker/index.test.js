@@ -1138,7 +1138,7 @@ test("customer sign-in sends a one-time link privately and never returns its tok
   }), {
     TRAPA_DB_POOL: pool,
     TRAPA_EMAIL_DELIVERY: { fetch: async request => { sent = JSON.parse(await request.text()); return new Response(null, { status: 202 }); } },
-    TRAPA_RATE_LIMITER: { limit: async ({ key }) => { assert.match(key, /account-signin:192.0.2.10:owner@example.com/); return { success: true }; } }
+    TRAPA_RATE_LIMITER: { limit: async ({ key }) => { assert.ok(/account-signin-ip:192.0.2.10|account-signin-email:owner@example.com/.test(key)); return { success: true }; } }
   });
   assert.equal(response.status, 202);
   assert.equal((await response.json()).accepted, true);
