@@ -1,6 +1,6 @@
 import { getPublishedStoreBySlug, createStore, listStoresForOwner, updateStoreForOwner, createStoreProduct, listStoreProductsForOwner } from "./store-repository.js";
-import { findActiveAccountSession } from "./account-repository.js";
-import { readSessionCookie } from "./account-security.js";
+import { createSignInChallenge, verifySignInChallenge, findActiveAccountSession, revokeAccountSession } from "./account-repository.js";
+import { normalizeEmail, formatSessionCookie, formatExpiredSessionCookie, readSessionCookie } from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -83,6 +83,78 @@ export default {
       } catch {
         return json({ error: "Storefront data could not be loaded." }, 503, origin);
       }
+    }
+
+    // Customer email-link authentication. Email delivery is deliberately delegated
+    // to a private service binding; no provider secrets or raw challenge tokens are
+    // exposed to the browser or written to application logs.
+    if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
+      if (!env.TRAPA_DB_POOL || !env.TRAPA_EMAIL_DELIVERY || !env.TRAPA_RATE_LIMITER) {
+        return json({ error: "Secure account sign-in is not configured yet." }, 503, origin);
+      }
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      let body;
+      try {
+        const type = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+        if (type !== "application/json") return json({ error: "Submit your email as JSON." }, 415, origin);
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 2048) return json({ error: "Request is too large." }, 413, origin);
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 2048) return json({ error: "Request is too large." }, 413, origin);
+        body = JSON.parse(raw);
+      } catch { return json({ error: "Enter a valid email address." }, 400, origin); }
+      const email = normalizeEmail(body?.email);
+      if (!email) return json({ error: "Enter a valid email address." }, 400, origin);
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-signin:" + ip + ":" + email });
+        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
+      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
+      try {
+        const challenge = await createSignInChallenge(env.TRAPA_DB_POOL, email);
+        const verifyUrl = new URL("/api/account/verify", url.origin);
+        verifyUrl.searchParams.set("token", challenge.token);
+        const delivery = await env.TRAPA_EMAIL_DELIVERY.fetch(new Request("https://trapa-email.internal/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to: challenge.email,
+            subject: "Your TRAPA sign-in link",
+            text: "Use this secure link to sign in to TRAPA. It expires in 15 minutes and can be used once: " + verifyUrl.toString(),
+            html: "<p>Use this secure link to sign in to TRAPA.</p><p><a href=\"" + verifyUrl.toString() + "\">Sign in to TRAPA</a></p><p>This link expires in 15 minutes and can be used once.</p>"
+          })
+        }));
+        if (!delivery.ok) return json({ error: "We could not send a sign-in link. Please try again later." }, 503, origin);
+        return json({ accepted: true, message: "If the address can receive TRAPA sign-in email, a link will arrive shortly." }, 202, origin);
+      } catch { return json({ error: "We could not send a sign-in link. Please try again later." }, 503, origin); }
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Account sign-in is not available yet." }, 503, origin);
+      const token = url.searchParams.get("token") || "";
+      try {
+        const verified = await verifySignInChallenge(env.TRAPA_DB_POOL, token);
+        const headers = new Headers({ Location: "https://donatusedward132-cmyk.github.io/TRAPA/?account=verified", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+        headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
+        return new Response(null, { status: 302, headers });
+      } catch {
+        return new Response("This TRAPA sign-in link is invalid or expired. Request a new link from the TRAPA website.", {
+          status: 400,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
+    }
+
+    if (url.pathname === "/api/account/sign-out" && request.method === "POST") {
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
+      const token = readSessionCookie(request.headers.get("Cookie") || "");
+      if (token && env.TRAPA_DB_POOL) {
+        try { await revokeAccountSession(env.TRAPA_DB_POOL, token); }
+        catch { return json({ error: "Sign-out could not be completed. Please try again." }, 503, origin); }
+      }
+      const response = json({ signedOut: true }, 200, origin);
+      response.headers.append("Set-Cookie", formatExpiredSessionCookie());
+      return response;
     }
 
     // Business-owner store management uses verified, server-side account sessions.
