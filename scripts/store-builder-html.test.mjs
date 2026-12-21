@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
 
-const pages = ["../business-store-builder/index.html", "../business-store-builder/demo.html"];
+const pages = ["../business-store-builder/index.html", "../business-store-builder/demo.html", "../business-store-builder/account.html"];
 
 for (const page of pages) {
   test(page + " has valid inline JavaScript and accessible controls", async () => {
