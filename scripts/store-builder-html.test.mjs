@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
 
-const pages = ["../business-store-builder/index.html", "../business-store-builder/demo.html", "../business-store-builder/account.html"];
+const pages = ["../business-store-builder/index.html", "../business-store-builder/demo.html", "../business-store-builder/account.html", "../business-store-builder/store.html"];
 
 for (const page of pages) {
   test(page + " has valid inline JavaScript and accessible controls", async () => {
@@ -32,4 +32,12 @@ test("business account preview stays disconnected until an API origin is configu
   assert.match(html, /textContent\s*=/, "user-controlled text is rendered as text");
   assert.doesNotMatch(html, /innerHTML\s*=/, "user-controlled content is not inserted as HTML");
   assert.match(html, /account=verified/, "verified email links return to the account workspace");
+});
+
+test("public storefront preview is read-only and validates its slug", async () => {
+  const html = await readFile(new URL("../business-store-builder/store.html", import.meta.url), "utf8");
+  assert.match(html, /name="trapa-api-origin" content=""/, "API origin is blank by default");
+  assert.match(html, /api\/public\/stores\//, "catalogue uses the public read-only endpoint");
+  assert.match(html, /test\(\)/, "slug is checked before a request");
+  assert.doesNotMatch(html, /method:\s*["']POST["']|innerHTML\s*=/, "public preview does not submit data or inject HTML");
 });
