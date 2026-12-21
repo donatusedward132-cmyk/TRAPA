@@ -57,8 +57,8 @@ jobs:
           if [ "$status" = "200" ]; then
             jq -e '(.answer | type == "string") and (.answer | length > 80) and (.researched == false)' /tmp/trapa-ai-body >/dev/null
             echo "PASS: TRAPA returned a preliminary AI answer. No live research is claimed."
-          elif [ "$status" = "503" ] && jq -e '.error | type == "string" and contains("no available API credits")' /tmp/trapa-ai-body >/dev/null; then
-            echo "PASS WITH LIMITATION: TRAPA API is reachable and safely reports exhausted provider credits. A live AI answer remains unavailable until API credits are restored."
+          elif [ "$status" = "503" ] && jq -e '.error | type == "string" and contains("available API credits or capacity")' /tmp/trapa-ai-body >/dev/null; then
+            echo "PASS WITH LIMITATION: TRAPA API is reachable and safely reports that configured providers lack available credits or capacity. A live AI answer remains unavailable until provider capacity is restored."
           else
             echo "FAIL: unexpected AI endpoint response."
             exit 1
