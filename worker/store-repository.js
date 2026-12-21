@@ -99,7 +99,7 @@ export async function createStoreProduct(pool, ownerUserId, storeId, input) {
   if (description.length > MAX_PRODUCT_DESCRIPTION) throw new TypeError("Invalid product description");
   const money = normalizeMoney(input.priceMinor, input.currency || "ZAR");
   const result = await pool.query(
-    "INSERT INTO trapa_store_products (store_id, name, description, price_minor, currency) SELECT s.id, $4, $5, $6, $7 FROM trapa_stores s WHERE s.id = $1 AND s.owner_user_id = $2 AND s.status <> 'suspended' RETURNING id, store_id, name, description, price_minor, currency, status, created_at, updated_at",
+    "INSERT INTO trapa_store_products (store_id, name, description, price_minor, currency) SELECT s.id, $3, $4, $5, $6 FROM trapa_stores s WHERE s.id = $1 AND s.owner_user_id = $2 AND s.status <> 'suspended' RETURNING id, store_id, name, description, price_minor, currency, status, created_at, updated_at",
     [String(storeId), String(ownerUserId), name, description, money.priceMinor, money.currency]
   );
   return result.rows?.[0] || null;
