@@ -56,6 +56,19 @@
 
 ## API outline
 
+### Implemented in this development branch (not deployed)
+- `GET /api/public/stores/:slug` — read-only published storefront and active catalogue endpoint; returns no private image-storage keys.
+- Store repository module — parameterised store creation/listing, owner-scoped store updates, product creation/listing, public catalogue lookup, and transactional enquiry-record creation functions.
+- Automated tests cover owner scoping, input validation, published-only catalogue visibility, and missing-database behavior.
+
+### Still gated / not yet exposed
+- Customer account sign-in routes are not implemented. Existing account token/session primitives and schema exist, but email delivery is not configured.
+- Store-owner management routes are not exposed until account authentication and ownership checks are integrated end-to-end.
+- Public enquiry POST is not enabled. It requires a published privacy notice, retention/deletion process, abuse controls, and explicit feature activation.
+- Payment checkout and webhooks are not implemented.
+
+
+
 Authenticated owner routes:
 - POST /api/stores — create a draft store.
 - GET /api/stores/mine — list only stores owned by the authenticated user.
