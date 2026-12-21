@@ -68,9 +68,51 @@
       const publish = document.createElement("button"); publish.type = "button"; publish.className = "btn"; publish.textContent = store.status === "published" ? "Already published" : "Publish store";
       publish.disabled = store.status === "published" || store.status === "suspended";
       publish.addEventListener("click", async () => { publish.disabled = true; try { await api("/api/business/stores/" + encodeURIComponent(store.id), { method: "PATCH", body: JSON.stringify({ displayName: store.display_name, description: store.description || "", status: "published" }) }); await loadStores(); message("store-status", "Store published."); } catch (error) { publish.disabled = false; message("store-status", error.message); } });
-      actions.append(publish); card.append(heading, detail, meta, slug, publicLink, actions); root.append(card);
+      const inbox = document.createElement("button"); inbox.type = "button"; inbox.className = "btn"; inbox.textContent = "View customer enquiries";
+      const inboxPanel = document.createElement("div"); inboxPanel.className = "enquiry-inbox";
+      inbox.addEventListener("click", () => loadEnquiries(store.id, inboxPanel, inbox));
+      actions.append(publish, inbox); card.append(heading, detail, meta, slug, publicLink, actions, inboxPanel); root.append(card);
       picker.add(new Option(store.display_name + " (" + store.status + ")", store.id));
     }
+  }
+  async function loadEnquiries(storeId, root, button) {
+    root.replaceChildren();
+    const loading = document.createElement("p"); loading.className = "muted"; loading.textContent = "Loading private enquiries…"; root.append(loading);
+    button.disabled = true;
+    try {
+      const data = await api("/api/business/stores/" + encodeURIComponent(storeId) + "/enquiries");
+      root.replaceChildren();
+      const enquiries = Array.isArray(data.enquiries) ? data.enquiries : [];
+      if (!enquiries.length) { const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "No customer enquiries have arrived for this store yet."; root.append(empty); return; }
+      for (const enquiry of enquiries) {
+        const card = document.createElement("article"); card.className = "store";
+        const heading = document.createElement("h4"); heading.textContent = "Enquiry " + (enquiry.public_reference || enquiry.id);
+        const date = document.createElement("p"); date.className = "muted";
+        const parsedDate = new Date(enquiry.created_at);
+        date.textContent = (Number.isNaN(parsedDate.getTime()) ? "Date unavailable" : parsedDate.toLocaleString()) + " · " + (enquiry.status || "new");
+        const contact = document.createElement("p"); contact.textContent = "Customer contact: " + (enquiry.customer_contact || "Not provided");
+        const customer = document.createElement("p"); customer.textContent = "Customer name: " + (enquiry.customer_name || "Not provided");
+        const messageText = document.createElement("p"); messageText.textContent = "Message: " + (enquiry.message || "No message");
+        card.append(heading, date, customer, contact, messageText);
+        if (Array.isArray(enquiry.items) && enquiry.items.length) {
+          const itemsHeading = document.createElement("p"); itemsHeading.textContent = "Requested products:";
+          const list = document.createElement("ul");
+          for (const item of enquiry.items) {
+            const li = document.createElement("li");
+            const quantity = Number.isSafeInteger(Number(item.quantity)) ? Number(item.quantity) : 1;
+            const amount = Number(item.unit_price_minor);
+            const price = Number.isSafeInteger(amount) ? " · " + (item.currency || "") + " " + (amount / 100).toFixed(2) : "";
+            li.textContent = (item.product_name || "Product") + " × " + quantity + price;
+            list.append(li);
+          }
+          card.append(itemsHeading, list);
+        }
+        root.append(card);
+      }
+    } catch (error) {
+      root.replaceChildren();
+      const failure = document.createElement("p"); failure.className = "muted"; failure.textContent = error.message || "Enquiries could not be loaded."; root.append(failure);
+    } finally { button.disabled = false; }
   }
   async function loadProducts(storeId) {
     const root = $("product-list"); root.replaceChildren();
