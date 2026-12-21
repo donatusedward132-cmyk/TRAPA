@@ -34,3 +34,13 @@ test("marketplace contact links come only from seller-provided shop data", () =>
 test("marketplace preview does not load unreviewed remote scripts", () => {
   assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i);
 });
+
+
+test("marketplace category filters match the seller storefront categories", () => {
+  const studio = readFileSync(new URL("../studio/index.html", import.meta.url), "utf8");
+  for (const category of ["Retail", "Food & drink", "Beauty & personal care", "Professional services", "Home & repairs", "Other"]) {
+    assert.ok(studio.includes('<option value="' + category + '">'), "Storefront Studio offers " + category);
+    assert.ok(html.includes('value="' + category.replaceAll("&", "&amp;") + '"'), "Marketplace filter offers " + category);
+    assert.ok(html.includes('data-category="' + category.replaceAll("&", "&amp;") + '"'), "Marketplace quick filter offers " + category);
+  }
+});
