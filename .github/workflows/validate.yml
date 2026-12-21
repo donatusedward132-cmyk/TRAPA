@@ -45,6 +45,8 @@ jobs:
         run: node --test scripts/push-schema.test.mjs
       - name: Validate business store schema safety
         run: node --test scripts/store-builder-schema.test.mjs
+      - name: Validate business store prototype pages
+        run: node --test scripts/store-builder-html.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
