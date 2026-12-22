@@ -1158,8 +1158,9 @@ test("opening a seller sign-in link does not consume it before a person confirms
   assert.equal(databaseTouched, false);
   assert.match(response.headers.get("Content-Security-Policy"), /form-action 'self'/);
   assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
-  assert.match(await response.text(), /Continue to TRAPA/);
-  assert.match(await response.text(), /method='post'/);
+  const html = await response.text();
+  assert.match(html, /Continue to TRAPA/);
+  assert.match(html, /method='post'/);
 });
 
 test("seller sign-in is consumed only after same-origin POST confirmation", async () => {
