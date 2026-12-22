@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 
 const html = readFileSync(new URL("../marketplace/index.html", import.meta.url), "utf8");
 const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
@@ -36,13 +37,22 @@ test("marketplace preview does not load unreviewed remote scripts", () => {
 });
 
 
-test("marketplace category filters match the seller storefront categories", () => {
+test("marketplace category filters use the same shared catalogue as seller setup", () => {
   const studio = readFileSync(new URL("../studio/index.html", import.meta.url), "utf8");
-  const normalizedStudio = studio.replaceAll("&amp;", "&");
-  const normalizedMarketplace = html.replaceAll("&amp;", "&");
-  for (const category of ["Retail", "Food & drink", "Beauty & personal care", "Professional services", "Home & repairs", "Other"]) {
-    assert.ok(normalizedStudio.includes('<option value="' + category + '">'), "Storefront Studio offers " + category);
-    assert.ok(normalizedMarketplace.includes('value="' + category + '"'), "Marketplace filter offers " + category);
-    assert.ok(normalizedMarketplace.includes('data-category="' + category + '"'), "Marketplace quick filter offers " + category);
+  const categorySource = readFileSync(new URL("../assets/trapa-categories.js", import.meta.url), "utf8");
+  const catalogueWindow = {};
+  vm.runInNewContext(categorySource, { window: catalogueWindow });
+  const groups = Object.keys(catalogueWindow.TRAPA_CATEGORY_GROUPS);
+  assert.equal(catalogueWindow.TRAPA_CATEGORY_OPTIONS.length, 164);
+  assert.match(html, /..\/assets\/trapa-categories\.js/);
+  assert.match(studio, /..\/assets\/trapa-categories\.js/);
+  assert.match(html, /Object\.keys\(window\.TRAPA_CATEGORY_GROUPS\)/);
+  assert.match(studio, /Object\.keys\(window\.TRAPA_CATEGORY_GROUPS\)/);
+  for (const group of groups) {
+    assert.ok(catalogueWindow.TRAPA_CATEGORY_OPTIONS.some((item) => item.group === group),
+      "Shared catalogue includes " + group);
+  }
+  for (const priority of ["Perfume & beauty", "Fashion & accessories", "Electronics & technology", "Furniture & home goods", "Professional services"]) {
+    assert.ok(html.includes('data-category="' + priority + '"'), "Marketplace priority filter offers " + priority);
   }
 });
