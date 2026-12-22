@@ -27,6 +27,8 @@ jobs:
         run: node scripts/check-html.mjs
       - name: Check Storefront Studio prototype
         run: node scripts/check-storefront-studio.mjs
+      - name: Test shared global business category catalogue
+        run: node --test scripts/category-catalogue.test.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
       - name: Validate account migration security contract
