@@ -97,13 +97,15 @@ function json(data, status, origin, env = {}) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (origin && !isAllowedOrigin(origin, env)) return json({ error: "Origin not allowed." }, 403, origin, env);
+    const url = new URL(request.url);
+    // Same-origin form submissions (including the email-link confirmation)
+    // are trusted by their exact request origin. Cross-origin browser access
+    // remains restricted to the explicit allowlist/configured website origin.
+    if (origin && origin !== url.origin && !isAllowedOrigin(origin, env)) return json({ error: "Origin not allowed." }, 403, origin, env);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
     }
-
-    const url = new URL(request.url);
     const accountPool = env.TRAPA_DB_POOL;
     const accountToken = readSessionCookie(request.headers.get("Cookie") || "");
     const accountSession = async () => {
