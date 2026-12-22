@@ -1,6 +1,6 @@
 # TRAPA commercial marketplace roadmap
 
-Last reviewed: 19 December 2026.
+Last reviewed: 22 December 2026.
 
 This document is the current product roadmap and supersedes older TRAPA plans that describe the original problem-solving workspace.
 
@@ -85,6 +85,7 @@ Activation gate: shared website/API domain, secure browser cookie testing on And
 
 Implemented on the development branch:
 - Marketplace and Storefront Studio preview pages.
+- Shared 164-category global catalogue used by seller Storefront Studio and customer marketplace category filters; five launch-priority groups are surfaced on the marketplace.
 - Public API routes for published storefront discovery.
 - Seller account and owner-scoped storefront API code.
 - Database migration files for user accounts and storefronts.
