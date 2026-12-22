@@ -283,14 +283,54 @@ export default {
       if (!webOrigin) return json({ error: "Seller sign-in is not ready until the TRAPA website domain is configured." }, 503, origin, env);
       if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin, env);
       const token = url.searchParams.get("token") || "";
+      if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
+        return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
+      // Email security scanners commonly open links automatically. Do not
+      // consume a one-time challenge on GET; require the person to confirm it.
+      const safeToken = token.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const html = "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='referrer' content='no-referrer'><title>Confirm TRAPA sign-in</title><main style='font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px'><h1>Confirm your TRAPA sign-in</h1><p>Tap the button below to finish signing in. This link can only be used once.</p><form method='post' action='/api/account/verify'><input type='hidden' name='token' value='" + safeToken + "'><button type='submit'>Continue to TRAPA</button></form><p>If you did not request this link, close this page.</p></main></html>";
+      return new Response(html, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "POST") {
+      const webOrigin = configuredWebOrigin(env);
+      if (!webOrigin) return json({ error: "Seller sign-in is not ready until the TRAPA website domain is configured." }, 503, origin, env);
+      if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin, env);
+      if (origin !== url.origin) return json({ error: "Please confirm sign-in from the TRAPA email link." }, 403, origin, env);
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/x-www-form-urlencoded") return json({ error: "Invalid sign-in confirmation." }, 415, origin, env);
+      let token = "";
+      try {
+        const form = await request.formData();
+        token = String(form.get("token") || "");
+      } catch {
+        return json({ error: "Invalid sign-in confirmation." }, 400, origin, env);
+      }
+      if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
+        return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
       try {
         const verified = await verifySignInChallenge(accountPool, token);
-        const headers = new Headers({ Location: new URL("/studio/", webOrigin).toString(), "Cache-Control": "no-store" });
+        const headers = new Headers({ Location: new URL("/studio/", webOrigin).toString(), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
         headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
-        return new Response(null, { status: 302, headers });
+        return new Response(null, { status: 303, headers });
       } catch {
         return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
-          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
         });
       }
     }
