@@ -48,11 +48,12 @@ test("marketplace category filters use the same shared catalogue as seller setup
   assert.match(studio, /..\/assets\/trapa-categories\.js/);
   assert.match(html, /Object\.keys\(window\.TRAPA_CATEGORY_GROUPS\)/);
   assert.match(studio, /Object\.keys\(window\.TRAPA_CATEGORY_GROUPS\)/);
+  const normalizedMarketplace = html.replaceAll("&amp;", "&");
   for (const group of groups) {
     assert.ok(catalogueWindow.TRAPA_CATEGORY_OPTIONS.some((item) => item.group === group),
       "Shared catalogue includes " + group);
   }
   for (const priority of ["Perfume & beauty", "Fashion & accessories", "Electronics & technology", "Furniture & home goods", "Professional services"]) {
-    assert.ok(html.includes('data-category="' + priority + '"'), "Marketplace priority filter offers " + priority);
+    assert.ok(normalizedMarketplace.includes('data-category="' + priority + '"'), "Marketplace priority filter offers " + priority);
   }
 });
