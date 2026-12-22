@@ -81,7 +81,7 @@ Activation gate: shared website/API domain, secure browser cookie testing on And
 - Build partnerships and organic seller/customer acquisition.
 - Add order management, delivery tracking or in-platform checkout only when demand and operational support justify them.
 
-## Current engineering status — 19 December 2026
+## Current engineering status — 22 December 2026
 
 Implemented on the development branch:
 - Marketplace and Storefront Studio preview pages.
@@ -90,7 +90,8 @@ Implemented on the development branch:
 - Seller account and owner-scoped storefront API code.
 - Database migration files for user accounts and storefronts.
 - Currency allowlist tests for USD, EUR, GBP and ZAR.
-- Automated validation workflow.
+- Automated validation workflow; latest validation run for the current development commit completed successfully (run 51099243039).
+- Shared category-catalogue regression test verifies all 164 options, uniqueness, category-group membership, and the 60-character backend limit.
 
 Not activated in production:
 - Seller database migrations.
