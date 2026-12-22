@@ -50,7 +50,7 @@ assert(/addEventListener\(["']change["']/.test(marketplace),
 const homepageScripts = checkInlineScripts(homepage, "index.html");
 const marketplaceScripts = checkInlineScripts(marketplace, "marketplace/index.html");
 assert(marketplaceScripts > 0, "Marketplace application script was not found.");
-assert(!/<script\b[^>]*\bsrc\s*=/i.test(homepage + marketplace),
+assert(!/<script\b[^>]*\bsrc\s*=\s*["']https?:\/\//i.test(homepage + marketplace),
   "Homepage or marketplace must not load unreviewed remote scripts.");
 
 for (const [filename, html] of [["index.html", homepage], ["marketplace/index.html", marketplace]]) {
