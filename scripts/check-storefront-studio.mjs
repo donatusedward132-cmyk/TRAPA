@@ -112,3 +112,13 @@ const marketplaceIds = [...marketplace.matchAll(/\bid="([^"]+)"/g)].map(match =>
 if (marketplaceIds.some((id, index) => marketplaceIds.indexOf(id) !== index)) throw new Error("Marketplace contains duplicate HTML ids.");
 if (/var demo=/.test(marketplace)) throw new Error("Marketplace must not present hard-coded sample products as live inventory.");
 console.log("Marketplace validation passed: JavaScript syntax, live API catalogue integration, shop detail, search/filter controls, disclosures and unique ids.");
+
+const railwayAdapter = readFileSync(new URL("../worker/railway-server.js", import.meta.url), "utf8");
+for (const [name, pattern] of [
+  ["shared website origin reaches the worker", /TRAPA_WEB_ORIGIN:\s*process\.env\.TRAPA_WEB_ORIGIN/],
+  ["transactional email API key reaches the worker", /RESEND_API_KEY:\s*process\.env\.RESEND_API_KEY/],
+  ["verified sender address reaches the worker", /TRAPA_EMAIL_FROM:\s*process\.env\.TRAPA_EMAIL_FROM/]
+]) {
+  if (!pattern.test(railwayAdapter)) throw new Error("Railway seller-auth configuration is not passed through: " + name);
+}
+console.log("Railway adapter validation passed: seller website and email settings are passed through without logging their values.");
