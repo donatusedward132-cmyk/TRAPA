@@ -1312,3 +1312,35 @@ test("account email sign-in rejects malformed JSON and provider failures safely"
   assert.equal(failed.status, 503);
   assert.doesNotMatch(await failed.text(), /provider failure|server-only-test-key/);
 });
+
+
+test("seller sign-in confirmation rejects requests without a same-origin header", async () => {
+  let databaseTouched = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" })
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseTouched = true; throw new Error("must not connect"); } },
+    TRAPA_WEB_ORIGIN: "https://www.trapa.market"
+  });
+  assert.equal(response.status, 403);
+  assert.equal(databaseTouched, false);
+});
+
+test("seller sign-in confirmation rejects JSON and other non-form content types", async () => {
+  let databaseTouched = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify", {
+    method: "POST",
+    headers: {
+      Origin: "https://trapa-api.example",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ token: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" })
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseTouched = true; throw new Error("must not connect"); } },
+    TRAPA_WEB_ORIGIN: "https://www.trapa.market"
+  });
+  assert.equal(response.status, 415);
+  assert.equal(databaseTouched, false);
+});
