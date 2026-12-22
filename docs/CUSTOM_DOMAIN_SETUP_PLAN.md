@@ -2,11 +2,16 @@
 
 Status: proposed only. No domain has been searched for purchase, registered, attached, or configured. Do not change production DNS, GitHub Pages settings, Railway domains, cookies, or deployment settings until the owner confirms the domain and approves the setup.
 
-## Proposed brand domain
+## Brand and naming due diligence — purchase paused
 
-Preferred candidate: `trapa.market`
+Do not buy or configure a TRAPA domain until the brand-name checks below are completed.
 
-Why: short, brand-matched, and clearly communicates a global marketplace. This is a naming recommendation, not a claim that the domain is available or affordable. Check live availability, first-year price, renewal price, and registrar terms before purchase. The owner must approve the exact price and purchase.
+- `trapa.com` is already an active website for Chocolates Trapa / Europraliné in Spain. It is not an available candidate for this project and must not be represented as the project's domain.
+- A separate WIPO trademark record for TRAPA is reported for TRAPA Forest Products Ltd., including advertising and business-management services in Class 35. This is a third-party database summary, not a legal clearance opinion.
+- CIPC says its free basic trade-mark e-search is cursory; it also offers a special preliminary search for R190 per class. A proper check should cover the intended marketplace / advertising / business services classes and confusingly similar marks.
+- `trapa.market` availability and price are still unverified. No availability is inferred from search results.
+
+The name TRAPA may still be usable in a particular jurisdiction or service class, but the existing businesses and trademark records create a material clearance risk. Obtain a CIPC search and, if needed, legal advice before spending money on the domain, brand registration or public launch. The owner must approve any final name and exact purchase price.
 
 ## Intended hostnames
 
