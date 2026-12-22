@@ -24,6 +24,14 @@ Only USD, EUR, GBP and ZAR may be offered for storefront prices and future TRAPA
 
 A displayed currency is not proof that a provider can charge, settle or pay out in that currency. Store the original transaction currency and amount; keep conversion estimates separate from actual provider settlement records.
 
+## Global category coverage
+
+- The category system is intended to support the full 164-category catalogue across products and services from the initial marketplace release; categories are classification options, not a claim that sellers in those categories have already registered.
+- Initial seller-acquisition priority: (1) perfume and beauty, (2) fashion and accessories, (3) electronics and technology, (4) furniture and home goods, and (5) professional and digital services.
+- These five priorities guide early onboarding and merchandising only. They do not restrict customers or sellers to those categories; the wider catalogue remains discoverable as businesses join.
+- Category labels should be shared consistently by seller setup, public search filters, storefront records and moderation tools. Avoid separate conflicting category lists in the seller and customer interfaces.
+- Country availability and payment support are separate from category availability: a category may be listed globally even where TRAPA has not yet activated payments or local seller support.
+
 ## Build phases
 
 ### Phase 1 — useful discovery preview
