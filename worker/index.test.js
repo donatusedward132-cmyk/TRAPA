@@ -1070,7 +1070,7 @@ test("seller business list is scoped to the authenticated account", async () => 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).businesses[0].name, "My Shop");
   assert.equal(calls.length, 2);
-  assert.match(calls[1].sql, /WHERE owner_user_id = \$1/);
+  assert.match(calls[1].sql, /b\.owner_user_id = \$2/);
   assert.deepEqual(calls[1].values, ["44"]);
   assert.equal(calls[0].values[0], digest);
 });
