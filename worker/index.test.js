@@ -1070,7 +1070,7 @@ test("seller business list is scoped to the authenticated account", async () => 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).businesses[0].name, "My Shop");
   assert.equal(calls.length, 2);
-  assert.match(calls[1].sql, /b\.owner_user_id = \$2/);
+  assert.ok(calls[1].sql.includes("WHERE owner_user_id = $1"));
   assert.deepEqual(calls[1].values, ["44"]);
   assert.equal(calls[0].values[0], digest);
 });
@@ -1105,7 +1105,7 @@ test("seller listing creation uses the authenticated owner and saves a draft", a
   });
   assert.equal(response.status, 201);
   assert.equal((await response.json()).listing.status, "draft");
-  assert.match(calls[1].sql, /b\\.owner_user_id = \\$2/);
+  assert.ok(calls[1].sql.includes("b.owner_user_id = $2"));
   assert.deepEqual(calls[1].values.slice(0, 2), ["9", "44"]);
   assert.equal(calls[1].values[8], "ZAR");
 });
