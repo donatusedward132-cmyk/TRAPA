@@ -172,3 +172,19 @@ export async function searchPublicListings(pool, filters = {}) {
   );
   return result.rows ?? [];
 }
+
+export async function listOwnerBusinesses(pool, ownerUserId) {
+  requirePool(pool);
+  const owner = requireId(ownerUserId, "owner");
+  const result = await pool.query(
+    `SELECT id, name, slug, description, country_code, region, city,
+            website_url, public_email, public_phone, verification_status,
+            status, created_at, updated_at
+       FROM trapa_businesses
+      WHERE owner_user_id = $1
+      ORDER BY updated_at DESC, id DESC
+      LIMIT 100`,
+    [owner]
+  );
+  return result.rows ?? [];
+}
