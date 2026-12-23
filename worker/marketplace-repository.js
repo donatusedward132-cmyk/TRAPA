@@ -136,12 +136,14 @@ export async function searchPublicListings(pool, filters = {}) {
   const add = (value, clause) => { values.push(value); clauses.push(clause.replace("?", `$${values.length}`)); };
 
   if (filters.query != null && filters.query !== "") {
-    const query = cleanText(filters.query, "search query", 1, 120);
-    add(`%${query.replace(/[\\%_]/g, "\\$&")}%`,
-      "(l.title ILIKE ? ESCAPE '\\\\' OR l.description ILIKE ? ESCAPE '\\\\' OR l.category ILIKE ? ESCAPE '\\\\' OR b.name ILIKE ? ESCAPE '\\\\')");
-    const index = values.length;
-    values.push(values[index - 1], values[index - 1], values[index - 1]);
-    clauses[clauses.length - 1] = "(l.title ILIKE $${index} ESCAPE '\\\\' OR l.description ILIKE $${index + 1} ESCAPE '\\\\' OR l.category ILIKE $${index + 2} ESCAPE '\\\\' OR b.name ILIKE $${index + 3} ESCAPE '\\\\')";
+    const query = cleanText(filters.query, "search query", 1, 120).toLowerCase();
+    const pattern = `%${query}%`;
+    values.push(pattern, pattern, pattern, pattern);
+    const first = values.length - 3;
+    clauses.push(`(position($${first} in lower(l.title)) > 0
+      OR position($${first + 1} in lower(l.description)) > 0
+      OR position($${first + 2} in lower(l.category)) > 0
+      OR position($${first + 3} in lower(b.name)) > 0)`);
   }
   if (filters.countryCode != null && filters.countryCode !== "") {
     add(validateCountryCode(filters.countryCode), "b.country_code = ?");
