@@ -86,6 +86,9 @@ export default {
         const items = await searchPublicListings(env.TRAPA_DB_POOL, filters);
         return json({ items, count: items.length }, 200, origin);
       } catch (error) {
+        if (error instanceof TypeError) {
+          return json({ error: "One or more marketplace search filters are invalid." }, 400, origin);
+        }
         // Missing/unapplied marketplace schema is an expected pre-release state.
         return json({ error: "Marketplace search is not ready yet. Please try again later." }, 503, origin);
       }
