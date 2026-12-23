@@ -1054,7 +1054,7 @@ test("seller business endpoints require a verified account session", async () =>
 
 test("seller business list is scoped to the authenticated account", async () => {
   const token = createOpaqueToken();
-  const digest = "\\\\x" + await hashOpaqueToken(token);
+  const digest = "\\x" + await hashOpaqueToken(token);
   const calls = [];
   const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
     headers: { Origin: origin, Cookie: "__Host-trapa_session=" + token }
