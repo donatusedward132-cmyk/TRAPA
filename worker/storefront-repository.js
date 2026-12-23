@@ -83,10 +83,12 @@ function validateListing(input) {
   }
   const currencyCode = validateCurrency(input.currencyCode);
   const imageUrl = cleanText(input.imageUrl ?? "", 1000, "image URL");
+  // Until TRAPA has owner-checked image storage and validation, do not accept
+  // arbitrary seller-supplied URLs (or browser-local data URLs) as catalogue
+  // images. Empty imageUrl remains valid; imageId support will replace this
+  // temporary guard when the secure upload flow is implemented.
   if (imageUrl) {
-    let parsed;
-    try { parsed = new URL(imageUrl); } catch { throw new TypeError("Product image must be a valid HTTPS URL."); }
-    if (parsed.protocol !== "https:") throw new TypeError("Product image must use HTTPS.");
+    throw new TypeError("Product image uploads are not available yet. Save this listing without a photo.");
   }
   return { title, description, priceAmount, currencyCode, imageUrl };
 }
