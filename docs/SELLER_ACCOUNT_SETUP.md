@@ -24,7 +24,8 @@ Do not use a personal email password or put a provider key in website JavaScript
 ## Account API
 
 - `POST /api/account/sign-in` with JSON `{"email":"person@example.com"}`: sends a single-use sign-in link. The response never contains the link/token and uses a generic response to reduce account enumeration.
-- `GET /api/account/verify?token=...`: consumes the one-time challenge and sets a Secure, HttpOnly session cookie.
+- `GET /api/account/verify?token=...`: validates the link format and displays a confirmation page only; it does not consume the one-time challenge or create a session. This protects links from email security scanners that automatically open URLs.
+- `POST /api/account/verify` (form submission from that confirmation page): validates and consumes the one-time challenge, creates the server-side session, sets the Secure, HttpOnly session cookie, and redirects to the Storefront Studio on the configured website origin.
 - `GET /api/account/me`: returns the signed-in email only.
 - `POST /api/account/logout`: revokes the server-side session and clears the cookie.
 
