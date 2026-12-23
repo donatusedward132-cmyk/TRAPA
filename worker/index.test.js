@@ -973,3 +973,56 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+test("marketplace search stays unavailable when the database is not connected", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/marketplace/search", {
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /temporarily unavailable/);
+});
+
+test("marketplace search returns only repository-approved public listings", async () => {
+  const rows = [{
+    id: "31",
+    title: "Leather Travel Bag",
+    business_name: "Durban Bags",
+    country_code: "ZA",
+    website_url: "https://example.com"
+  }];
+  let captured;
+  const env = {
+    TRAPA_DB_POOL: {
+      async query(sql, values) {
+        captured = { sql, values };
+        return { rows };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://trapa-api.example/api/marketplace/search?q=travel&country=ZA&type=product&limit=10",
+    { headers: { Origin: origin } }
+  ), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  const body = await response.json();
+  assert.equal(body.count, 1);
+  assert.equal(body.items[0].title, "Leather Travel Bag");
+  assert.match(captured.sql, /l\.status = 'published'/);
+  assert.match(captured.sql, /b\.status = 'active'/);
+  assert.match(captured.sql, /b\.verification_status = 'verified'/);
+  assert.deepEqual(captured.values, ["travel", "travel", "travel", "travel", "ZA", "product", 10]);
+});
+
+test("marketplace search does not expose database errors", async () => {
+  const response = await worker.fetch(new Request(
+    "https://trapa-api.example/api/marketplace/search",
+    { headers: { Origin: origin } }
+  ), {
+    TRAPA_DB_POOL: { async query() { throw new Error("private database detail"); } }
+  });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.doesNotMatch(body.error, /private database detail/);
+});
