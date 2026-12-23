@@ -2,7 +2,7 @@ name: Validate TRAPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci-enable-marketplace-validation]
   pull_request:
     branches: [main, commercial-storefront-studio]
 
