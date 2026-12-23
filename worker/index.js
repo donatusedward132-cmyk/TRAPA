@@ -1,3 +1,15 @@
+import {
+  listPublicStorefronts, getPublicStorefront, createBusinessStorefront,
+  listOwnerStorefronts, createBusinessListing, publishBusinessStorefront,
+  publishBusinessListing
+} from "./storefront-repository.js";
+import {
+  createSignInChallenge, verifySignInChallenge, findActiveAccountSession,
+  revokeAccountSession
+} from "./account-repository.js";
+import {
+  readSessionCookie, formatSessionCookie, formatExpiredSessionCookie, normalizeEmail
+} from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -38,9 +50,32 @@ async function readJsonLimited(response, maxBytes = 262144) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function corsHeaders(origin) {
-  return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
+function configuredWebOrigin(env) {
+  const value = String(env.TRAPA_WEB_ORIGIN || "").trim();
+  if (!value) return "";
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" || parsed.origin !== value || parsed.username || parsed.password) return "";
+    return parsed.origin;
+  } catch {
+    return "";
+  }
+}
+
+function isTrustedAccountMutationOrigin(origin, env) {
+  const webOrigin = configuredWebOrigin(env);
+  return Boolean(webOrigin && origin && origin === webOrigin);
+}
+
+function isAllowedOrigin(origin, env) {
+  const webOrigin = configuredWebOrigin(env);
+  return ALLOWED_ORIGINS.has(origin) || Boolean(webOrigin && origin === webOrigin);
+}
+
+function corsHeaders(origin, env) {
+  const webOrigin = configuredWebOrigin(env);
+  const headers = {
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin, env) ? origin : "null",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin",
@@ -48,25 +83,47 @@ function corsHeaders(origin) {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer"
   };
+  if (webOrigin && origin === webOrigin) headers["Access-Control-Allow-Credentials"] = "true";
+  return headers;
 }
 
-function json(data, status, origin) {
+function json(data, status, origin, env = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin) }
+    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin, env) }
   });
 }
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+    const url = new URL(request.url);
+    // Same-origin form submissions (including the email-link confirmation)
+    // are trusted by their exact request origin. Cross-origin browser access
+    // remains restricted to the explicit allowlist/configured website origin.
+    if (origin && origin !== url.origin && !isAllowedOrigin(origin, env)) return json({ error: "Origin not allowed." }, 403, origin, env);
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
     }
-
-    const url = new URL(request.url);
+    const accountPool = env.TRAPA_DB_POOL;
+    const accountToken = readSessionCookie(request.headers.get("Cookie") || "");
+    const accountSession = async () => {
+      if (!accountPool || !accountToken) return null;
+      try { return await findActiveAccountSession(accountPool, accountToken); }
+      catch { return null; }
+    };
+    const readRequestJson = async () => {
+      const type = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (type !== "application/json") return { error: "Please submit JSON details.", status: 415 };
+      const length = Number(request.headers.get("Content-Length") || 0);
+      if (length > 12000) return { error: "Request is too large.", status: 413 };
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 12000) return { error: "Request is too large.", status: 413 };
+        return { value: JSON.parse(raw) };
+      } catch { return { error: "Please submit valid JSON details.", status: 400 }; }
+    };
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
@@ -122,31 +179,11 @@ export default {
       const signedIn = oauthReady ? await session() : null;
       if (!oauthReady) return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Dashboard</title><main style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Private sign-in is being configured. No earnings or payment information is available here yet.</p><p>This area stays locked until the founder sign-in settings are securely configured.</p></main>", 503);
       if (!signedIn) return htmlResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>TRAPA Founder Sign-in</title><main style='font:16px system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#eaf3ff;background:#0b1b30;border-radius:16px'><h1>TRAPA Founder Dashboard</h1><p>Sign in with the authorised founder GitHub account to continue.</p><a style='display:inline-block;padding:12px 18px;background:#55d9e8;color:#061522;border-radius:8px;text-decoration:none;font-weight:700' href='/api/founder/login'>Continue with GitHub</a></main>");
-      let subscriberTotal = 0;
-      let subscriberRows = "<p>Subscriber storage is not connected yet. No registrations can be saved at this time.</p>";
-      if (env.TRAPA_DB_POOL) {
-        try {
-          await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_early_access (
-            id BIGSERIAL PRIMARY KEY,
-            email TEXT NOT NULL UNIQUE,
-            consented_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            status TEXT NOT NULL DEFAULT 'active'
-          )`);
-          const countResult = await env.TRAPA_DB_POOL.query("SELECT COUNT(*)::int AS total FROM trapa_early_access");
-          const listResult = await env.TRAPA_DB_POOL.query("SELECT email, consented_at, status FROM trapa_early_access ORDER BY consented_at DESC LIMIT 200");
-          subscriberTotal = countResult.rows[0]?.total || 0;
-          subscriberRows = listResult.rows.length
-            ? "<div style='overflow-x:auto'><table style='width:100%;border-collapse:collapse'><thead><tr><th align='left'>Email</th><th align='left'>Joined</th><th align='left'>Status</th></tr></thead><tbody>" + listResult.rows.map(row => "<tr><td style='padding:8px;border-top:1px solid #38536d'>" + String(row.email).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) + "</td><td style='padding:8px;border-top:1px solid #38536d'>" + new Date(row.consented_at).toISOString().slice(0,10) + "</td><td style='padding:8px;border-top:1px solid #38536d'>" + String(row.status).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) + "</td></tr>").join("") + "</tbody></table></div>"
-            : "<p>No early-access registrations yet.</p>";
-        } catch {
-          subscriberRows = "<p>Subscriber records could not be loaded. The database may still be starting or the list has not been created.</p>";
-        }
-      }
-      return htmlResponse("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>TRAPA Founder Money Dashboard</title><style>*{box-sizing:border-box}body{margin:0;background:#071321;color:#edf6ff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:920px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-size:13px;letter-spacing:.18em;color:#66dce9;font-weight:800}.sub{color:#9fb4c9}.status{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #80663a;border-radius:99px;color:#ffd58a;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e9a83e}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:22px 0 8px}.intro{color:#aebfd0;margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:#10243a;border:1px solid #29435d;border-radius:16px;padding:19px;min-height:126px}.metric .label{color:#9fb4c9;font-size:14px}.metric .amount{font-size:30px;font-weight:750;letter-spacing:-.03em;margin-top:10px}.metric.primary{border-color:#286b79;background:linear-gradient(145deg,#103247,#10243a)}.note{margin-top:18px;padding:17px 18px;border:1px solid #65502d;background:#211d16;border-radius:14px;color:#f0d9ad}.note strong{display:block;color:#ffe0a3;margin-bottom:4px}.small{font-size:13px;color:#9fb4c9;margin-top:22px}.actions{margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}.actions a{color:#6bdde9;text-decoration:none}.actions a:hover{text-decoration:underline}</style></head><body><main class='wrap'><div class='top'><div class='brand'>TRAPA · PRIVATE FOUNDER AREA</div><span class='status'><i class='dot'></i> Payments not connected</span></div><h1>My money</h1><p class='intro'>A simple view of money received by TRAPA. Only your founder account can see this page.</p><section class='grid' aria-label='Founder money summary'><article class='metric primary'><div class='label'>Total received</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Received today</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>This month</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Available to withdraw</div><div class='amount'>R0.00</div></article></section><section class='note'><strong>No live payment information yet</strong>These R0.00 figures are starting placeholders, not verified earnings or a payment-provider balance. When a payment provider is connected and verified, this dashboard can show real transactions and the provider-confirmed withdrawable amount. TRAPA does not hold your money.</section><p class='small'>No payment settings or customer subscription controls are shown here. Do not enter bank details or card information on this page.</p><nav class='actions'><a href='/api/founder/logout'>Sign out</a><a href='/'>Back to TRAPA</a></nav></main></body></html>");
+      return htmlResponse("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>TRAPA Founder Money Dashboard</title><style>*{box-sizing:border-box}body{margin:0;background:#071321;color:#edf6ff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:920px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-size:13px;letter-spacing:.18em;color:#66dce9;font-weight:800}.sub{color:#9fb4c9}.status{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #80663a;border-radius:99px;color:#ffd58a;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e9a83e}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:22px 0 8px}.intro{color:#aebfd0;margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:#10243a;border:1px solid #29435d;border-radius:16px;padding:19px;min-height:126px}.metric .label{color:#9fb4c9;font-size:14px}.metric .amount{font-size:30px;font-weight:750;letter-spacing:-.03em;margin-top:10px}.metric.primary{border-color:#286b79;background:linear-gradient(145deg,#103247,#10243a)}.note{margin-top:18px;padding:17px 18px;border:1px solid #65502d;background:#211d16;border-radius:14px;color:#f0d9ad}.note strong{display:block;color:#ffe0a3;margin-bottom:4px}.small{font-size:13px;color:#9fb4c9;margin-top:22px}.actions{margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}.actions a{color:#6bdde9;text-decoration:none}.actions a:hover{text-decoration:underline}</style></head><body><main class='wrap'><div class='top'><div class='brand'>TRAPA · PRIVATE FOUNDER AREA</div><span class='status'><i class='dot'></i> Payments are not connected</span></div><h1>My money</h1><p class='intro'>A simple view of money received by TRAPA. Only your founder account can see this page.</p><section class='grid' aria-label='Founder money summary'><article class='metric primary'><div class='label'>Total received</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Received today</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>This month</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Available to withdraw</div><div class='amount'>R0.00</div></article></section><section class='note'><strong>No live payment information yet</strong>These R0.00 figures are starting placeholders, not verified earnings or a payment-provider balance. When a payment provider is connected and verified, this dashboard can show real transactions and the provider-confirmed withdrawable amount. TRAPA does not hold your money.</section><section class='note'><strong>Notifications</strong>No payment notifications yet. When a payment provider is connected, this private area can show verified successful payments, refunds, disputes and payout status changes.</section><p class='small'>No payment settings or customer subscription controls are shown here. Do not enter bank details or card information on this page.</p><nav class='actions'><a href='/api/founder/logout'>Sign out</a><a href='/'>Back to TRAPA</a></nav></main></body></html>");
     }
 
     if (url.pathname === "/api/founder/login" && request.method === "GET") {
-      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin);
+      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin, env);
       const state = base64url(crypto.getRandomValues(new Uint8Array(32)));
       const payload = base64url(new TextEncoder().encode(JSON.stringify({ state, exp: Date.now() + 10 * 60 * 1000 })));
       const signature = await signValue(payload);
@@ -160,7 +197,7 @@ export default {
     }
 
     if (url.pathname === "/api/founder/callback" && request.method === "GET") {
-      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin);
+      if (!oauthReady) return json({ error: "Founder sign-in is not configured yet." }, 503, origin, env);
       const stateCookie = cookieValue(stateCookieName).split(".");
       const stateData = await verifyValue(stateCookie[0], stateCookie[1]);
       const suppliedState = url.searchParams.get("state") || "";
@@ -200,27 +237,223 @@ export default {
       return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
     }
 
-    if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
-      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
-      return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
+    if (url.pathname.startsWith("/api/founder/") && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin, env);
+      return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin, env);
     }
+    // Customer/seller email sign-in. The email provider must be configured;
+    // challenges and sessions are stored as hashes in PostgreSQL.
+    if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
+      if (!accountPool || !env.RESEND_API_KEY || !env.TRAPA_EMAIL_FROM) {
+        return json({ error: "Secure email sign-in is not configured yet." }, 503, origin, env);
+      }
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Sign-in protection is not configured." }, 503, origin, env);
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-signin:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+        if (!rate.success) return json({ error: "Too many sign-in attempts. Please wait and try again." }, 429, origin, env);
+      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin, env); }
+      const parsed = await readRequestJson();
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
+      const email = normalizeEmail(parsed.value?.email);
+      // Keep invalid addresses indistinguishable from valid addresses to avoid
+      // exposing whether an account exists or can receive mail.
+      if (!email) return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin, env);
+      try {
+        const challenge = await createSignInChallenge(accountPool, email);
+        const verifyUrl = new URL("/api/account/verify", url.origin);
+        verifyUrl.searchParams.set("token", challenge.token);
+        const sent = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: env.TRAPA_EMAIL_FROM,
+            to: [challenge.email],
+            subject: "Your secure TRAPA sign-in link",
+            text: "Use this one-time link to sign in to TRAPA. It expires in 15 minutes and can only be used once. If you did not request it, ignore this email.\n\n" + verifyUrl.toString()
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!sent.ok) throw new Error("Email delivery failed");
+        return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin, env);
+      } catch {
+        return json({ error: "We could not send the sign-in email. Please try again later." }, 503, origin, env);
+      }
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "GET") {
+      const webOrigin = configuredWebOrigin(env);
+      if (!webOrigin) return json({ error: "Seller sign-in is not ready until the TRAPA website domain is configured." }, 503, origin, env);
+      if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin, env);
+      const token = url.searchParams.get("token") || "";
+      if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
+        return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
+      // Email security scanners commonly open links automatically. Do not
+      // consume a one-time challenge on GET; require the person to confirm it.
+      const safeToken = token.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const html = "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='referrer' content='no-referrer'><title>Confirm TRAPA sign-in</title><main style='font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px'><h1>Confirm your TRAPA sign-in</h1><p>Tap the button below to finish signing in. This link can only be used once.</p><form method='post' action='/api/account/verify'><input type='hidden' name='token' value='" + safeToken + "'><button type='submit'>Continue to TRAPA</button></form><p>If you did not request this link, close this page.</p></main></html>";
+      return new Response(html, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "POST") {
+      const webOrigin = configuredWebOrigin(env);
+      if (!webOrigin) return json({ error: "Seller sign-in is not ready until the TRAPA website domain is configured." }, 503, origin, env);
+      if (!accountPool) return json({ error: "Account storage is not connected yet." }, 503, origin, env);
+      if (origin !== url.origin) return json({ error: "Please confirm sign-in from the TRAPA email link." }, 403, origin, env);
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/x-www-form-urlencoded") return json({ error: "Invalid sign-in confirmation." }, 415, origin, env);
+      let token = "";
+      try {
+        const form = await request.formData();
+        token = String(form.get("token") || "");
+      } catch {
+        return json({ error: "Invalid sign-in confirmation." }, 400, origin, env);
+      }
+      if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) {
+        return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
+      try {
+        const verified = await verifySignInChallenge(accountPool, token);
+        const headers = new Headers({ Location: new URL("/studio/", webOrigin).toString(), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+        headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
+        return new Response(null, { status: 303, headers });
+      } catch {
+        return new Response("This sign-in link is invalid, expired or already used. Request a new link.", {
+          status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
+    }
+
+    if (url.pathname === "/api/account/logout" && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
+      if (accountPool && accountToken) {
+        try { await revokeAccountSession(accountPool, accountToken); } catch { /* Cookie is still cleared. */ }
+      }
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": formatExpiredSessionCookie(), ...corsHeaders(origin, env) } });
+    }
+
+    if (url.pathname === "/api/account/me" && request.method === "GET") {
+      const account = await accountSession();
+      return account ? json({ account: { email: account.email } }, 200, origin, env)
+        : json({ error: "Sign in required." }, 401, origin, env);
+    }
+
+    if (url.pathname === "/api/account/stores" && (request.method === "GET" || request.method === "POST")) {
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
+      if (request.method === "GET") {
+        try { return json({ stores: await listOwnerStorefronts(accountPool, account.userId) }, 200, origin, env); }
+        catch { return json({ error: "Your storefronts could not be loaded." }, 503, origin, env); }
+      }
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
+      const parsed = await readRequestJson();
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
+      try {
+        const store = await createBusinessStorefront(accountPool, account.userId, parsed.value);
+        return store ? json({ store }, 201, origin, env) : json({ error: "The storefront could not be created." }, 503, origin, env);
+      } catch (error) {
+        const invalid = error instanceof TypeError;
+        return json({ error: invalid ? error.message : "The storefront could not be created." }, invalid ? 400 : 503, origin, env);
+      }
+    }
+
+    const listingMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/listings$/);
+    const publishStoreMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/publish$/);
+    const publishListingMatch = url.pathname.match(/^\/api\/account\/stores\/(\d+)\/listings\/(\d+)\/publish$/);
+    if (listingMatch && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
+      const parsed = await readRequestJson();
+      if (parsed.error) return json({ error: parsed.error }, parsed.status, origin, env);
+      try {
+        const listing = await createBusinessListing(accountPool, account.userId, listingMatch[1], parsed.value);
+        return listing ? json({ listing }, 201, origin, env) : json({ error: "Storefront not found or not available to this account." }, 404, origin, env);
+      } catch (error) {
+        const invalid = error instanceof TypeError;
+        return json({ error: invalid ? error.message : "The listing could not be created." }, invalid ? 400 : 503, origin, env);
+      }
+    }
+    if (publishStoreMatch && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
+      try {
+        const store = await publishBusinessStorefront(accountPool, account.userId, publishStoreMatch[1]);
+        return store ? json({ store }, 200, origin, env) : json({ error: "Storefront not found or cannot be published." }, 404, origin, env);
+      } catch { return json({ error: "The storefront could not be published." }, 503, origin, env); }
+    }
+    if (publishListingMatch && request.method === "POST") {
+      if (!isTrustedAccountMutationOrigin(origin, env)) return json({ error: "Trusted website origin required." }, 403, origin, env);
+      const account = await accountSession();
+      if (!account) return json({ error: "Sign in required." }, 401, origin, env);
+      try {
+        const listing = await publishBusinessListing(accountPool, account.userId, publishListingMatch[1], publishListingMatch[2]);
+        return listing ? json({ listing }, 200, origin, env) : json({ error: "Listing not found or cannot be published." }, 404, origin, env);
+      } catch { return json({ error: "The listing could not be published." }, 503, origin, env); }
+    }
+
+    // Public marketplace discovery exposes published storefronts only.
+    if (request.method === "GET" && (
+      url.pathname === "/api/marketplace/stores" ||
+      /^\/api\/marketplace\/stores\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname)
+    )) {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace storage is not connected yet." }, 503, origin, env);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Marketplace protection is not configured." }, 503, origin, env);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "marketplace:" + clientIp });
+        if (!rate.success) return json({ error: "Too many marketplace searches. Please wait and try again." }, 429, origin, env);
+      } catch {
+        return json({ error: "Marketplace protection is temporarily unavailable." }, 503, origin, env);
+      }
+      try {
+        if (url.pathname === "/api/marketplace/stores") {
+          const stores = await listPublicStorefronts(env.TRAPA_DB_POOL, {
+            query: url.searchParams.get("q") || "",
+            countryCode: url.searchParams.get("country") || undefined,
+            category: url.searchParams.get("category") || ""
+          });
+          return json({ stores }, 200, origin, env);
+        }
+        const slug = url.pathname.slice("/api/marketplace/stores/".length);
+        const store = await getPublicStorefront(env.TRAPA_DB_POOL, slug);
+        return store ? json({ store }, 200, origin, env) : json({ error: "Storefront not found." }, 404, origin, env);
+      } catch {
+        return json({ error: "Marketplace listings could not be loaded. Please try again later." }, 503, origin, env);
+      }
+    }
+
     if (url.pathname === "/api/early-access" && request.method === "POST") {
-      if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin);
-      if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
-      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Registration protection is unavailable." }, 503, origin);
+      if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin, env);
+      if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin, env);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Registration protection is unavailable." }, 503, origin, env);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       try {
         const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "signup:" + clientIp });
-        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
-      } catch { return json({ error: "Registration protection is temporarily unavailable." }, 503, origin); }
+        if (!rate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin, env);
+      } catch { return json({ error: "Registration protection is temporarily unavailable." }, 503, origin, env); }
       const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
-      if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin);
+      if (mediaType !== "application/json") return json({ error: "Please submit the form as JSON." }, 415, origin, env);
       const signupLength = Number(request.headers.get("Content-Length") || 0);
-      if (signupLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      if (signupLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin, env);
       let signup;
       try {
         const reader = request.body?.getReader();
-        if (!reader) return json({ error: "Please submit registration details." }, 400, origin);
+        if (!reader) return json({ error: "Please submit registration details." }, 400, origin, env);
         const chunks = [];
         let totalBytes = 0;
         while (true) {
@@ -229,7 +462,7 @@ export default {
           totalBytes += value.byteLength;
           if (totalBytes > MAX_BODY_BYTES) {
             await reader.cancel();
-            return json({ error: "Request is too large." }, 413, origin);
+            return json({ error: "Request is too large." }, 413, origin, env);
           }
           chunks.push(value);
         }
@@ -240,10 +473,10 @@ export default {
           offset += chunk.byteLength;
         }
         signup = JSON.parse(new TextDecoder().decode(bytes));
-      } catch { return json({ error: "Please submit valid form details." }, 400, origin); }
+      } catch { return json({ error: "Please submit valid form details." }, 400, origin, env); }
       const email = typeof signup?.email === "string" ? signup.email.trim().toLowerCase() : "";
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin);
-      if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin);
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400, origin, env);
+      if (signup?.consent !== true) return json({ error: "Consent is required to join the update list." }, 400, origin, env);
       try {
         await env.TRAPA_DB_POOL.query(`CREATE TABLE IF NOT EXISTS trapa_early_access (
           id BIGSERIAL PRIMARY KEY,
@@ -255,23 +488,9 @@ export default {
           "INSERT INTO trapa_early_access (email) VALUES ($1) ON CONFLICT (email) DO NOTHING RETURNING id",
           [email]
         );
-        return json({ accepted: true, alreadyRegistered: inserted.rowCount === 0 }, 200, origin);
+        return json({ accepted: true, alreadyRegistered: inserted.rowCount === 0 }, 200, origin, env);
       } catch {
-        return json({ error: "TRAPA could not save your registration. Please try again later." }, 503, origin);
-      }
-    }
-
-    if (url.pathname === "/api/founder/subscribers" && request.method === "GET") {
-      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
-      if (!env.TRAPA_DB_POOL) return json({ error: "Subscriber storage is not connected yet." }, 503, origin);
-      try {
-        const result = await env.TRAPA_DB_POOL.query(
-          "SELECT id, email, consented_at, status FROM trapa_early_access ORDER BY consented_at DESC LIMIT 200"
-        );
-        const count = await env.TRAPA_DB_POOL.query("SELECT COUNT(*)::int AS total FROM trapa_early_access");
-        return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin);
-      } catch {
-        return json({ error: "Subscriber records could not be loaded." }, 503, origin);
+        return json({ error: "TRAPA could not save your registration. Please try again later." }, 503, origin, env);
       }
     }
 
@@ -290,44 +509,44 @@ export default {
         status: "online",
         aiConfigured: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL)),
         database
-      }, 200, origin);
+      }, 200, origin, env);
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/solve") {
-      return json({ error: "Not found." }, 404, origin);
+      return json({ error: "Not found." }, 404, origin, env);
     }
 
     if (!env.TRAPA_RATE_LIMITER) {
-      return json({ error: "Service protection is not configured yet." }, 503, origin);
+      return json({ error: "Service protection is not configured yet." }, 503, origin, env);
     }
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     try {
       const rate = await env.TRAPA_RATE_LIMITER.limit({ key: clientIp });
       if (!rate.success) {
-        return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin);
+        return json({ error: "Too many requests. Please wait a minute and try again." }, 429, origin, env);
       }
     } catch {
       // Fail closed: never bypass abuse protection if the limiter is unavailable.
-      return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin);
+      return json({ error: "Request protection is temporarily unavailable. Please try again later." }, 503, origin, env);
     }
 
     if (!(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL))) {
-      return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin);
+      return json({ error: "TRAPA AI is not configured yet. Please try again later." }, 503, origin, env);
     }
 
     const contentType = request.headers.get("Content-Type") || "";
     const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
     if (mediaType !== "application/json") {
-      return json({ error: "Please send the problem brief as JSON." }, 415, origin);
+      return json({ error: "Please send the problem brief as JSON." }, 415, origin, env);
     }
 
     const declaredLength = Number(request.headers.get("Content-Length") || 0);
-    if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+    if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin, env);
 
     let body;
     try {
       const reader = request.body?.getReader();
-      if (!reader) return json({ error: "Please send a request body." }, 400, origin);
+      if (!reader) return json({ error: "Please send a request body." }, 400, origin, env);
       const chunks = [];
       let totalBytes = 0;
       while (true) {
@@ -336,7 +555,7 @@ export default {
         totalBytes += value.byteLength;
         if (totalBytes > MAX_BODY_BYTES) {
           await reader.cancel();
-          return json({ error: "Request is too large." }, 413, origin);
+          return json({ error: "Request is too large." }, 413, origin, env);
         }
         chunks.push(value);
       }
@@ -348,18 +567,18 @@ export default {
       }
       body = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
-      return json({ error: "Please send valid JSON." }, 400, origin);
+      return json({ error: "Please send valid JSON." }, 400, origin, env);
     }
 
     const fields = ["area", "problem", "people", "place", "goal", "sources", "constraints"];
     const brief = {};
     for (const field of fields) {
       const value = body?.[field] ?? "";
-      if (typeof value !== "string") return json({ error: "All fields must be text." }, 400, origin);
-      if (value.length > MAX_TEXT) return json({ error: "One of the fields is too long." }, 400, origin);
+      if (typeof value !== "string") return json({ error: "All fields must be text." }, 400, origin, env);
+      if (value.length > MAX_TEXT) return json({ error: "One of the fields is too long." }, 400, origin, env);
       brief[field] = value.trim();
     }
-    if (!brief.problem) return json({ error: "Describe the problem before asking TRAPA to help." }, 400, origin);
+    if (!brief.problem) return json({ error: "Describe the problem before asking TRAPA to help." }, 400, origin, env);
 
     const instructions = [
       "You are TRAPA, a careful practical problem-solving assistant.",
@@ -461,16 +680,16 @@ export default {
 
       if (!answer) {
         if (lastProviderFailure === "limit") {
-          return json({ error: "TRAPA AI is temporarily unavailable because no configured AI provider has available API credits or capacity. Please try again later." }, 503, origin);
+          return json({ error: "TRAPA AI is temporarily unavailable because no configured AI provider has available API credits or capacity. Please try again later." }, 503, origin, env);
         }
         if (lastProviderFailure === "empty") {
-          return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin);
+          return json({ error: "TRAPA received an empty response. Please try again." }, 502, origin, env);
         }
-        return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin);
+        return json({ error: "The AI service could not complete this request. Please try again later." }, 502, origin, env);
       }
-      return json({ answer, researched: false, disclaimer: "AI-generated preliminary ideas; not independently researched or professionally certified." }, 200, origin);
+      return json({ answer, researched: false, disclaimer: "AI-generated preliminary ideas; not independently researched or professionally certified." }, 200, origin, env);
     } catch {
-      return json({ error: "TRAPA could not reach the AI service. Please try again later." }, 502, origin);
+      return json({ error: "TRAPA could not reach the AI service. Please try again later." }, 502, origin, env);
     }
   }
 };

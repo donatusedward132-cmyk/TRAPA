@@ -49,6 +49,11 @@ const env = {
   GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET || "",
   TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
   TRAPA_SESSION_SECRET: process.env.TRAPA_SESSION_SECRET || "",
+  // Seller authentication settings are passed through only when configured
+  // as Railway variables; no secret values are logged or exposed to browsers.
+  TRAPA_WEB_ORIGIN: process.env.TRAPA_WEB_ORIGIN || "",
+  RESEND_API_KEY: process.env.RESEND_API_KEY || "",
+  TRAPA_EMAIL_FROM: process.env.TRAPA_EMAIL_FROM || "",
   TRAPA_RATE_LIMITER: limiter,
   TRAPA_DB_POOL: databasePool
 };

@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "index.html"
+      - "marketplace/**"
+      - "studio/**"
       - "manifest.webmanifest"
       - "icon.svg"
       - "sw.js"
@@ -40,6 +42,9 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest icon.svg sw.js robots.txt sitemap.xml _site/
+          mkdir -p _site/marketplace _site/studio
+          cp -R marketplace/. _site/marketplace/
+          cp -R studio/. _site/studio/
 
       # A fresh push creates one clean Pages artifact; do not retry a failed run with duplicate artifacts.
       # Each workflow run creates its own Pages artifact. Keep deployments
