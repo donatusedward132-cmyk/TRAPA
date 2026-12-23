@@ -98,7 +98,7 @@ test("public search excludes drafts and unverified businesses", async () => {
   assert.match(sql, /b\.verification_status = 'verified'/);
   assert.match(sql, /position\(\$1 in lower\(l\.title\)\)/);
   assert.deepEqual(values, [
-    "%travel bag%", "%travel bag%", "%travel bag%", "%travel bag%",
+    "travel bag", "travel bag", "travel bag", "travel bag",
     "ZA", "Bags", "product", 20
   ]);
 });
