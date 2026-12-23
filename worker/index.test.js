@@ -1075,6 +1075,41 @@ test("seller business list is scoped to the authenticated account", async () => 
   assert.equal(calls[0].values[0], digest);
 });
 
+
+test("seller listing creation requires a verified account session", async () => {
+  let queried = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses/9/listings", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Bag", slug: "bag", listingType: "product", category: "Bags" })
+  }), { TRAPA_DB_POOL: { async query() { queried = true; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queried, false);
+});
+
+test("seller listing creation uses the authenticated owner and saves a draft", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses/9/listings", {
+    method: "POST",
+    headers: { Origin: origin, Cookie: "__Host-trapa_session=" + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ title: "Leather Bag", slug: "leather-bag", listingType: "product", category: "Bags", priceAmount: "750", currency: "ZAR" })
+  }), {
+    TRAPA_DB_POOL: {
+      async query(sql, values) {
+        calls.push({ sql, values });
+        if (sql.startsWith("SELECT u.id")) return { rows: [{ id: "44", email: "seller@example.com", expires_at: "2027-01-01T00:00:00Z" }] };
+        return { rows: [{ id: "20", business_id: "9", title: "Leather Bag", status: "draft" }] };
+      }
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).listing.status, "draft");
+  assert.match(calls[1].sql, /b\\.owner_user_id = \\$2/);
+  assert.deepEqual(calls[1].values.slice(0, 2), ["9", "44"]);
+  assert.equal(calls[1].values[8], "ZAR");
+});
+
 test("seller business creation uses the authenticated owner and starts as a draft", async () => {
   const token = createOpaqueToken();
   const calls = [];
