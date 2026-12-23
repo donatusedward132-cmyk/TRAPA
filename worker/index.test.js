@@ -1,6 +1,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "./index.js";
+import { createOpaqueToken, hashOpaqueToken } from "./account-security.js";
 
 const origin = "https://donatusedward132-cmyk.github.io";
 const androidOrigin = "https://localhost";
@@ -1037,4 +1038,61 @@ test("marketplace search rejects invalid filters without exposing internals", as
   });
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /filters are invalid/);
+});
+
+
+test("seller business endpoints require a verified account session", async () => {
+  let queried = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    headers: { Origin: origin }
+  }), {
+    TRAPA_DB_POOL: { async query() { queried = true; throw new Error("must not query"); } }
+  });
+  assert.equal(response.status, 401);
+  assert.equal(queried, false);
+});
+
+test("seller business list is scoped to the authenticated account", async () => {
+  const token = createOpaqueToken();
+  const digest = "\\\\x" + await hashOpaqueToken(token);
+  const calls = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    headers: { Origin: origin, Cookie: "__Host-trapa_session=" + token }
+  }), {
+    TRAPA_DB_POOL: {
+      async query(sql, values) {
+        calls.push({ sql, values });
+        if (sql.startsWith("SELECT u.id")) return { rows: [{ id: "44", email: "seller@example.com", expires_at: "2027-01-01T00:00:00Z" }] };
+        return { rows: [{ id: "8", name: "My Shop" }] };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).businesses[0].name, "My Shop");
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].sql, /WHERE owner_user_id = \$1/);
+  assert.deepEqual(calls[1].values, ["44"]);
+  assert.equal(calls[0].values[0], digest);
+});
+
+test("seller business creation uses the authenticated owner and starts as a draft", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    method: "POST",
+    headers: { Origin: origin, Cookie: "__Host-trapa_session=" + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "My Shop", slug: "my-shop", countryCode: "ZA", city: "Durban" })
+  }), {
+    TRAPA_DB_POOL: {
+      async query(sql, values) {
+        calls.push({ sql, values });
+        if (sql.startsWith("SELECT u.id")) return { rows: [{ id: "44", email: "seller@example.com", expires_at: "2027-01-01T00:00:00Z" }] };
+        return { rows: [{ id: "9", name: "My Shop", status: "draft" }] };
+      }
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).business.status, "draft");
+  assert.match(calls[1].sql, /owner_user_id/);
+  assert.equal(calls[1].values[0], "44");
 });
