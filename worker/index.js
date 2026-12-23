@@ -1,3 +1,4 @@
+import { searchPublicListings } from "./marketplace-repository.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -67,6 +68,28 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    // Public marketplace discovery: only active businesses with verified,
+    // published listings are returned by the repository query.
+    if (url.pathname === "/api/marketplace/search" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) {
+        return json({ error: "Marketplace search is temporarily unavailable." }, 503, origin);
+      }
+      const filters = {
+        query: url.searchParams.get("q") || undefined,
+        countryCode: url.searchParams.get("country") || undefined,
+        category: url.searchParams.get("category") || undefined,
+        listingType: url.searchParams.get("type") || undefined,
+        limit: url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : 30
+      };
+      try {
+        const items = await searchPublicListings(env.TRAPA_DB_POOL, filters);
+        return json({ items, count: items.length }, 200, origin);
+      } catch (error) {
+        // Missing/unapplied marketplace schema is an expected pre-release state.
+        return json({ error: "Marketplace search is not ready yet. Please try again later." }, 503, origin);
+      }
+    }
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
