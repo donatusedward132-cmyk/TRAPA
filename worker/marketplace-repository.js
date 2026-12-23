@@ -137,8 +137,7 @@ export async function searchPublicListings(pool, filters = {}) {
 
   if (filters.query != null && filters.query !== "") {
     const query = cleanText(filters.query, "search query", 1, 120).toLowerCase();
-    const pattern = `%${query}%`;
-    values.push(pattern, pattern, pattern, pattern);
+    values.push(query, query, query, query);
     const first = values.length - 3;
     clauses.push(`(position($${first} in lower(l.title)) > 0
       OR position($${first + 1} in lower(l.description)) > 0
