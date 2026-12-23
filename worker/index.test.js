@@ -1026,3 +1026,15 @@ test("marketplace search does not expose database errors", async () => {
   const body = await response.json();
   assert.doesNotMatch(body.error, /private database detail/);
 });
+
+
+test("marketplace search rejects invalid filters without exposing internals", async () => {
+  const response = await worker.fetch(new Request(
+    "https://trapa-api.example/api/marketplace/search?limit=999",
+    { headers: { Origin: origin } }
+  ), {
+    TRAPA_DB_POOL: { async query() { throw new Error("query should not run"); } }
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /filters are invalid/);
+});
