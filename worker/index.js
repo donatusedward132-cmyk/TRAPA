@@ -147,7 +147,7 @@ export default {
 
     // Create a seller's draft product/service listing. Publishing remains a
     // separate moderation-gated operation requiring an active, verified business.
-    const listingPath = url.pathname.match(/^\\/api\\/seller\\/businesses\\/([1-9][0-9]{0,17})\\/listings$/);
+    const listingPath = url.pathname.match(/^\/api\/seller\/businesses\/([1-9][0-9]{0,17})\/listings$/);
     if (listingPath && request.method === "POST") {
       if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
       const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
