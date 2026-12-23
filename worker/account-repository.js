@@ -17,13 +17,16 @@ function byteaHex(hex) {
 }
 
 function requirePool(pool) {
-  if (!pool || typeof pool.connect !== "function" || typeof pool.query !== "function") {
+  if (!pool || typeof pool.query !== "function") {
     throw new Error("Account database is unavailable");
   }
 }
 
 async function inTransaction(pool, work) {
   requirePool(pool);
+  if (typeof pool.connect !== "function") {
+    throw new Error("Account database transactions are unavailable");
+  }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
