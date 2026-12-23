@@ -1,6 +1,7 @@
 import {
   searchPublicListings,
   createBusinessProfile,
+  createBusinessListing,
   listOwnerBusinesses
 } from "./marketplace-repository.js";
 import { findActiveAccountSession } from "./account-repository.js";
@@ -141,6 +142,39 @@ export default {
         if (error instanceof TypeError) return json({ error: "Check the business details and try again." }, 400, origin);
         if (String(error?.code || "") === "23505") return json({ error: "That business address is already in use. Choose another." }, 409, origin);
         return json({ error: "TRAPA could not save this business profile. Please try again later." }, 503, origin);
+      }
+    }
+
+    // Create a seller's draft product/service listing. Publishing remains a
+    // separate moderation-gated operation requiring an active, verified business.
+    const listingPath = url.pathname.match(/^\\/api\\/seller\\/businesses\\/([1-9][0-9]{0,17})\\/listings$/);
+    if (listingPath && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken); }
+      catch { return json({ error: "Seller listings are temporarily unavailable." }, 503, origin); }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/json") return json({ error: "Please send listing details as JSON." }, 415, origin);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      let input;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+        input = JSON.parse(raw);
+      } catch { return json({ error: "Please send valid JSON listing details." }, 400, origin); }
+      try {
+        const listing = await createBusinessListing(env.TRAPA_DB_POOL, account.userId, listingPath[1], input);
+        if (!listing) return json({ error: "That business profile was not found for this account." }, 404, origin);
+        return json({ listing }, 201, origin);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return json({ error: "Check the listing details and try again." }, 400, origin);
+        if (String(error?.code || "") === "23505") return json({ error: "That listing address is already in use for this business." }, 409, origin);
+        return json({ error: "TRAPA could not save this listing. Please try again later." }, 503, origin);
       }
     }
 
