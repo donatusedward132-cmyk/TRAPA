@@ -1,3 +1,5 @@
+BEGIN;
+
 -- TRAPA commercial directory foundation.
 -- This migration is intentionally NOT applied automatically. Review and apply
 -- only after explicit owner approval and a tested backup/rollback plan.
@@ -47,3 +49,5 @@ CREATE INDEX IF NOT EXISTS trapa_business_listings_business_idx
 
 CREATE INDEX IF NOT EXISTS trapa_business_listings_terms_idx
   ON trapa_business_listings USING GIN (search_terms);
+
+COMMIT;
