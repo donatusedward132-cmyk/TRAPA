@@ -198,7 +198,7 @@ export default {
       }
     }
 
-    const publishPath = url.pathname.match(/^\\/api\\/seller\\/listings\\/([1-9][0-9]{0,17})\\/publish$/);
+    const publishPath = url.pathname.match(/^\/api\/seller\/listings\/([1-9][0-9]{0,17})\/publish$/);
     if (publishPath && request.method === "POST") {
       if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
       const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
