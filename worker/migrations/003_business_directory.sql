@@ -5,7 +5,7 @@ BEGIN;
 -- only after explicit owner approval and a tested backup/rollback plan.
 
 CREATE TABLE IF NOT EXISTS trapa_businesses (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   business_name TEXT NOT NULL CHECK (char_length(business_name) BETWEEN 2 AND 160),
   country_code CHAR(2) NOT NULL,
   region TEXT,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS trapa_businesses (
 
 CREATE TABLE IF NOT EXISTS trapa_business_listings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  business_id UUID NOT NULL REFERENCES trapa_businesses(id) ON DELETE RESTRICT,
+  business_id BIGINT NOT NULL REFERENCES trapa_businesses(id) ON DELETE RESTRICT,
   title TEXT NOT NULL CHECK (char_length(title) BETWEEN 2 AND 180),
   description TEXT NOT NULL CHECK (char_length(description) BETWEEN 10 AND 3000),
   category TEXT NOT NULL CHECK (char_length(category) BETWEEN 2 AND 100),
