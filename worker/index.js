@@ -145,14 +145,42 @@ export default {
       }
     }
 
+    // Email security scanners commonly pre-open GET links. A GET only renders
+    // an explicit confirmation form; the one-time token is consumed by POST.
     if (url.pathname === "/api/account/verify" && request.method === "GET") {
-      if (!env.TRAPA_DB_POOL) return json({ error: "Account sign-in is temporarily unavailable." }, 503, origin);
       const token = url.searchParams.get("token") || "";
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        return new Response("This sign-in link is invalid. Request a new one.", {
+          status: 400,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", ...corsHeaders(origin) }
+        });
+      }
+      const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirm TRAPA sign-in</title><style>body{font:16px system-ui,sans-serif;max-width:440px;margin:12vh auto;padding:24px;color:#172337}button{padding:13px 20px;background:#087e91;color:white;border:0;border-radius:9px;font-weight:700;font-size:16px;cursor:pointer}</style><h1>Confirm your TRAPA sign-in</h1><p>Tap the button below to finish signing in. If you did not request this link, close this page.</p><form method="post" action="/api/account/verify"><input type="hidden" name="token" value="${token}"><button type="submit">Confirm and sign in</button></form></html>`;
+      return new Response(html, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", ...corsHeaders(origin) }
+      });
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Account sign-in is temporarily unavailable." }, 503, origin);
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/x-www-form-urlencoded") {
+        return json({ error: "Please confirm sign-in using the button in your email link." }, 415, origin);
+      }
+      let token = "";
+      try {
+        const form = await request.formData();
+        token = String(form.get("token") || "");
+      } catch { return json({ error: "This sign-in link is invalid. Request a new one." }, 400, origin); }
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        return json({ error: "This sign-in link is invalid, expired, or already used. Request a new link." }, 400, origin);
+      }
       try {
         const verified = await verifySignInChallenge(env.TRAPA_DB_POOL, token);
-        return new Response(JSON.stringify({ message: "You are signed in to TRAPA. You can now return to the marketplace." }), {
+        return new Response("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TRAPA sign-in confirmed</title><h1>You are signed in to TRAPA.</h1><p>You can now return to the marketplace.</p></html>", {
           status: 200,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": formatSessionCookie(verified.sessionToken), ...corsHeaders(origin) }
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "Set-Cookie": formatSessionCookie(verified.sessionToken), ...corsHeaders(origin) }
         });
       } catch {
         return json({ error: "This sign-in link is invalid, expired, or already used. Request a new link." }, 400, origin);
