@@ -973,3 +973,67 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+test("directory search returns only approved listings using parameterized filters", async () => {
+  let captured;
+  const sample = {
+    id: 7,
+    title: "Leather travel bag",
+    business_name: "Example Bags",
+    country_code: "ZA",
+    currency: "ZAR"
+  };
+  const env = {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: {
+      query: async (sql, params) => {
+        captured = { sql, params };
+        return { rows: [sample] };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://trapa-api.example/api/directory/search?q=leather%20bag&category=bags&country=za&limit=5",
+    { headers: { Origin: origin, "CF-Connecting-IP": "192.0.2.10" } }
+  ), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.listings, [sample]);
+  assert.equal(body.count, 1);
+  assert.match(captured.sql, /l.status = 'approved'/);
+  assert.match(captured.sql, /b.status = 'approved'/);
+  assert.match(captured.sql, /LIMIT \$7/);
+  assert.deepEqual(captured.params, [
+    "leather bag", "%leather bag%", ["leather", "bag"], "bags", "%bags%", "ZA", 5
+  ]);
+  assert.equal(captured.sql.includes("leather bag"), false);
+});
+
+test("directory search rejects invalid country and limit values", async () => {
+  let queryCount = 0;
+  const env = {
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async () => { queryCount += 1; return { rows: [] }; } }
+  };
+  const badCountry = await worker.fetch(new Request(
+    "https://trapa-api.example/api/directory/search?country=NGA",
+    { headers: { Origin: origin } }
+  ), env);
+  assert.equal(badCountry.status, 400);
+  const badLimit = await worker.fetch(new Request(
+    "https://trapa-api.example/api/directory/search?limit=500",
+    { headers: { Origin: origin } }
+  ), env);
+  assert.equal(badLimit.status, 400);
+  assert.equal(queryCount, 0);
+});
+
+test("directory search fails closed when the database is not connected", async () => {
+  const response = await worker.fetch(new Request(
+    "https://trapa-api.example/api/directory/search",
+    { headers: { Origin: origin } }
+  ), { TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) } });
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /not available yet/);
+});
