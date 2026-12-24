@@ -204,6 +204,52 @@ export default {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       return json({ error: "Payment provider is not connected; no verified earnings data is available." }, 503, origin);
     }
+    // Public directory search returns only business-approved, listing-approved
+    // records. It does not expose seller account credentials or founder data.
+    if (url.pathname === "/api/directory/search" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "The business directory is not available yet." }, 503, origin);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Search protection is unavailable." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "directory:" + clientIp });
+        if (!rate.success) return json({ error: "Too many searches. Please wait and try again." }, 429, origin);
+      } catch { return json({ error: "Search protection is temporarily unavailable." }, 503, origin); }
+
+      const query = (url.searchParams.get("q") || "").trim();
+      const category = (url.searchParams.get("category") || "").trim();
+      const country = (url.searchParams.get("country") || "").trim().toUpperCase();
+      const limitText = url.searchParams.get("limit");
+      const limit = limitText === null ? 20 : Number(limitText);
+      if (query.length > 100 || category.length > 100) return json({ error: "Search text is too long." }, 400, origin);
+      if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Use a two-letter country code." }, 400, origin);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 30) return json({ error: "Limit must be between 1 and 30." }, 400, origin);
+
+      const searchTerms = query.toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean).slice(0, 8);
+      try {
+        const result = await env.TRAPA_DB_POOL.query(
+          `SELECT l.id, l.title, l.description, l.category, l.product_url,
+                  l.price_amount, l.currency, b.business_name, b.country_code,
+                  b.region, b.city, b.public_contact_email, b.public_contact_phone,
+                  b.website_url
+             FROM trapa_business_listings l
+             JOIN trapa_businesses b ON b.id = l.business_id
+            WHERE l.status = 'approved'
+              AND b.status = 'approved'
+              AND ($1 = '' OR l.title ILIKE $2 OR l.description ILIKE $2
+                   OR l.category ILIKE $2 OR b.business_name ILIKE $2
+                   OR l.search_terms && $3::text[])
+              AND ($4 = '' OR l.category ILIKE $5)
+              AND ($6 = '' OR b.country_code = $6)
+            ORDER BY l.created_at DESC, l.id DESC
+            LIMIT $7`,
+          [query, query ? `%${query}%` : "", searchTerms, category, category ? `%${category}%` : "", country, limit]
+        );
+        return json({ listings: result.rows, count: result.rows.length, limit }, 200, origin);
+      } catch {
+        return json({ error: "Directory search could not be completed." }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/early-access" && request.method === "POST") {
       if (env.TRAPA_EARLY_ACCESS_ENABLED !== "true") return json({ error: "The early-access list is temporarily closed while its privacy and removal process is being prepared." }, 503, origin);
       if (!env.TRAPA_DB_POOL) return json({ error: "The early-access list is not available yet. Please try again later." }, 503, origin);
