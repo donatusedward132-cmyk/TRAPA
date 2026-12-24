@@ -18,7 +18,7 @@ test("business profiles require country and moderation status", () => {
 });
 
 test("listings are linked to businesses and have safe approval and promotion states", () => {
-  assert.match(sql, /business_id UUID NOT NULL REFERENCES trapa_businesses\(id\) ON DELETE RESTRICT/);
+  assert.match(sql, /business_id BIGINT NOT NULL REFERENCES trapa_businesses\(id\) ON DELETE RESTRICT/);
   assert.match(sql, /status TEXT NOT NULL DEFAULT 'pending'/);
   assert.match(sql, /'draft', 'pending', 'approved', 'paused', 'rejected'/);
   assert.match(sql, /promotion_status TEXT NOT NULL DEFAULT 'not_promoted'/);
