@@ -1131,3 +1131,63 @@ test("seller business creation uses the authenticated owner and starts as a draf
   assert.match(calls[1].sql, /owner_user_id/);
   assert.equal(calls[1].values[0], "44");
 });
+
+
+test("seller listing list requires a verified account session", async () => {
+  let queried = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/listings", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { async query() { queried = true; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queried, false);
+});
+
+test("seller listing list returns only the authenticated owner's listings", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/listings", {
+    headers: { Origin: origin, Cookie: "__Host-trapa_session=" + token }
+  }), {
+    TRAPA_DB_POOL: {
+      async query(sql, values) {
+        calls.push({ sql, values });
+        if (sql.startsWith("SELECT u.id")) return { rows: [{ id: "44", email: "seller@example.com", expires_at: "2027-01-01T00:00:00Z" }] };
+        return { rows: [{ id: "20", title: "Leather Bag", status: "draft" }] };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).listings[0].title, "Leather Bag");
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].sql, /b\.owner_user_id = \$1/);
+  assert.deepEqual(calls[1].values, ["44"]);
+});
+
+test("seller publishing requires an authenticated account", async () => {
+  let queried = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/listings/20/publish", {
+    method: "POST", headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { async query() { queried = true; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queried, false);
+});
+
+test("seller publishing remains blocked until business is active and verified", async () => {
+  const token = createOpaqueToken();
+  const calls = [];
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/listings/20/publish", {
+    method: "POST", headers: { Origin: origin, Cookie: "__Host-trapa_session=" + token }
+  }), {
+    TRAPA_DB_POOL: {
+      async query(sql, values) {
+        calls.push({ sql, values });
+        if (sql.startsWith("SELECT u.id")) return { rows: [{ id: "44", email: "seller@example.com", expires_at: "2027-01-01T00:00:00Z" }] };
+        return { rows: [] };
+      }
+    }
+  });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /active and verified/);
+  assert.match(calls[1].sql, /b\.verification_status = 'verified'/);
+  assert.deepEqual(calls[1].values, ["20", "44"]);
+});
