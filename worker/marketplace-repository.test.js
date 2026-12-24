@@ -5,7 +5,8 @@ import {
   createBusinessListing,
   publishBusinessListing,
   searchPublicListings,
-  listOwnerBusinesses
+  listOwnerBusinesses,
+  listOwnerListings
 } from "./marketplace-repository.js";
 
 function fakePool(rows = []) {
@@ -123,5 +124,21 @@ test("seller business list is restricted to the authenticated owner", async () =
 test("seller business list rejects malformed owner identifiers", async () => {
   const pool = fakePool();
   await assert.rejects(listOwnerBusinesses(pool, "0"), /Invalid owner/);
+  assert.equal(pool.calls.length, 0);
+});
+
+
+test("seller listing list is restricted to businesses owned by the account", async () => {
+  const pool = fakePool([{ id: "20", title: "Leather Bag", status: "draft" }]);
+  const rows = await listOwnerListings(pool, "7");
+  assert.equal(rows[0].title, "Leather Bag");
+  assert.match(pool.calls[0].sql, /b\.owner_user_id = \$1/);
+  assert.match(pool.calls[0].sql, /LIMIT 100/);
+  assert.deepEqual(pool.calls[0].values, ["7"]);
+});
+
+test("seller listing list rejects malformed owner identifiers", async () => {
+  const pool = fakePool();
+  await assert.rejects(listOwnerListings(pool, "0"), /Invalid owner/);
   assert.equal(pool.calls.length, 0);
 });
