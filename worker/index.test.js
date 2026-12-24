@@ -1206,6 +1206,7 @@ test("customer email sign-in stays disabled until delivery is explicitly configu
 test("customer email sign-in sends a one-time link without exposing its token", async () => {
   const databaseCalls = [];
   const pool = {
+    async query() { return { rows: [], rowCount: 1 }; },
     async connect() {
       return {
         async query(sql, params = []) {
@@ -1246,6 +1247,7 @@ test("customer email sign-in sends a one-time link without exposing its token", 
 test("customer email verification consumes the challenge and sets a secure session cookie", async () => {
   const calls = [];
   const pool = {
+    async query() { return { rows: [], rowCount: 1 }; },
     async connect() {
       return {
         async query(sql, params = []) {
