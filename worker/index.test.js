@@ -1244,7 +1244,21 @@ test("customer email sign-in sends a one-time link without exposing its token", 
   assert.ok(databaseCalls.some(call => call.sql.includes("INSERT INTO trapa_auth_challenges")));
 });
 
-test("customer email verification consumes the challenge and sets a secure session cookie", async () => {
+test("email verification GET is safe for link scanners and does not consume the challenge", async () => {
+  let queried = false;
+  const token = createOpaqueToken();
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify?token=" + token, {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { async query() { queried = true; throw new Error("GET must not query the database"); } } });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Confirm and sign in/);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(queried, false);
+});
+
+test("email verification POST consumes the challenge only after explicit confirmation", async () => {
   const calls = [];
   const pool = {
     async query() { return { rows: [], rowCount: 1 }; },
@@ -1260,15 +1274,30 @@ test("customer email verification consumes the challenge and sets a secure sessi
       };
     }
   };
-  const verifyUrl = new URL("https://trapa-api.example/api/account/verify");
-  verifyUrl.searchParams.set("token", createOpaqueToken());
-  const response = await worker.fetch(new Request(verifyUrl, { headers: { Origin: origin } }), { TRAPA_DB_POOL: pool });
+  const token = createOpaqueToken();
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token })
+  }), { TRAPA_DB_POOL: pool });
   assert.equal(response.status, 200);
   assert.match(response.headers.get("Set-Cookie"), /^__Host-trapa_session=[A-Za-z0-9_-]{43};/);
   assert.match(response.headers.get("Set-Cookie"), /HttpOnly/);
   assert.match(response.headers.get("Set-Cookie"), /Secure/);
   assert.match(response.headers.get("Set-Cookie"), /SameSite=Lax/);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.ok(calls.some(call => call.sql.includes("UPDATE trapa_auth_challenges")));
   assert.ok(calls.some(call => call.sql.includes("INSERT INTO trapa_sessions")));
   assert.ok(calls.some(call => call.sql.includes("email_verified_at")));
+});
+
+test("email verification POST rejects requests without explicit form confirmation", async () => {
+  let queried = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/verify", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ token: createOpaqueToken() })
+  }), { TRAPA_DB_POOL: { async query() { queried = true; } } });
+  assert.equal(response.status, 415);
+  assert.equal(queried, false);
 });
