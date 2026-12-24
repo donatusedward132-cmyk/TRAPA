@@ -188,3 +188,23 @@ export async function listOwnerBusinesses(pool, ownerUserId) {
   );
   return result.rows ?? [];
 }
+
+
+export async function listOwnerListings(pool, ownerUserId) {
+  requirePool(pool);
+  const owner = requireId(ownerUserId, "owner");
+  const result = await pool.query(
+    `SELECT l.id, l.business_id, l.title, l.slug, l.listing_type, l.category,
+            l.description, l.price_amount, l.currency, l.status,
+            l.published_at, l.created_at, l.updated_at,
+            b.name AS business_name, b.status AS business_status,
+            b.verification_status
+       FROM trapa_listings l
+       JOIN trapa_businesses b ON b.id = l.business_id
+      WHERE b.owner_user_id = $1
+      ORDER BY l.updated_at DESC, l.id DESC
+      LIMIT 100`,
+    [owner]
+  );
+  return result.rows ?? [];
+}
