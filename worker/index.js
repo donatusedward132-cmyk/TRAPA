@@ -224,7 +224,7 @@ export default {
       if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Use a two-letter country code." }, 400, origin);
       if (!Number.isInteger(limit) || limit < 1 || limit > 30) return json({ error: "Limit must be between 1 and 30." }, 400, origin);
 
-      const searchTerms = query.toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter(Boolean).slice(0, 8);
+      const searchTerms = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
       try {
         const result = await env.TRAPA_DB_POOL.query(
           `SELECT l.id, l.title, l.description, l.category, l.product_url,
