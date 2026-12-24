@@ -2,7 +2,9 @@ import {
   searchPublicListings,
   createBusinessProfile,
   createBusinessListing,
-  listOwnerBusinesses
+  listOwnerBusinesses,
+  listOwnerListings,
+  publishBusinessListing
 } from "./marketplace-repository.js";
 import { findActiveAccountSession } from "./account-repository.js";
 import { readSessionCookie } from "./account-security.js";
@@ -175,6 +177,42 @@ export default {
         if (error instanceof TypeError || error instanceof RangeError) return json({ error: "Check the listing details and try again." }, 400, origin);
         if (String(error?.code || "") === "23505") return json({ error: "That listing address is already in use for this business." }, 409, origin);
         return json({ error: "TRAPA could not save this listing. Please try again later." }, 503, origin);
+      }
+    }
+
+    // Sellers can review only their own listings. Publishing is separately
+    // gated by the business being active and verified.
+    if (url.pathname === "/api/seller/listings" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken); }
+      catch { return json({ error: "Seller listings are temporarily unavailable." }, 503, origin); }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      try {
+        const listings = await listOwnerListings(env.TRAPA_DB_POOL, account.userId);
+        return json({ listings, count: listings.length }, 200, origin);
+      } catch {
+        return json({ error: "Your listings could not be loaded." }, 503, origin);
+      }
+    }
+
+    const publishPath = url.pathname.match(/^\\/api\\/seller\\/listings\\/([1-9][0-9]{0,17})\\/publish$/);
+    if (publishPath && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken); }
+      catch { return json({ error: "Seller listings are temporarily unavailable." }, 503, origin); }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      try {
+        const listing = await publishBusinessListing(env.TRAPA_DB_POOL, account.userId, publishPath[1]);
+        if (!listing) return json({ error: "This listing cannot be published until its business is active and verified." }, 409, origin);
+        return json({ listing }, 200, origin);
+      } catch {
+        return json({ error: "TRAPA could not update this listing. Please try again later." }, 503, origin);
       }
     }
 
