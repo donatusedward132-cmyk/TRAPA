@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2c">
+  <meta name="description" content="Discover products, shops and services on TRAPA.">
+  <title>Discover businesses | TRAPA</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f4f7fb; color:#172337; }
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    header { background:#101c2c; color:#fff; padding:22px 18px 30px; }
+    .wrap { width:min(100% - 32px, 980px); margin:0 auto; }
+    .brand { color:#75dbe5; font-size:13px; font-weight:800; letter-spacing:.18em; }
+    h1 { margin:18px 0 8px; font-size:clamp(28px,6vw,42px); line-height:1.08; }
+    .intro { color:#c5d2e0; max-width:620px; margin:0; }
+    main { padding:22px 0 48px; }
+    form { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px; background:#fff; border:1px solid #dce4ed; border-radius:16px; box-shadow:0 8px 28px #152b4210; }
+    .wide { grid-column:1 / -1; }
+    label { display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+    input, select, button { width:100%; min-height:46px; border-radius:10px; border:1px solid #cbd6e2; padding:10px 12px; font:inherit; background:#fff; color:#172337; }
+    input:focus, select:focus, button:focus-visible, a:focus-visible { outline:3px solid #65cbd7; outline-offset:2px; }
+    button { background:#087e91; border-color:#087e91; color:white; font-weight:750; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .meta { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px 2px 12px; color:#52647a; font-size:14px; }
+    #results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:14px; }
+    .listing { background:#fff; border:1px solid #dce4ed; border-radius:14px; padding:17px; min-width:0; }
+    .type { display:inline-block; border-radius:99px; background:#e8f5f7; color:#075d6b; padding:4px 9px; font-size:12px; font-weight:750; text-transform:capitalize; }
+    .listing h2 { margin:12px 0 5px; font-size:20px; line-height:1.2; overflow-wrap:anywhere; }
+    .business, .location { color:#586a80; font-size:14px; }
+    .description { color:#304158; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .price { font-size:19px; font-weight:800; margin:14px 0; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; }
+    .actions a { color:#087e91; font-weight:700; text-decoration:none; overflow-wrap:anywhere; }
+    .actions a:hover { text-decoration:underline; }
+    .notice { border:1px solid #d6e0ea; background:#fff; border-radius:12px; padding:18px; color:#46586e; }
+    .notice strong { color:#172337; display:block; margin-bottom:4px; }
+    footer { color:#68798d; font-size:13px; padding:0 0 30px; }
+    @media (max-width:560px) { form { grid-template-columns:1fr; } .wide { grid-column:auto; } .meta { align-items:flex-start; flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">TRAPA</div>
+      <h1>Find businesses, products and services.</h1>
+      <p class="intro">Search participating businesses and contact sellers directly. TRAPA helps you discover them; the seller handles the sale.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="search-form">
+      <div class="wide">
+        <label for="q">What are you looking for?</label>
+        <input id="q" name="q" maxlength="120" placeholder="Try bags, clothing, repairs..." autocomplete="off">
+      </div>
+      <div>
+        <label for="country">Country code (optional)</label>
+        <input id="country" name="country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="e.g. ZA">
+      </div>
+      <div>
+        <label for="category">Category (optional)</label>
+        <input id="category" name="category" maxlength="100" placeholder="e.g. Bags">
+      </div>
+      <div class="wide">
+        <label for="type">Listing type</label>
+        <select id="type" name="type">
+          <option value="">Products and services</option>
+          <option value="product">Products</option>
+          <option value="service">Services</option>
+        </select>
+      </div>
+      <div class="wide"><button id="search-button" type="submit">Search TRAPA</button></div>
+    </form>
+    <div class="meta"><span id="result-count" aria-live="polite">Marketplace listings</span><span>Only published listings from active, verified businesses are shown.</span></div>
+    <section id="results" aria-label="Marketplace search results">
+      <div class="notice"><strong>Loading marketplace</strong>Checking for available business listings...</div>
+    </section>
+  </main>
+  <footer class="wrap">TRAPA is a discovery and referral platform. Confirm prices, stock, delivery, and seller terms directly with each business.</footer>
+  <script type="module" src="./marketplace.js"></script>
+</body>
+</html>

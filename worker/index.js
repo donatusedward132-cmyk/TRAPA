@@ -1,3 +1,13 @@
+import {
+  searchPublicListings,
+  createBusinessProfile,
+  createBusinessListing,
+  listOwnerBusinesses,
+  listOwnerListings,
+  publishBusinessListing
+} from "./marketplace-repository.js";
+import { createSignInChallenge, findActiveAccountSession, verifySignInChallenge, revokeAccountSession } from "./account-repository.js";
+import { formatExpiredSessionCookie, formatSessionCookie, readSessionCookie } from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -67,6 +77,249 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    // Public marketplace discovery: only active businesses with verified,
+    // published listings are returned by the repository query.
+    if (url.pathname === "/api/marketplace/search" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) {
+        return json({ error: "Marketplace search is temporarily unavailable." }, 503, origin);
+      }
+      const filters = {
+        query: url.searchParams.get("q") || undefined,
+        countryCode: url.searchParams.get("country") || undefined,
+        category: url.searchParams.get("category") || undefined,
+        listingType: url.searchParams.get("type") || undefined,
+        limit: url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : 30
+      };
+      try {
+        const items = await searchPublicListings(env.TRAPA_DB_POOL, filters);
+        return json({ items, count: items.length }, 200, origin);
+      } catch (error) {
+        if (error instanceof TypeError) {
+          return json({ error: "One or more marketplace search filters are invalid." }, 400, origin);
+        }
+        // Missing/unapplied marketplace schema is an expected pre-release state.
+        return json({ error: "Marketplace search is not ready yet. Please try again later." }, 503, origin);
+      }
+    }
+
+    // Customer/seller email sign-in. Delivery is disabled unless an email provider
+    // and an explicit enable flag are configured; tokens are never returned to browsers.
+    if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
+      if (env.TRAPA_ACCOUNT_EMAIL_ENABLED !== "true" || !env.RESEND_API_KEY || !env.TRAPA_EMAIL_FROM) {
+        return json({ error: "Email sign-in is not configured yet." }, 503, origin);
+      }
+      if (!env.TRAPA_DB_POOL || !env.TRAPA_RATE_LIMITER) return json({ error: "Account sign-in is temporarily unavailable." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "account-signin:" + clientIp });
+        if (!rate.success) return json({ error: "Please wait before requesting another sign-in email." }, 429, origin);
+      } catch { return json({ error: "Account sign-in is temporarily unavailable." }, 503, origin); }
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/json") return json({ error: "Please send your email address as JSON." }, 415, origin);
+      let input;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 2000) return json({ error: "Request is too large." }, 413, origin);
+        input = JSON.parse(raw);
+      } catch { return json({ error: "Please send valid JSON." }, 400, origin); }
+      try {
+        const challenge = await createSignInChallenge(env.TRAPA_DB_POOL, input?.email);
+        const verifyUrl = new URL("/api/account/verify", url.origin);
+        verifyUrl.searchParams.set("token", challenge.token);
+        const mailResponse = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: env.TRAPA_EMAIL_FROM,
+            to: [challenge.email],
+            subject: "Your TRAPA sign-in link",
+            text: "Use this secure link to sign in to TRAPA. It expires in 15 minutes and can only be used once. If you did not request it, ignore this email.\n\n" + verifyUrl.toString()
+          })
+        });
+        if (!mailResponse.ok) return json({ error: "TRAPA could not send the sign-in email. Please try again later." }, 502, origin);
+        return json({ message: "If the address is valid, a one-time sign-in link has been sent. Check your email." }, 200, origin);
+      } catch (error) {
+        if (error instanceof TypeError) return json({ error: "Enter a valid email address." }, 400, origin);
+        return json({ error: "Account sign-in is temporarily unavailable." }, 503, origin);
+      }
+    }
+
+    // Email security scanners commonly pre-open GET links. A GET only renders
+    // an explicit confirmation form; the one-time token is consumed by POST.
+    if (url.pathname === "/api/account/verify" && request.method === "GET") {
+      const token = url.searchParams.get("token") || "";
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        return new Response("This sign-in link is invalid. Request a new one.", {
+          status: 400,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", ...corsHeaders(origin) }
+        });
+      }
+      const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirm TRAPA sign-in</title><style>body{font:16px system-ui,sans-serif;max-width:440px;margin:12vh auto;padding:24px;color:#172337}button{padding:13px 20px;background:#087e91;color:white;border:0;border-radius:9px;font-weight:700;font-size:16px;cursor:pointer}</style><h1>Confirm your TRAPA sign-in</h1><p>Tap the button below to finish signing in. If you did not request this link, close this page.</p><form method="post" action="/api/account/verify"><input type="hidden" name="token" value="${token}"><button type="submit">Confirm and sign in</button></form></html>`;
+      return new Response(html, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", ...corsHeaders(origin) }
+      });
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Account sign-in is temporarily unavailable." }, 503, origin);
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/x-www-form-urlencoded") {
+        return json({ error: "Please confirm sign-in using the button in your email link." }, 415, origin);
+      }
+      let token = "";
+      try {
+        const form = await request.formData();
+        token = String(form.get("token") || "");
+      } catch { return json({ error: "This sign-in link is invalid. Request a new one." }, 400, origin); }
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        return json({ error: "This sign-in link is invalid, expired, or already used. Request a new link." }, 400, origin);
+      }
+      try {
+        const verified = await verifySignInChallenge(env.TRAPA_DB_POOL, token);
+        return new Response("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TRAPA sign-in confirmed</title><h1>You are signed in to TRAPA.</h1><p>You can now return to the marketplace.</p></html>", {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "Set-Cookie": formatSessionCookie(verified.sessionToken), ...corsHeaders(origin) }
+        });
+      } catch {
+        return json({ error: "This sign-in link is invalid, expired, or already used. Request a new link." }, 400, origin);
+      }
+    }
+
+    if (url.pathname === "/api/account/me" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Account service is temporarily unavailable." }, 503, origin);
+      const token = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!token) return json({ error: "Sign-in required." }, 401, origin);
+      try {
+        const account = await findActiveAccountSession(env.TRAPA_DB_POOL, token);
+        return account ? json({ account: { email: account.email } }, 200, origin) : json({ error: "Sign-in required." }, 401, origin);
+      } catch { return json({ error: "Account service is temporarily unavailable." }, 503, origin); }
+    }
+
+    if (url.pathname === "/api/account/logout" && request.method === "POST") {
+      const token = readSessionCookie(request.headers.get("Cookie") || "");
+      if (token && env.TRAPA_DB_POOL) {
+        try { await revokeAccountSession(env.TRAPA_DB_POOL, token); } catch { /* Cookie is still expired locally. */ }
+      }
+      return new Response(JSON.stringify({ message: "Signed out." }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Set-Cookie": formatExpiredSessionCookie(), ...corsHeaders(origin) }
+      });
+    }
+
+    // Seller endpoints are available only to a verified account session.
+    if ((url.pathname === "/api/seller/businesses" && ["GET", "POST"].includes(request.method))) {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller accounts are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try {
+        account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken);
+      } catch {
+        return json({ error: "Seller accounts are temporarily unavailable." }, 503, origin);
+      }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+
+      if (request.method === "GET") {
+        try {
+          const businesses = await listOwnerBusinesses(env.TRAPA_DB_POOL, account.userId);
+          return json({ businesses, count: businesses.length }, 200, origin);
+        } catch {
+          return json({ error: "Your business profiles could not be loaded." }, 503, origin);
+        }
+      }
+
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/json") return json({ error: "Please send business details as JSON." }, 415, origin);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      let input;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+        input = JSON.parse(raw);
+      } catch {
+        return json({ error: "Please send valid JSON business details." }, 400, origin);
+      }
+      try {
+        const business = await createBusinessProfile(env.TRAPA_DB_POOL, account.userId, input);
+        return json({ business }, 201, origin);
+      } catch (error) {
+        if (error instanceof TypeError) return json({ error: "Check the business details and try again." }, 400, origin);
+        if (String(error?.code || "") === "23505") return json({ error: "That business address is already in use. Choose another." }, 409, origin);
+        return json({ error: "TRAPA could not save this business profile. Please try again later." }, 503, origin);
+      }
+    }
+
+    // Create a seller's draft product/service listing. Publishing remains a
+    // separate moderation-gated operation requiring an active, verified business.
+    const listingPath = url.pathname.match(/^\/api\/seller\/businesses\/([1-9][0-9]{0,17})\/listings$/);
+    if (listingPath && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken); }
+      catch { return json({ error: "Seller listings are temporarily unavailable." }, 503, origin); }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+
+      const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (contentType !== "application/json") return json({ error: "Please send listing details as JSON." }, 415, origin);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+      let input;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ error: "Request is too large." }, 413, origin);
+        input = JSON.parse(raw);
+      } catch { return json({ error: "Please send valid JSON listing details." }, 400, origin); }
+      try {
+        const listing = await createBusinessListing(env.TRAPA_DB_POOL, account.userId, listingPath[1], input);
+        if (!listing) return json({ error: "That business profile was not found for this account." }, 404, origin);
+        return json({ listing }, 201, origin);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return json({ error: "Check the listing details and try again." }, 400, origin);
+        if (String(error?.code || "") === "23505") return json({ error: "That listing address is already in use for this business." }, 409, origin);
+        return json({ error: "TRAPA could not save this listing. Please try again later." }, 503, origin);
+      }
+    }
+
+    // Sellers can review only their own listings. Publishing is separately
+    // gated by the business being active and verified.
+    if (url.pathname === "/api/seller/listings" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken); }
+      catch { return json({ error: "Seller listings are temporarily unavailable." }, 503, origin); }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      try {
+        const listings = await listOwnerListings(env.TRAPA_DB_POOL, account.userId);
+        return json({ listings, count: listings.length }, 200, origin);
+      } catch {
+        return json({ error: "Your listings could not be loaded." }, 503, origin);
+      }
+    }
+
+    const publishPath = url.pathname.match(/^\/api\/seller\/listings\/([1-9][0-9]{0,17})\/publish$/);
+    if (publishPath && request.method === "POST") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller listings are temporarily unavailable." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken); }
+      catch { return json({ error: "Seller listings are temporarily unavailable." }, 503, origin); }
+      if (!account) return json({ error: "A verified TRAPA account sign-in is required." }, 401, origin);
+      try {
+        const listing = await publishBusinessListing(env.TRAPA_DB_POOL, account.userId, publishPath[1]);
+        if (!listing) return json({ error: "This listing cannot be published until its business is active and verified." }, 409, origin);
+        return json({ listing }, 200, origin);
+      } catch {
+        return json({ error: "TRAPA could not update this listing. Please try again later." }, 503, origin);
+      }
+    }
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.

@@ -25,6 +25,10 @@ jobs:
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
+      - name: Check marketplace frontend syntax and safety
+        run: |
+          node --check marketplace.js
+          node scripts/check-marketplace.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
       - name: Run saved-project storage validation tests
