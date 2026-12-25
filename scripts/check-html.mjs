@@ -78,7 +78,7 @@ if (!/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
 }
 
 const marketplace = readFileSync(new URL("../marketplace.html", import.meta.url), "utf8");
-const marketplaceScripts = [...marketplace.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+const marketplaceScripts = [...marketplace.matchAll(/<script>(([\s\S])*?)<\/script>/gi)];
 if (marketplaceScripts.length === 0) throw new Error("Marketplace page has no application script.");
 for (const [index, match] of marketplaceScripts.entries()) {
   new Script(match[1], { filename: "marketplace.html:inline-script-" + (index + 1) });
