@@ -77,4 +77,20 @@ if (!/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
   throw new Error("Disabled buttons need a visible, non-interactive state.");
 }
 
-console.log("Validated " + scripts.length + " inline application script(s), required features, form labels, unique ids, accessible controls, image alternatives, and motion preferences.");
+const marketplace = readFileSync(new URL("../marketplace.html", import.meta.url), "utf8");
+const marketplaceScripts = [...marketplace.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+if (marketplaceScripts.length === 0) throw new Error("Marketplace page has no application script.");
+for (const [index, match] of marketplaceScripts.entries()) {
+  new Script(match[1], { filename: "marketplace.html:inline-script-" + (index + 1) });
+}
+for (const [name, pattern] of [
+  ["marketplace search form", /id="search-form"/],
+  ["marketplace results region", /id="results"/],
+  ["marketplace live status", /id="status"[^>]*aria-live="polite"/],
+  ["marketplace API endpoint", /api\\/marketplace\\/businesses/],
+  ["safe external links", /noopener noreferrer/]
+]) {
+  if (!pattern.test(marketplace)) throw new Error("Marketplace feature is missing: " + name);
+}
+
+console.log("Validated " + scripts.length + " homepage script(s), " + marketplaceScripts.length + " marketplace script(s), required features, form labels, unique ids, accessible controls, image alternatives, and motion preferences.");
