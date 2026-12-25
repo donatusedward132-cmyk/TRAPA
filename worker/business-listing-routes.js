@@ -3,6 +3,7 @@ import { readSessionCookie } from "./account-security.js";
 import {
   createBusinessListing,
   listOwnerBusinessListings,
+  listActiveBusinessCategories,
   searchPublishedBusinessListings,
   submitBusinessListing,
   updateBusinessListing
@@ -61,13 +62,23 @@ export async function handleBusinessListingRequest(request, env, options = {}) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin") || "";
   const isPublicSearch = url.pathname === "/api/marketplace/businesses" && request.method === "GET";
+  const isPublicCategories = url.pathname === "/api/marketplace/categories" && request.method === "GET";
   const isSellerRoute = url.pathname === "/api/seller/listings" || /^\/api\/seller\/listings\/\d+(?:\/submit)?$/.test(url.pathname);
-  if (!isPublicSearch && !isSellerRoute) return null;
+  if (!isPublicSearch && !isPublicCategories && !isSellerRoute) return null;
 
   if (origin && options.allowedOrigins && !options.allowedOrigins.has(origin)) {
     return reply({ error: "Origin not allowed." }, 403, "null");
   }
   if (!env.TRAPA_DB_POOL) return reply({ error: "Marketplace database is not connected." }, 503, origin);
+
+  if (isPublicCategories) {
+    try {
+      const categories = await listActiveBusinessCategories(env.TRAPA_DB_POOL);
+      return reply({ categories }, 200, origin);
+    } catch {
+      return reply({ error: "Marketplace categories are temporarily unavailable." }, 503, origin);
+    }
+  }
 
   if (isPublicSearch) {
     if (request.method !== "GET") return reply({ error: "Method not allowed." }, 405, origin);
