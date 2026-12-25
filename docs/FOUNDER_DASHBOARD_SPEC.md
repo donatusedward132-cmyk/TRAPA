@@ -71,5 +71,10 @@ The dashboard only displays and reconciles information. It does not hold, insure
 7. Complete a small real-money test only after onboarding and owner approval; confirm the payout reaches the founder's own account.
 8. Enable public payments only after all checks pass.
 
+## Display integrity rule
+Until a provider-backed summary endpoint exists, the dashboard must not render numeric zeroes as if they were measured balances. It must show an explicit unavailable state for each financial metric (for example, "Not connected") and explain that no verified payment data has been received. A zero balance is valid only when the provider has been queried successfully and has confirmed a zero balance for that currency. Every live metric must include its currency and provider sync time. Failed or stale provider reads must show an unavailable/stale state, never silently fall back to zero.
+
+The dashboard must also keep the founder's private earnings view separate from seller/customer subscriptions and early-access registrations. Subscriber counts are not revenue and must never be included in sales totals.
+
 ## Current status
 A first private-dashboard foundation is implemented in `worker/index.js` and `worker/railway-server.js`: `/founder`, GitHub OAuth login/callback/logout, signed secure sessions, and protected placeholder API routes. It is fail-closed until the founder creates a GitHub OAuth App and adds its client ID/secret, the founder GitHub login, and a random session secret to Railway's private Variables. Setup instructions are in `docs/FOUNDER_DASHBOARD_SETUP.md`. The signed-in page is only a status shell; payment integration, provider balance sync, transaction ledger, notifications, and withdrawal workflow are not implemented. No real funds are held by TRAPA.
