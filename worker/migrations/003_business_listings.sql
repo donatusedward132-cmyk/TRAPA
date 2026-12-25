@@ -15,6 +15,21 @@ CREATE TABLE IF NOT EXISTS trapa_business_categories (
   CONSTRAINT trapa_business_category_slug_format CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$')
 );
 
+INSERT INTO trapa_business_categories (name, slug, description) VALUES
+  ('Clothing & Fashion', 'clothing-fashion', 'Clothing, footwear, accessories and fashion retailers.'),
+  ('Bags & Luggage', 'bags-luggage', 'Bags, backpacks, handbags and travel luggage.'),
+  ('Electronics', 'electronics', 'Consumer electronics, computers and accessories.'),
+  ('Beauty & Personal Care', 'beauty-personal-care', 'Beauty products, skincare and personal care services.'),
+  ('Home & Furniture', 'home-furniture', 'Furniture, homeware and interior products.'),
+  ('Food & Groceries', 'food-groceries', 'Food producers, grocery shops and specialty foods.'),
+  ('Health & Wellness', 'health-wellness', 'Health products and wellness services.'),
+  ('Automotive', 'automotive', 'Vehicles, parts, repairs and automotive services.'),
+  ('Construction & Property', 'construction-property', 'Building supplies, contractors and property services.'),
+  ('Professional Services', 'professional-services', 'Business, legal, accounting and consulting services.'),
+  ('Education & Training', 'education-training', 'Schools, courses, tutors and professional training.'),
+  ('Travel & Hospitality', 'travel-hospitality', 'Travel providers, accommodation and hospitality.')
+ON CONFLICT (slug) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS trapa_business_listings (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   owner_user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE RESTRICT,
