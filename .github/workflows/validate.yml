@@ -37,6 +37,10 @@ jobs:
         run: node --test worker/account-repository.test.js
       - name: Test account token and email security primitives
         run: node --test worker/account-security.test.js
+      - name: Check business listing repository syntax
+        run: node --check worker/business-listings.js
+      - name: Test seller listing and public search operations
+        run: node --test scripts/business-listings-repository.test.mjs
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Validate business listings schema safety
