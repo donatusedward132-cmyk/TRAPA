@@ -96,7 +96,7 @@ test("public search can return published listings only and uses parameterized fi
 
 test("public search rejects invalid filters and excessive result limits", async () => {
   const pool = fakePool(() => ({ rows: [], rowCount: 0 }));
-  await assert.rejects(() => searchPublishedBusinessListings(pool, { countryCode: "South Africa" }), /country code/);
+  await assert.rejects(() => searchPublishedBusinessListings(pool, { countryCode: "South Africa" }), /country code/);\n  await assert.rejects(() => searchPublishedBusinessListings(pool, { categoryId: "all" }), /business category/);
   await assert.rejects(() => searchPublishedBusinessListings(pool, { limit: 500 }), /search limit/);
   assert.equal(pool.calls.length, 0);
 });
