@@ -104,6 +104,14 @@ export async function listOwnerBusinessListings(pool, ownerUserId) {
   return result.rows || [];
 }
 
+export async function listActiveBusinessCategories(pool) {
+  requirePool(pool);
+  const result = await pool.query(
+    "SELECT id, name, slug, description FROM trapa_business_categories WHERE is_active = TRUE ORDER BY name ASC, id ASC"
+  );
+  return result.rows || [];
+}
+
 export async function searchPublishedBusinessListings(pool, options = {}) {
   requirePool(pool);
   const query = cleanText(options.query ?? "", 120, "search query") || "";
