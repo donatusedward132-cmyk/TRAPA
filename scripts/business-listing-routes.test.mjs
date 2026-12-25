@@ -28,12 +28,12 @@ const options = { allowedOrigins, resolveSession: async () => ({ userId: "42" })
 test("public marketplace endpoint searches published listings only", async () => {
   const pool = poolReturning([{ id: "1", business_name: "Bag Shop" }]);
   const response = await handleBusinessListingRequest(
-    request("/api/marketplace/businesses?q=bag&country=ZA"), { TRAPA_DB_POOL: pool }, options
+    request("/api/marketplace/businesses?q=bag&country=ZA&category=3"), { TRAPA_DB_POOL: pool }, options
   );
   assert.equal(response.status, 200);
   assert.equal((await response.json()).businesses.length, 1);
   assert.match(pool.calls[0].sql, /listing_status = 'published'/);
-  assert.deepEqual(pool.calls[0].params, ["bag", "ZA", null, 20]);
+  assert.deepEqual(pool.calls[0].params, ["bag", "ZA", "3", 20]);
 });
 
 test("public category endpoint returns active categories without seller sign-in", async () => {
@@ -44,6 +44,15 @@ test("public category endpoint returns active categories without seller sign-in"
   assert.equal(response.status, 200);
   assert.equal((await response.json()).categories[0].slug, "bags-luggage");
   assert.match(pool.calls[0].sql, /trapa_business_categories/);
+});
+
+test("public marketplace rejects malformed category filters", async () => {
+  const pool = poolReturning([]);
+  const response = await handleBusinessListingRequest(
+    request("/api/marketplace/businesses?category=all"), { TRAPA_DB_POOL: pool }, options
+  );
+  assert.equal(response.status, 400);
+  assert.equal(pool.calls.length, 0);
 });
 
 test("seller listing routes require a valid session", async () => {
