@@ -1,5 +1,5 @@
-const CACHE = 'trapa-shell-v5';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'trapa-shell-v6';
+const ASSETS = ['./', './index.html', './marketplace.html', './manifest.webmanifest', './icon.svg'];
 const ASSET_URLS = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
 function safeNotificationTarget(value) {
@@ -80,11 +80,11 @@ self.addEventListener('fetch', event => {
       fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then(cache => cache.put('./index.html', copy)));
+          event.waitUntil(caches.open(CACHE).then(cache => cache.put(requestUrl.pathname.endsWith('/marketplace.html') ? './marketplace.html' : './index.html', copy)));
         }
         return response;
       }).catch(async () => {
-        const cached = await caches.match('./index.html');
+        const cached = await caches.match(requestUrl.pathname.endsWith('/marketplace.html') ? './marketplace.html' : './index.html');
         return cached || Response.error();
       })
     );
