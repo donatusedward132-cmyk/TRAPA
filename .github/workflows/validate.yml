@@ -39,6 +39,8 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
+      - name: Validate business listings schema safety
+        run: node --test scripts/business-listings-schema.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
