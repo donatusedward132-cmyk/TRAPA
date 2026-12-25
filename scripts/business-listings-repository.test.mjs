@@ -6,6 +6,7 @@ import {
   updateBusinessListing,
   submitBusinessListing,
   listOwnerBusinessListings,
+  listActiveBusinessCategories,
   searchPublishedBusinessListings
 } from "../worker/business-listings.js";
 
@@ -75,6 +76,13 @@ test("seller dashboard lists only the authenticated owner's listings", async () 
   assert.equal(rows.length, 1);
   assert.match(pool.calls[0].sql, /WHERE owner_user_id = \$1/);
   assert.deepEqual(pool.calls[0].params, ["42"]);
+});
+
+test("active marketplace categories are listed in alphabetical order", async () => {
+  const pool = fakePool(sql => ({ rows: [{ id: "2", name: "Bags & Luggage" }], rowCount: 1 }));
+  const rows = await listActiveBusinessCategories(pool);
+  assert.equal(rows[0].name, "Bags & Luggage");
+  assert.match(pool.calls[0].sql, /is_active = TRUE ORDER BY name ASC/);
 });
 
 test("public search can return published listings only and uses parameterized filters", async () => {
