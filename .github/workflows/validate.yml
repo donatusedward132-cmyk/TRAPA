@@ -41,6 +41,10 @@ jobs:
         run: node --check worker/business-listings.js
       - name: Test seller listing and public search operations
         run: node --test scripts/business-listings-repository.test.mjs
+      - name: Check business listing moderation syntax
+        run: node --check worker/business-listing-moderation.js
+      - name: Test business listing moderation and audit transitions
+        run: node --test scripts/business-listing-moderation.test.mjs
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
       - name: Validate business listings schema safety
