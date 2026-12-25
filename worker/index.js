@@ -1,3 +1,4 @@
+import { handleBusinessListingRequest } from "./business-listing-routes.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -41,7 +42,7 @@ async function readJsonLimited(response, maxBytes = 262144) {
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin",
     "Cache-Control": "no-store",
@@ -67,6 +68,9 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    const marketplaceResponse = await handleBusinessListingRequest(request, env, { allowedOrigins: ALLOWED_ORIGINS });
+    if (marketplaceResponse) return marketplaceResponse;
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
