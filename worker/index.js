@@ -216,7 +216,7 @@ export default {
       }
     }
 
-    const moderationMatch = url.pathname.match(/^\\/api\\/founder\\/business-listings\\/(\\d+)\\/(approve|reject|suspend|reinstate)$/);
+    const moderationMatch = url.pathname.match(/^\/api\/founder\/business-listings\/(\d+)\/(approve|reject|suspend|reinstate)$/);
     if (moderationMatch && request.method === "POST") {
       if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
       if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
