@@ -36,6 +36,16 @@ test("public marketplace endpoint searches published listings only", async () =>
   assert.deepEqual(pool.calls[0].params, ["bag", "ZA", null, 20]);
 });
 
+test("public category endpoint returns active categories without seller sign-in", async () => {
+  const pool = poolReturning([{ id: "2", name: "Bags & Luggage", slug: "bags-luggage" }]);
+  const response = await handleBusinessListingRequest(
+    request("/api/marketplace/categories", "GET", undefined, false), { TRAPA_DB_POOL: pool }, options
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).categories[0].slug, "bags-luggage");
+  assert.match(pool.calls[0].sql, /trapa_business_categories/);
+});
+
 test("seller listing routes require a valid session", async () => {
   const pool = poolReturning([]);
   const response = await handleBusinessListingRequest(
