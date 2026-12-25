@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Discover businesses around the world with TRAPA Marketplace.">
+<title>TRAPA Marketplace — Discover businesses worldwide</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10243b;--line:#29445f;--cyan:#55d9e8;--muted:#aec0d4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fc;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:24px}.brand{font-weight:950;letter-spacing:.16em;color:var(--cyan);font-size:1.4rem}.brand span{color:white}
+.hero{padding:54px 0 30px}.eyebrow{color:var(--cyan);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);line-height:1.05;margin:10px 0 14px;max-width:850px}.muted{color:var(--muted)}.hero p{max-width:650px}
+.search{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:16px}
+input,button{font:inherit;border-radius:10px;padding:13px;border:1px solid var(--line)}input{background:#071426;color:white;min-width:0}button{background:var(--cyan);color:#061522;font-weight:850;border:0;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+.meta{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:24px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.card h2{font-size:1.15rem;margin:0 0 8px}.card p{color:var(--muted);margin:8px 0;overflow-wrap:anywhere}.place{font-size:.85rem;color:var(--cyan)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.actions a{color:var(--cyan);font-weight:750;text-decoration:none}.empty{padding:28px;text-align:center;border:1px dashed var(--line);border-radius:15px;color:var(--muted)}
+footer{border-top:1px solid var(--line);margin-top:48px;padding:20px 0;color:var(--muted);font-size:.88rem}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(max-width:700px){main{padding:18px}.hero{padding:38px 0 22px}.search{grid-template-columns:1fr}.meta{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main>
+<header class="brand">TRA<span>PA</span></header>
+<section class="hero"><div class="eyebrow">TRAPA Marketplace</div><h1>Find the businesses you need. <span style="color:var(--cyan)">Anywhere.</span></h1><p class="muted">Discover shops, services and companies from around the world. Search for a product or business and connect directly with the seller.</p></section>
+<form class="search" id="search-form"><label class="sr-only" for="q" hidden>Search businesses</label><input id="q" name="q" maxlength="120" placeholder="What are you looking for? e.g. bags, clothing, electronics" autocomplete="off"><label class="sr-only" for="country" hidden>Country code</label><input id="country" name="country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="Country code (e.g. ZA)" aria-label="Country code, optional"><button id="search-button" type="submit">Search businesses</button></form>
+<div class="meta"><strong id="result-title">Explore businesses</strong><span class="muted" id="status" role="status" aria-live="polite">Search the public directory.</span></div>
+<section id="results" class="grid" aria-live="polite"><div class="empty">Published businesses will appear here as sellers are approved.</div></section>
+<footer>TRAPA Marketplace · Business listings are published after review. <a href="./" style="color:var(--cyan)">TRAPA home</a></footer>
+</main>
+<script>
+const API='https://trapa-api-production.up.railway.app';
+const form=document.getElementById('search-form'), q=document.getElementById('q'), country=document.getElementById('country');
+const results=document.getElementById('results'), status=document.getElementById('status'), title=document.getElementById('result-title'), button=document.getElementById('search-button');
+function addText(parent,tag,value,className){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value||'';parent.appendChild(el);return el}
+function safeLink(parent,label,url){if(!url)return;try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))return;const a=document.createElement('a');a.href=parsed.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;parent.appendChild(a)}catch{}}
+function render(items){results.replaceChildren();if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No published businesses matched that search yet. Try another word or country.';results.appendChild(empty);return}
+for(const item of items){const card=document.createElement('article');card.className='card';addText(card,'h2',item.business_name||'Business');const place=[item.city,item.region,item.country_code].filter(Boolean).join(', ');if(place)addText(card,'div',place,'place');if(item.description)addText(card,'p',item.description);const actions=document.createElement('div');actions.className='actions';safeLink(actions,'Visit website',item.website_url);safeLink(actions,'Contact business',item.contact_url);if(actions.childNodes.length)card.appendChild(actions);results.appendChild(card)}}
+async function search(){button.disabled=true;status.textContent='Searching the directory…';title.textContent='Search results';const params=new URLSearchParams({limit:'30'});if(q.value.trim())params.set('q',q.value.trim());const cc=country.value.trim().toUpperCase();if(cc){if(!/^[A-Z]{2}$/.test(cc)){status.textContent='Enter a valid two-letter country code, such as ZA or NG.';button.disabled=false;return}params.set('country',cc)}
+try{const response=await fetch(API+'/api/marketplace/businesses?'+params.toString(),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Directory temporarily unavailable.');const items=Array.isArray(data.businesses)?data.businesses:[];render(items);status.textContent=items.length+' published business'+(items.length===1?'':'es')+' found.'}
+catch{results.replaceChildren();const empty=document.createElement('div');empty.className='empty';empty.textContent='The directory is temporarily unavailable. Please try again shortly.';results.appendChild(empty);status.textContent='Could not connect to the marketplace.'}
+finally{button.disabled=false}}
+form.addEventListener('submit',event=>{event.preventDefault();search()});
+</script>
+</body></html>
