@@ -2,9 +2,9 @@ name: Validate TRAPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/business-listings-foundation]
   pull_request:
-    branches: [main]
+    branches: [main, feature/business-listings-foundation]
 
 permissions:
   contents: read
