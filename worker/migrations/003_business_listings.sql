@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS trapa_business_listings (
     CHECK (listing_status IN ('draft', 'pending_review', 'published', 'rejected', 'suspended')),
   verification_status TEXT NOT NULL DEFAULT 'unverified'
     CHECK (verification_status IN ('unverified', 'pending', 'verified', 'rejected')),
+  verification_method TEXT
+    CHECK (verification_method IS NULL OR verification_method IN
+      ('business_registry', 'domain_control', 'business_phone', 'document_review', 'in_person')),
   verified_at TIMESTAMPTZ,
   moderation_note TEXT,
   submitted_at TIMESTAMPTZ,
@@ -67,7 +70,11 @@ CREATE TABLE IF NOT EXISTS trapa_business_listings (
   CONSTRAINT trapa_business_region_length CHECK (region IS NULL OR char_length(region) <= 100),
   CONSTRAINT trapa_business_website_scheme CHECK (website_url IS NULL OR website_url ~* '^https?://'),
   CONSTRAINT trapa_business_contact_scheme CHECK (contact_url IS NULL OR contact_url ~* '^https?://'),
-  CONSTRAINT trapa_business_verified_timestamp CHECK (verification_status <> 'verified' OR verified_at IS NOT NULL),
+  CONSTRAINT trapa_business_verification_evidence CHECK (
+    (verification_status = 'verified' AND verified_at IS NOT NULL AND verification_method IS NOT NULL)
+    OR
+    (verification_status <> 'verified' AND verified_at IS NULL AND verification_method IS NULL)
+  ),
   CONSTRAINT trapa_business_published_timestamp CHECK (listing_status <> 'published' OR published_at IS NOT NULL)
 );
 
