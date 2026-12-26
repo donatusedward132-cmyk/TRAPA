@@ -54,10 +54,21 @@ export async function createBusinessListing(pool, ownerUserId, input) {
   requirePool(pool);
   const listing = validateBusinessListing(input);
   const result = await pool.query(
-    `INSERT INTO trapa_business_listings
-      (owner_user_id, category_id, business_name, slug, description, country_code, city, region, website_url, contact_url)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-     RETURNING id, owner_user_id, category_id, business_name, slug, description, country_code, city, region, website_url, contact_url, listing_status, verification_status, created_at, updated_at`,
+    `WITH created AS (
+       INSERT INTO trapa_business_listings
+         (owner_user_id, category_id, business_name, slug, description, country_code, city, region, website_url, contact_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING id, owner_user_id, category_id, business_name, slug, description, country_code, city, region,
+                 website_url, contact_url, listing_status, verification_status, created_at, updated_at
+     ),
+     audited AS (
+       INSERT INTO trapa_business_listing_audit
+         (listing_id, actor_user_id, action, previous_status, new_status, details)
+       SELECT id, owner_user_id, 'created', NULL, listing_status, jsonb_build_object('source', 'seller')
+         FROM created
+       RETURNING listing_id
+     )
+     SELECT created.* FROM created JOIN audited ON audited.listing_id = created.id`,
     [ownerUserId, listing.categoryId, listing.businessName, listing.slug, listing.description, listing.countryCode,
       listing.city, listing.region, listing.websiteUrl, listing.contactUrl]
   );
@@ -68,13 +79,33 @@ export async function updateBusinessListing(pool, ownerUserId, listingId, input)
   requirePool(pool);
   const listing = validateBusinessListing(input);
   const result = await pool.query(
-    `UPDATE trapa_business_listings
-       SET category_id = $3, business_name = $4, slug = $5, description = $6, country_code = $7,
-           city = $8, region = $9, website_url = $10, contact_url = $11,
-           listing_status = 'draft', verification_status = 'unverified', verified_at = NULL,
-           moderation_note = NULL, submitted_at = NULL, published_at = NULL, updated_at = NOW()
-     WHERE id = $1 AND owner_user_id = $2 AND listing_status IN ('draft', 'rejected')
-     RETURNING id, owner_user_id, category_id, business_name, slug, description, country_code, city, region, website_url, contact_url, listing_status, verification_status, created_at, updated_at`,
+    `WITH prior AS (
+       SELECT id, listing_status FROM trapa_business_listings
+        WHERE id = $1 AND owner_user_id = $2 AND listing_status IN ('draft', 'rejected')
+        FOR UPDATE
+     ),
+     updated AS (
+       UPDATE trapa_business_listings AS listing
+          SET category_id = $3, business_name = $4, slug = $5, description = $6, country_code = $7,
+              city = $8, region = $9, website_url = $10, contact_url = $11,
+              listing_status = 'draft', verification_status = 'unverified', verified_at = NULL,
+              moderation_note = NULL, submitted_at = NULL, published_at = NULL, updated_at = NOW()
+         FROM prior
+        WHERE listing.id = prior.id
+        RETURNING listing.id, listing.owner_user_id, listing.category_id, listing.business_name, listing.slug,
+                  listing.description, listing.country_code, listing.city, listing.region, listing.website_url,
+                  listing.contact_url, listing.listing_status, listing.verification_status,
+                  listing.created_at, listing.updated_at
+     ),
+     audited AS (
+       INSERT INTO trapa_business_listing_audit
+         (listing_id, actor_user_id, action, previous_status, new_status, details)
+       SELECT updated.id, $2, 'updated', prior.listing_status, updated.listing_status,
+              jsonb_build_object('source', 'seller')
+         FROM updated JOIN prior ON prior.id = updated.id
+       RETURNING listing_id
+     )
+     SELECT updated.* FROM updated JOIN audited ON audited.listing_id = updated.id`,
     [listingId, ownerUserId, listing.categoryId, listing.businessName, listing.slug, listing.description, listing.countryCode,
       listing.city, listing.region, listing.websiteUrl, listing.contactUrl]
   );
@@ -84,10 +115,27 @@ export async function updateBusinessListing(pool, ownerUserId, listingId, input)
 export async function submitBusinessListing(pool, ownerUserId, listingId) {
   requirePool(pool);
   const result = await pool.query(
-    `UPDATE trapa_business_listings
-       SET listing_status = 'pending_review', submitted_at = NOW(), updated_at = NOW()
-     WHERE id = $1 AND owner_user_id = $2 AND listing_status = 'draft'
-     RETURNING id, listing_status, submitted_at`,
+    `WITH prior AS (
+       SELECT id, listing_status FROM trapa_business_listings
+        WHERE id = $1 AND owner_user_id = $2 AND listing_status = 'draft'
+        FOR UPDATE
+     ),
+     updated AS (
+       UPDATE trapa_business_listings AS listing
+          SET listing_status = 'pending_review', submitted_at = NOW(), updated_at = NOW()
+         FROM prior
+        WHERE listing.id = prior.id
+        RETURNING listing.id, listing.listing_status, listing.submitted_at
+     ),
+     audited AS (
+       INSERT INTO trapa_business_listing_audit
+         (listing_id, actor_user_id, action, previous_status, new_status, details)
+       SELECT updated.id, $2, 'submitted', prior.listing_status, updated.listing_status,
+              jsonb_build_object('source', 'seller')
+         FROM updated JOIN prior ON prior.id = updated.id
+       RETURNING listing_id
+     )
+     SELECT updated.* FROM updated JOIN audited ON audited.listing_id = updated.id`,
     [listingId, ownerUserId]
   );
   return result.rows?.[0] || null;
