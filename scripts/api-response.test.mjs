@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 const html = readFileSync(new URL("../marketplace.html", import.meta.url), "utf8");
-const match = html.match(/async function readMarketplaceJson\\(response,maxBytes=20000\\)\\{[\\s\\S]*?\\n\\}\\n(?=const form)/);
+const match = html.match(/async function readMarketplaceJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}\n(?=const form)/);
 if (!match) throw new Error("Could not find the production readMarketplaceJson helper in marketplace.html");
 const readMarketplaceJson = runInNewContext("(" + match[0] + ")", { TextDecoder, Uint8Array, JSON, Error });
 
