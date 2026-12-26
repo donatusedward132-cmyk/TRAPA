@@ -30,15 +30,36 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 </main>
 <script>
 const API='https://trapa-api-production.up.railway.app';
+async function readMarketplaceJson(response,maxBytes=20000){
+  const reader=response.body?.getReader?.();
+  if(!reader)throw new Error('Response could not be safely processed.');
+  const chunks=[];let total=0;
+  try{
+    while(true){
+      const part=await reader.read();
+      if(part.done)break;
+      const chunk=part.value instanceof Uint8Array?part.value:new Uint8Array(part.value);
+      total+=chunk.byteLength;
+      if(total>maxBytes){
+        try{await reader.cancel()}catch{}
+        throw new Error('Response is too large to process safely.');
+      }
+      chunks.push(chunk);
+    }
+  }finally{reader.releaseLock()}
+  const bytes=new Uint8Array(total);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+  try{return JSON.parse(new TextDecoder().decode(bytes))}catch{return {}}
+}
 const form=document.getElementById('search-form'), q=document.getElementById('q'), country=document.getElementById('country'), category=document.getElementById('category');
 const results=document.getElementById('results'), status=document.getElementById('status'), title=document.getElementById('result-title'), button=document.getElementById('search-button');
 function addText(parent,tag,value,className){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value||'';parent.appendChild(el);return el}
 function safeLink(parent,label,url){if(!url)return;try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))return;const a=document.createElement('a');a.href=parsed.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;parent.appendChild(a)}catch{}}
 function render(items){results.replaceChildren();if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No published businesses matched that search yet. Try another word or country.';results.appendChild(empty);return}
 for(const item of items){const card=document.createElement('article');card.className='card';addText(card,'h2',item.business_name||'Business');const place=[item.city,item.region,item.country_code].filter(Boolean).join(', ');if(place)addText(card,'div',place,'place');if(item.description)addText(card,'p',item.description);const actions=document.createElement('div');actions.className='actions';safeLink(actions,'Visit website',item.website_url);safeLink(actions,'Contact business',item.contact_url);if(actions.childNodes.length)card.appendChild(actions);results.appendChild(card)}}
-async function loadCategories(){try{const response=await fetch(API+'/api/marketplace/categories',{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(8000)});if(!response.ok)return;const data=await response.json();for(const item of (Array.isArray(data.categories)?data.categories:[])){const option=document.createElement('option');option.value=String(item.id);option.textContent=item.name||'Category';category.appendChild(option)}}catch{/* Category filters are optional while the directory is being prepared. */}}
+async function loadCategories(){try{const response=await fetch(API+'/api/marketplace/categories',{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(8000)});if(!response.ok)return;const data=await readMarketplaceJson(response);for(const item of (Array.isArray(data.categories)?data.categories:[])){const option=document.createElement('option');option.value=String(item.id);option.textContent=item.name||'Category';category.appendChild(option)}}catch{/* Category filters are optional while the directory is being prepared. */}}
 async function search(){button.disabled=true;status.textContent='Searching the directory…';title.textContent='Search results';const params=new URLSearchParams({limit:'30'});if(q.value.trim())params.set('q',q.value.trim());const cc=country.value.trim().toUpperCase();if(cc){if(!/^[A-Z]{2}$/.test(cc)){status.textContent='Enter a valid two-letter country code, such as ZA or NG.';button.disabled=false;return}params.set('country',cc)}if(category.value)params.set('category',category.value);
-try{const response=await fetch(API+'/api/marketplace/businesses?'+params.toString(),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Directory temporarily unavailable.');const items=Array.isArray(data.businesses)?data.businesses:[];render(items);status.textContent=items.length+' published business'+(items.length===1?'':'es')+' found.'}
+try{const response=await fetch(API+'/api/marketplace/businesses?'+params.toString(),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});const data=await readMarketplaceJson(response);if(!response.ok)throw new Error(data.error||'Directory temporarily unavailable.');const items=Array.isArray(data.businesses)?data.businesses:[];render(items);status.textContent=items.length+' published business'+(items.length===1?'':'es')+' found.'}
 catch{results.replaceChildren();const empty=document.createElement('div');empty.className='empty';empty.textContent='The directory is temporarily unavailable. Please try again shortly.';results.appendChild(empty);status.textContent='Could not connect to the marketplace.'}
 finally{button.disabled=false}}
 form.addEventListener('submit',event=>{event.preventDefault();search()});loadCategories();
