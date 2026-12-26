@@ -27,7 +27,10 @@ test("business listings belong to an account and store global directory details"
 test("only moderated publication states are represented and verification is explicit", () => {
   assert.match(sql, /listing_status IN \('draft', 'pending_review', 'published', 'rejected', 'suspended'\)/);
   assert.match(sql, /verification_status IN \('unverified', 'pending', 'verified', 'rejected'\)/);
-  assert.match(sql, /verification_status <> 'verified' OR verified_at IS NOT NULL/);
+  assert.match(sql, /verification_method TEXT/);
+  assert.match(sql, /'business_registry', 'domain_control', 'business_phone', 'document_review', 'in_person'/);
+  assert.match(sql, /verification_status = 'verified' AND verified_at IS NOT NULL AND verification_method IS NOT NULL/);
+  assert.match(sql, /verification_status <> 'verified' AND verified_at IS NULL AND verification_method IS NULL/);
   assert.match(sql, /listing_status <> 'published' OR published_at IS NOT NULL/);
 });
 
@@ -42,4 +45,9 @@ test("listing moderation changes have an audit trail", () => {
   assert.match(sql, /CREATE TABLE IF NOT EXISTS trapa_business_listing_audit/);
   assert.match(sql, /listing_id BIGINT NOT NULL REFERENCES trapa_business_listings\(id\) ON DELETE RESTRICT/);
   assert.match(sql, /action IN \('created', 'updated', 'submitted', 'approved', 'rejected', 'suspended', 'reinstated', 'claimed'\)/);
+});
+
+test("verification method is restricted to documented evidence types", () => {
+  assert.match(sql, /CHECK \(verification_method IS NULL OR verification_method IN/);
+  assert.match(sql, /verification_method TEXT\s+CHECK/);
 });

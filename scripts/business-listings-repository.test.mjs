@@ -61,6 +61,7 @@ test("updates are scoped to the seller and only editable draft or rejected listi
   const row = await updateBusinessListing(pool, "42", "5", valid);
   assert.equal(row.listing_status, "draft");
   assert.match(pool.calls[0].sql, /id = \$1 AND owner_user_id = \$2 AND listing_status IN \('draft', 'rejected'\)/);
+  assert.match(pool.calls[0].sql, /verification_method = NULL/);
 });
 
 test("submitting a listing moves only its owner's draft into review", async () => {
