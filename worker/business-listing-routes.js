@@ -19,6 +19,7 @@ function reply(data, status, origin) {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
       "Access-Control-Allow-Origin": origin || "null",
+      "Access-Control-Allow-Credentials": "true",
       "Vary": "Origin"
     }
   });
