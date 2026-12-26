@@ -1,3 +1,5 @@
+import { listPendingBusinessListings, moderateBusinessListing } from "./business-listing-moderation.js";
+import { handleBusinessListingRequest } from "./business-listing-routes.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -41,7 +43,7 @@ async function readJsonLimited(response, maxBytes = 262144) {
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin",
     "Cache-Control": "no-store",
@@ -67,6 +69,9 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    const marketplaceResponse = await handleBusinessListingRequest(request, env, { allowedOrigins: ALLOWED_ORIGINS });
+    if (marketplaceResponse) return marketplaceResponse;
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
@@ -198,6 +203,48 @@ export default {
 
     if (url.pathname === "/api/founder/logout" && request.method === "GET") {
       return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
+    }
+
+    if (url.pathname === "/api/founder/business-listings/pending" && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace database is not connected." }, 503, origin);
+      try {
+        const listings = await listPendingBusinessListings(env.TRAPA_DB_POOL);
+        return json({ listings }, 200, origin);
+      } catch {
+        return json({ error: "The moderation queue is temporarily unavailable." }, 503, origin);
+      }
+    }
+
+    const moderationMatch = url.pathname.match(/^\/api\/founder\/business-listings\/(\d+)\/(approve|reject|suspend|reinstate)$/);
+    if (moderationMatch && request.method === "POST") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace database is not connected." }, 503, origin);
+      let payload = {};
+      try {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 4096) return json({ error: "Request is too large." }, 413, origin);
+        if (request.body) {
+          const textBody = await request.text();
+          if (new TextEncoder().encode(textBody).byteLength > 4096) return json({ error: "Request is too large." }, 413, origin);
+          payload = textBody ? JSON.parse(textBody) : {};
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Invalid body");
+        }
+      } catch {
+        return json({ error: "Send valid moderation details." }, 400, origin);
+      }
+      const actor = await session();
+      try {
+        const result = await moderateBusinessListing(env.TRAPA_DB_POOL, moderationMatch[1], moderationMatch[2], {
+          actor: actor.login,
+          note: payload.note
+        });
+        return result ? json({ listing: result }, 200, origin) : json({ error: "Listing not found or its status has changed." }, 404, origin);
+      } catch (error) {
+        if (error instanceof TypeError) return json({ error: error.message }, 400, origin);
+        return json({ error: "The moderation action could not be completed." }, 503, origin);
+      }
     }
 
     if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {

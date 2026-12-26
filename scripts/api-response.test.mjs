@@ -3,17 +3,10 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const match = html.match(/async function readApiJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}\n(?=askAiButton\.addEventListener)/);
-if (!match) {
-  throw new Error("Could not find the production readApiJson helper in index.html");
-}
-const readApiJson = runInNewContext("(" + match[0] + ")", {
-  TextDecoder,
-  Uint8Array,
-  JSON,
-  Error,
-});
+const html = readFileSync(new URL("../marketplace.html", import.meta.url), "utf8");
+const match = html.match(/async function readMarketplaceJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}\n(?=const form)/);
+if (!match) throw new Error("Could not find the production readMarketplaceJson helper in marketplace.html");
+const readMarketplaceJson = runInNewContext("(" + match[0] + ")", { TextDecoder, Uint8Array, JSON, Error });
 
 function streamedResponse(chunks) {
   let index = 0;
@@ -38,19 +31,18 @@ function streamedResponse(chunks) {
   };
 }
 
-test("parses a normal streamed JSON response", async () => {
-  const bytes = new TextEncoder().encode('{"answer":"Safe result"}');
-  const stream = streamedResponse([bytes.slice(0, 8), bytes.slice(8)]);
-  assert.equal(JSON.stringify(await readApiJson(stream.response)), JSON.stringify({ answer: "Safe result" }));
+test("parses a normal streamed marketplace JSON response", async () => {
+  const bytes = new TextEncoder().encode('{"businesses":[{"business_name":"Example Shop"}]}');
+  const stream = streamedResponse([bytes.slice(0, 12), bytes.slice(12)]);
+  assert.deepEqual(JSON.parse(JSON.stringify(await readMarketplaceJson(stream.response))), {
+    businesses: [{ business_name: "Example Shop" }],
+  });
   assert.deepEqual(stream.state(), { cancelled: false, released: true });
 });
 
-test("cancels an oversized response before parsing it", async () => {
+test("cancels an oversized marketplace response before parsing it", async () => {
   const stream = streamedResponse([new Uint8Array(9)]);
-  await assert.rejects(
-    readApiJson(stream.response, 8),
-    /too large to process safely/,
-  );
+  await assert.rejects(readMarketplaceJson(stream.response, 8), /too large to process safely/);
   assert.deepEqual(stream.state(), { cancelled: true, released: true });
 });
 
@@ -58,18 +50,15 @@ test("fails closed when streaming is unavailable without reading the full body",
   let textCalled = false;
   const response = {
     body: null,
-    async text() {
-      textCalled = true;
-      return '{"unsafe":"unbounded"}';
-    },
+    async text() { textCalled = true; return '{"unsafe":"unbounded"}'; },
   };
-  await assert.rejects(readApiJson(response), /could not be safely processed/);
+  await assert.rejects(readMarketplaceJson(response), /could not be safely processed/);
   assert.equal(textCalled, false);
 });
 
 test("returns an empty object for invalid JSON", async () => {
   const stream = streamedResponse([new TextEncoder().encode("not-json")]);
-  assert.equal(JSON.stringify(await readApiJson(stream.response)), "{}");
+  assert.equal(JSON.stringify(await readMarketplaceJson(stream.response)), "{}");
 });
 
 test("releases the stream lock when reading fails", async () => {
@@ -85,7 +74,7 @@ test("releases the stream lock when reading fails", async () => {
       },
     },
   };
-  await assert.rejects(readApiJson(response), /stream interrupted/);
+  await assert.rejects(readMarketplaceJson(response), /stream interrupted/);
   assert.equal(released, true);
 });
 
@@ -102,9 +91,6 @@ test("keeps the size-limit error safe when stream cancellation fails", async () 
       },
     },
   };
-  await assert.rejects(
-    readApiJson(response, 8),
-    /too large to process safely/,
-  );
+  await assert.rejects(readMarketplaceJson(response, 8), /too large to process safely/);
   assert.equal(released, true);
 });
