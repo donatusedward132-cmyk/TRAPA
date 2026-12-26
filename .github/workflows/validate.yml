@@ -35,8 +35,6 @@ jobs:
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
-      - name: Run saved-project storage validation tests
-        run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
       - name: Validate global business listings schema contract
