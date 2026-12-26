@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Private TRAPA Business Store Builder account and store management preview.">
+<meta name="trapa-api-origin" content="">
+<title>Business account · TRAPA</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#10243b;--line:#29445f;--cyan:#55d9e8;--muted:#afc0d4;--white:#f4f7fc}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#143653 0,transparent 38%),var(--bg);color:var(--white);font:16px/1.55 system-ui,sans-serif}.wrap{width:min(960px,calc(100% - 32px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}.brand{font-weight:950;letter-spacing:.16em;color:var(--cyan);font-size:1.3rem}.brand span{color:white}.tag{font-size:.78rem;color:#ffe0a3;border:1px solid #806a3b;border-radius:99px;padding:5px 10px}.hero{padding:34px 0 18px}.eyebrow{color:var(--cyan);font-size:.75rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.08;margin:8px 0}.muted{color:var(--muted)}.panel{background:linear-gradient(145deg,#102a45,var(--panel));border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}.panel h2{margin:0 0 8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.field{margin:12px 0}.field label{display:block;font-weight:700;margin:0 0 6px}.field input,.field textarea,.field select{width:100%;padding:12px;border-radius:9px;border:1px solid #38536d;background:#071426;color:white;font:inherit}.field textarea{min-height:82px}.btn{padding:11px 16px;border-radius:9px;border:1px solid #38536d;background:#203b58;color:white;font:inherit;font-weight:800;cursor:pointer}.btn.primary{background:var(--cyan);color:#061522;border-color:var(--cyan)}.btn:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.notice{border-left:3px solid #d5aa54;padding:12px 14px;background:#241f16;color:#f0dfba;border-radius:6px}.status{min-height:24px;margin-top:10px;color:var(--cyan)}.store{border:1px solid var(--line);border-radius:12px;padding:15px;margin:10px 0;background:#091a2d}.store h3{margin:0 0 4px}.pill{display:inline-block;border:1px solid #45627e;border-radius:99px;padding:2px 9px;font-size:.75rem;color:var(--muted)}.hidden{display:none!important}a{color:var(--cyan)}:focus-visible{outline:3px solid white;outline-offset:3px}footer{padding:24px 0;color:var(--muted);font-size:.85rem}@media(max-width:600px){.top{align-items:flex-start;gap:10px;flex-direction:column}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="../" aria-label="TRAPA home">TRA<span>PA</span></a><span class="tag">BUSINESS ACCOUNT · PREVIEW</span></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Your business workspace</div><h1>Manage your online store.</h1><p class="muted">Sign in with an email link to create a store, update its details and add products. Each account can only manage its own stores.</p></section>
+<div class="notice"><strong>Development preview:</strong> This screen is not connected to the live service. Account email delivery, database migration and browser cookie compatibility still need configuration and testing. Do not enter sensitive customer or payment information here.</div>
+<section id="signin" class="panel">
+<h2>Sign in to TRAPA</h2><p class="muted">We will send a one-time sign-in link to your email. The link expires after 15 minutes.</p>
+<form id="signin-form"><div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div><button class="btn primary" id="signin-button" type="submit">Send sign-in link</button></form>
+<p id="signin-status" class="status" role="status" aria-live="polite"></p>
+</section>
+<section id="workspace" class="hidden">
+<div class="panel"><div class="grid"><div><h2>Your stores</h2><p class="muted">Only stores owned by your signed-in account appear here.</p></div><div class="actions"><button class="btn" id="refresh" type="button">Refresh stores</button><button class="btn" id="signout" type="button">Sign out</button></div></div><div id="stores" aria-live="polite"></div></div>
+<div class="panel"><h2>Create a store</h2><form id="store-form">
+<div class="field"><label for="store-name">Store name</label><input id="store-name" maxlength="100" required placeholder="e.g. Harbour & Hearth"></div>
+<div class="field"><label for="store-description">Short description</label><textarea id="store-description" maxlength="2000" placeholder="What do you sell?"></textarea></div>
+<div class="field"><label for="contact-method">Customer contact method</label><select id="contact-method"><option value="enquiry">Enquiry</option><option value="whatsapp">WhatsApp (contact details configured later)</option><option value="email">Email (contact details configured later)</option><option value="phone">Phone (contact details configured later)</option></select></div>
+<button class="btn primary" type="submit">Create draft store</button></form><p id="store-status" class="status" role="status" aria-live="polite"></p></div>
+<div class="panel"><h2>Add a product</h2><p class="muted">Choose one of your draft stores first. Prices are saved as integer cents; no payment is taken.</p><form id="product-form">
+<div class="field"><label for="product-store">Store</label><select id="product-store" required><option value="">Select a store</option></select></div>
+<div class="grid"><div class="field"><label for="product-name">Product name</label><input id="product-name" maxlength="120" required></div><div class="field"><label for="product-price">Price (ZAR)</label><input id="product-price" type="number" min="0" max="1000000000" step="0.01" required placeholder="99.00"></div></div>
+<div class="field"><label for="product-description">Description</label><textarea id="product-description" maxlength="2000"></textarea></div>
+<button class="btn primary" type="submit">Add product</button></form><p id="product-status" class="status" role="status" aria-live="polite"></p><div id="product-list" aria-live="polite"></div></div>
+</section>
+</main>
+<footer class="wrap">TRAPA Digital · Business Store Builder · <a href="./">Back to service overview</a></footer>
+<script>
+(() => {
+  const apiOrigin = document.querySelector('meta[name="trapa-api-origin"]').content.trim().replace(/\/$/, "");
+  const $ = id => document.getElementById(id);
+  const state = { stores: [] };
+  const message = (id, text) => { $(id).textContent = text; };
+  const configured = () => /^https:\/\//.test(apiOrigin);
+  async function api(path, options = {}) {
+    if (!configured()) throw new Error("The TRAPA API address has not been configured for this preview.");
+    const response = await fetch(apiOrigin + path, { credentials: "include", ...options, headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) } });
+    let data = {};
+    try { data = await response.json(); } catch { /* use generic response below */ }
+    if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+    return data;
+  }
+  function showWorkspace() { $("signin").classList.add("hidden"); $("workspace").classList.remove("hidden"); }
+  function showSignin() { $("workspace").classList.add("hidden"); $("signin").classList.remove("hidden"); }
+  function renderStores() {
+    const root = $("stores"); root.replaceChildren();
+    const picker = $("product-store"); picker.replaceChildren(new Option("Select a store", ""));
+    if (!state.stores.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No stores yet. Create your first draft store below."; root.append(p); return; }
+    for (const store of state.stores) {
+      const card = document.createElement("article"); card.className = "store";
+      const heading = document.createElement("h3"); heading.textContent = store.display_name;
+      const detail = document.createElement("p"); detail.className = "muted"; detail.textContent = store.description || "No description added.";
+      const meta = document.createElement("p"); const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = store.status; meta.append(pill);
+      const slug = document.createElement("p"); slug.className = "muted"; slug.textContent = "Store address slug: " + store.slug;
+      const publicLink = document.createElement("a"); publicLink.href = "./store.html?slug=" + encodeURIComponent(store.slug); publicLink.textContent = "Open public storefront"; publicLink.hidden = store.status !== "published";
+      const actions = document.createElement("div"); actions.className = "actions";
+      const publish = document.createElement("button"); publish.type = "button"; publish.className = "btn"; publish.textContent = store.status === "published" ? "Already published" : "Publish store";
+      publish.disabled = store.status === "published" || store.status === "suspended";
+      publish.addEventListener("click", async () => { publish.disabled = true; try { await api("/api/business/stores/" + encodeURIComponent(store.id), { method: "PATCH", body: JSON.stringify({ displayName: store.display_name, description: store.description || "", status: "published" }) }); await loadStores(); message("store-status", "Store published."); } catch (error) { publish.disabled = false; message("store-status", error.message); } });
+      const inbox = document.createElement("button"); inbox.type = "button"; inbox.className = "btn"; inbox.textContent = "View customer enquiries";
+      const inboxPanel = document.createElement("div"); inboxPanel.className = "enquiry-inbox";
+      inbox.addEventListener("click", () => loadEnquiries(store.id, inboxPanel, inbox));
+      actions.append(publish, inbox); card.append(heading, detail, meta, slug, publicLink, actions, inboxPanel); root.append(card);
+      picker.add(new Option(store.display_name + " (" + store.status + ")", store.id));
+    }
+  }
+  async function loadEnquiries(storeId, root, button) {
+    root.replaceChildren();
+    const loading = document.createElement("p"); loading.className = "muted"; loading.textContent = "Loading private enquiries…"; root.append(loading);
+    button.disabled = true;
+    try {
+      const data = await api("/api/business/stores/" + encodeURIComponent(storeId) + "/enquiries");
+      root.replaceChildren();
+      const enquiries = Array.isArray(data.enquiries) ? data.enquiries : [];
+      if (!enquiries.length) { const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "No customer enquiries have arrived for this store yet."; root.append(empty); return; }
+      for (const enquiry of enquiries) {
+        const card = document.createElement("article"); card.className = "store";
+        const heading = document.createElement("h4"); heading.textContent = "Enquiry " + (enquiry.public_reference || enquiry.id);
+        const date = document.createElement("p"); date.className = "muted";
+        const parsedDate = new Date(enquiry.created_at);
+        date.textContent = (Number.isNaN(parsedDate.getTime()) ? "Date unavailable" : parsedDate.toLocaleString()) + " · " + (enquiry.status || "new");
+        const contact = document.createElement("p"); contact.textContent = "Customer contact: " + (enquiry.customer_contact || "Not provided");
+        const customer = document.createElement("p"); customer.textContent = "Customer name: " + (enquiry.customer_name || "Not provided");
+        const messageText = document.createElement("p"); messageText.textContent = "Message: " + (enquiry.message || "No message");
+        card.append(heading, date, customer, contact, messageText);
+        if (Array.isArray(enquiry.items) && enquiry.items.length) {
+          const itemsHeading = document.createElement("p"); itemsHeading.textContent = "Requested products:";
+          const list = document.createElement("ul");
+          for (const item of enquiry.items) {
+            const li = document.createElement("li");
+            const quantity = Number.isSafeInteger(Number(item.quantity)) ? Number(item.quantity) : 1;
+            const amount = Number(item.unit_price_minor);
+            const price = Number.isSafeInteger(amount) ? " · " + (item.currency || "") + " " + (amount / 100).toFixed(2) : "";
+            li.textContent = (item.product_name || "Product") + " × " + quantity + price;
+            list.append(li);
+          }
+          card.append(itemsHeading, list);
+        }
+        root.append(card);
+      }
+    } catch (error) {
+      root.replaceChildren();
+      const failure = document.createElement("p"); failure.className = "muted"; failure.textContent = error.message || "Enquiries could not be loaded."; root.append(failure);
+    } finally { button.disabled = false; }
+  }
+  async function loadProducts(storeId) {
+    const root = $("product-list"); root.replaceChildren();
+    if (!storeId) return;
+    const data = await api("/api/business/stores/" + encodeURIComponent(storeId) + "/products");
+    const heading = document.createElement("h3"); heading.textContent = "Products in this store"; root.append(heading);
+    if (!Array.isArray(data.products) || !data.products.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No products added yet."; root.append(p); return; }
+    for (const product of data.products) {
+      const row = document.createElement("p"); row.className = "store";
+      const price = (Number(product.price_minor) / 100).toFixed(2);
+      row.textContent = product.name + " — " + product.currency + " " + price + " · " + product.status;
+      root.append(row);
+    }
+  }
+  async function loadStores() { const data = await api("/api/business/stores"); state.stores = Array.isArray(data.stores) ? data.stores : []; renderStores(); if ($("product-store").value) await loadProducts($("product-store").value); }
+  $("product-store").addEventListener("change", () => loadProducts($("product-store").value).catch(error => message("product-status", error.message)));
+  $("signin-form").addEventListener("submit", async event => { event.preventDefault(); const button = $("signin-button"); button.disabled = true; message("signin-status", "Sending request…"); try { const data = await api("/api/account/sign-in", { method: "POST", body: JSON.stringify({ email: $("email").value.trim() }) }); message("signin-status", data.message || "If the address can receive sign-in email, a link will arrive shortly."); } catch (error) { message("signin-status", error.message); } finally { button.disabled = false; } });
+  $("refresh").addEventListener("click", async () => { message("store-status", "Refreshing…"); try { await loadStores(); message("store-status", "Stores refreshed."); } catch (error) { message("store-status", error.message); if (/sign-in required/i.test(error.message)) showSignin(); } });
+  $("store-form").addEventListener("submit", async event => { event.preventDefault(); message("store-status", "Creating draft…"); try { const data = await api("/api/business/stores", { method: "POST", body: JSON.stringify({ displayName: $("store-name").value.trim(), description: $("store-description").value.trim(), contactMethod: $("contact-method").value }) }); $("store-form").reset(); await loadStores(); message("store-status", data.store ? "Draft store created." : "Store request completed."); } catch (error) { message("store-status", error.message); } });
+  $("product-form").addEventListener("submit", async event => { event.preventDefault(); const price = Number($("product-price").value); if (!Number.isFinite(price) || price < 0 || price > 1000000000) { message("product-status", "Enter a valid price."); return; } message("product-status", "Adding product…"); try { const storeId = $("product-store").value; await api("/api/business/stores/" + encodeURIComponent(storeId) + "/products", { method: "POST", body: JSON.stringify({ name: $("product-name").value.trim(), description: $("product-description").value.trim(), priceMinor: Math.round(price * 100), currency: "ZAR" }) }); $("product-name").value = ""; $("product-price").value = ""; $("product-description").value = ""; await loadProducts(storeId); message("product-status", "Product added to the selected store."); } catch (error) { message("product-status", error.message); } });
+  $("signout").addEventListener("click", async () => { try { await api("/api/account/sign-out", { method: "POST", body: "{}" }); message("signin-status", "You have signed out."); showSignin(); } catch (error) { message("store-status", error.message); } });
+  if (new URLSearchParams(location.search).get("account") === "verified") { showWorkspace(); loadStores().catch(error => { message("store-status", error.message); if (/sign-in required/i.test(error.message)) showSignin(); }); }
+})();
+</script>
+</body>
+</html>

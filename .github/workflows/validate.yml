@@ -21,6 +21,10 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: node --check worker/index.js
+      - name: Check store repository syntax
+        run: node --check worker/store-repository.js
+      - name: Test store repository ownership and validation
+        run: node --test worker/store-repository.test.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Check website JavaScript syntax
@@ -39,6 +43,10 @@ jobs:
         run: node --test worker/account-security.test.js
       - name: Validate encrypted push subscription schema
         run: node --test scripts/push-schema.test.mjs
+      - name: Validate business store schema safety
+        run: node --test scripts/store-builder-schema.test.mjs
+      - name: Validate business store prototype pages
+        run: node --test scripts/store-builder-html.test.mjs
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
@@ -50,6 +58,11 @@ jobs:
           test -s sw.js
           test -s icon.svg
           test -s worker/index.js
+          test -s worker/migrations/003_business_store_builder.sql
+          test -s business-store-builder/index.html
+          test -s business-store-builder/demo.html
+          test -s business-store-builder/account.html
+          test -s business-store-builder/store.html
           test -s worker/wrangler.toml
           node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')); if (!m.name || !m.short_name || !m.start_url || !m.scope || m.display !== 'standalone' || !Array.isArray(m.icons) || !m.icons.some(i => i.sizes.includes('192x192')) || !m.icons.some(i => i.sizes.includes('512x512')) || m.icons.some(i => !fs.existsSync(i.src))) throw new Error('Invalid or incomplete PWA manifest');"
           node --input-type=module -e "import fs from 'node:fs'; const sw=fs.readFileSync('sw.js','utf8'); for (const asset of ['./','./index.html','./manifest.webmanifest','./icon.svg']) if (!sw.includes(asset)) throw new Error('Offline shell is missing '+asset);"

@@ -973,3 +973,264 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+test("public storefront reads fail closed when database is not configured", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/public/stores/sample-shop", {
+    headers: { Origin: origin }
+  }), {});
+  assert.equal(response.status, 503);
+});
+
+test("public storefront returns only a published catalogue", async () => {
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (calls.length === 1) return { rows: [{ id: "7", slug: "sample-shop", display_name: "Sample Shop", description: "A sample", contact_method: "enquiry" }] };
+      return { rows: [{ id: "11", name: "Mug", description: "Stoneware mug", price_minor: 9500, currency: "ZAR" }] };
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/public/stores/sample-shop", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.slug, "sample-shop");
+  assert.equal(body.products[0].price_minor, 9500);
+  assert.equal("image_key" in body.products[0], false);
+  assert.match(calls[0].sql, /status = 'published'/);
+  assert.match(calls[1].sql, /status = 'active'/);
+});
+
+test("public storefront does not reveal unpublished or unknown stores", async () => {
+  const pool = {
+    async query() { return { rows: [] }; },
+    async connect() { throw new Error("not used"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/public/stores/hidden-shop", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Store not found." });
+});
+
+
+test("business store management rejects requests without an account session before database access", async () => {
+  let queries = 0;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "GET"
+  }), { TRAPA_DB_POOL: { query: async () => { queries++; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queries, 0);
+});
+
+test("business store management requires a trusted origin for state-changing requests", async () => {
+  let queries = 0;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "POST", headers: { "Content-Type": "application/json", Cookie: "__Host-trapa_session=" + "A".repeat(43) },
+    body: JSON.stringify({ displayName: "Sample Shop" })
+  }), { TRAPA_DB_POOL: { query: async () => { queries++; throw new Error("must not query"); } } });
+  assert.equal(response.status, 403);
+  assert.equal(queries, 0);
+});
+
+test("authenticated business owner can create a store through the session-protected API", async () => {
+  const { createOpaqueToken, hashOpaqueToken, formatSessionCookie } = await import("./account-security.js");
+  const token = createOpaqueToken();
+  const digest = await hashOpaqueToken(token);
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) {
+        return { rows: [{ id: "42", email: "owner@example.com", expires_at: new Date(Date.now() + 60000).toISOString() }] };
+      }
+      if (sql.includes("INSERT INTO trapa_stores")) {
+        return { rows: [{ id: "5", slug: "sample-shop", display_name: "Sample Shop", status: "draft" }] };
+      }
+      throw new Error("Unexpected SQL: " + sql);
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  // The account repository query selects the joined user/session row. The
+  // digest assertion confirms the cookie is hashed before reaching PostgreSQL.
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "POST",
+    headers: {
+      Origin: "https://donatusedward132-cmyk.github.io",
+      "Content-Type": "application/json",
+      Cookie: formatSessionCookie(token)
+    },
+    body: JSON.stringify({ displayName: "Sample Shop", slug: "Sample Shop" })
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).store.slug, "sample-shop");
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /token_hash = \$1/);
+  assert.equal(calls[0].params[0], "\\x" + digest);
+  assert.deepEqual(calls[1].params, ["42", "sample-shop", "Sample Shop", "", "enquiry"]);
+});
+
+
+test("business API CORS preflight permits credentialed PATCH requests from the TRAPA site", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores/5", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://donatusedward132-cmyk.github.io",
+      "Access-Control-Request-Method": "PATCH",
+      "Access-Control-Request-Headers": "content-type"
+    }
+  }), {});
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://donatusedward132-cmyk.github.io");
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /PATCH/);
+});
+
+
+test("customer sign-in fails closed until email delivery, database, and rate limiting are configured", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com" })
+  }), {});
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /not configured/);
+});
+
+test("customer sign-in requires a trusted origin before creating an account challenge", async () => {
+  let databaseCalled = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com" })
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseCalled = true; throw new Error("must not connect"); }, query: async () => { databaseCalled = true; } },
+    TRAPA_EMAIL_DELIVERY: { fetch: async () => new Response(null, { status: 200 }) },
+    TRAPA_PUBLIC_API_ORIGIN: "https://trapa-api.example",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(databaseCalled, false);
+});
+
+test("customer sign-in sends a one-time link privately and never returns its token", async () => {
+  const dbCalls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params = []) {
+          dbCalls.push({ sql, params });
+          if (sql.includes("INSERT INTO trapa_users")) return { rows: [{ id: 42 }], rowCount: 1 };
+          return { rows: [], rowCount: 1 };
+        },
+        release() {}
+      };
+    },
+    async query() { throw new Error("unexpected pool query"); }
+  };
+  let sent;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.10" },
+    body: JSON.stringify({ email: "Owner@Example.com" })
+  }), {
+    TRAPA_DB_POOL: pool,
+    TRAPA_EMAIL_DELIVERY: { fetch: async request => { sent = JSON.parse(await request.text()); return new Response(null, { status: 202 }); } },
+    TRAPA_PUBLIC_API_ORIGIN: "https://trapa-api.example",
+    TRAPA_RATE_LIMITER: { limit: async ({ key }) => { assert.ok(/account-signin-ip:192.0.2.10|account-signin-email:owner@example.com/.test(key)); return { success: true }; } }
+  });
+  assert.equal(response.status, 202);
+  assert.equal((await response.json()).accepted, true);
+  assert.equal(sent.to, "owner@example.com");
+  assert.match(sent.text, /api\/account\/verify\?token=[A-Za-z0-9_-]{43}/);
+  assert.equal(JSON.stringify(sent).includes("Owner@Example.com"), false);
+  assert.ok(dbCalls.some(call => call.sql.includes("INSERT INTO trapa_auth_challenges")));
+  assert.equal(dbCalls.some(call => call.params.some(value => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value))), false);
+});
+
+
+test("customer sign-in enforces its streamed request limit without Content-Length", async () => {
+  let databaseCalled = false;
+  const oversized = JSON.stringify({ email: "owner@example.com", extra: "x".repeat(3000) });
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(oversized));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: stream,
+    duplex: "half"
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseCalled = true; throw new Error("must not connect"); }, query: async () => { databaseCalled = true; } },
+    TRAPA_EMAIL_DELIVERY: { fetch: async () => new Response(null, { status: 200 }) },
+    TRAPA_PUBLIC_API_ORIGIN: "https://trapa-api.example",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 413);
+  assert.equal(databaseCalled, false);
+});
+
+test("business owner routes reject oversized streamed JSON before store writes", async () => {
+  const { createOpaqueToken, formatSessionCookie } = await import("./account-security.js");
+  const token = createOpaqueToken();
+  let storeWrite = false;
+  const pool = {
+    async query(sql) {
+      if (sql.includes("FROM trapa_sessions")) return { rows: [{ id: "42", email: "owner@example.com", expires_at: new Date(Date.now() + 60000).toISOString() }] };
+      if (sql.includes("INSERT INTO trapa_stores")) storeWrite = true;
+      throw new Error("Unexpected SQL: " + sql);
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  const body = JSON.stringify({ displayName: "Sample Shop", extra: "x".repeat(14000) });
+  const stream = new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode(body)); controller.close(); }
+  });
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", Cookie: formatSessionCookie(token) },
+    body: stream,
+    duplex: "half"
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 413);
+  assert.equal(storeWrite, false);
+});
+
+
+test("merchant enquiry inbox requires a verified session and scopes the query to the owner", async () => {
+  const { createOpaqueToken, formatSessionCookie } = await import("./account-security.js");
+  const token = createOpaqueToken();
+  const calls = [];
+  const pool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (sql.includes("FROM trapa_sessions")) return { rows: [{ id: "42", email: "owner@example.com", expires_at: new Date(Date.now() + 60000).toISOString() }] };
+      if (sql.includes("FROM trapa_store_enquiries")) return { rows: [{ id: "11", public_reference: "opaque-reference", customer_contact: "customer@example.com", items: [] }] };
+      throw new Error("Unexpected SQL: " + sql);
+    },
+    async connect() { throw new Error("not used"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores/5/enquiries", {
+    headers: { Origin: origin, Cookie: formatSessionCookie(token) }
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.enquiries[0].id, "11");
+  assert.match(calls[1].sql, /s\.owner_user_id = \$2/);
+  assert.deepEqual(calls[1].params, ["5", "42"]);
+});
+
+test("merchant enquiry inbox rejects unauthenticated requests before querying enquiries", async () => {
+  let queryCount = 0;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/business/stores/5/enquiries", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { query: async () => { queryCount++; throw new Error("must not query"); } } });
+  assert.equal(response.status, 401);
+  assert.equal(queryCount, 0);
+});

@@ -1,3 +1,6 @@
+import { getPublishedStoreBySlug, createStore, listStoresForOwner, updateStoreForOwner, createStoreProduct, listStoreProductsForOwner, listStoreEnquiriesForOwner } from "./store-repository.js";
+import { createSignInChallenge, verifySignInChallenge, findActiveAccountSession, revokeAccountSession } from "./account-repository.js";
+import { normalizeEmail, formatSessionCookie, formatExpiredSessionCookie, readSessionCookie } from "./account-security.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -41,7 +44,8 @@ async function readJsonLimited(response, maxBytes = 262144) {
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "null",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+    "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Headers": "Content-Type",
     "Vary": "Origin",
     "Cache-Control": "no-store",
@@ -57,6 +61,36 @@ function json(data, status, origin) {
   });
 }
 
+async function readRequestJsonLimited(request, maxBytes) {
+  const declared = Number(request.headers.get("Content-Length") || 0);
+  if (declared > maxBytes) throw new RangeError("Request is too large");
+  const reader = request.body?.getReader();
+  if (!reader) throw new TypeError("Request body is missing");
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new RangeError("Request is too large");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -67,6 +101,149 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    // Public storefront reads expose only published store and active catalogue data.
+    const publicStoreMatch = url.pathname.match(/^\/api\/public\/stores\/([a-z0-9-]{3,64})$/);
+    if (publicStoreMatch && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Storefront service is not available yet." }, 503, origin);
+      try {
+        const store = await getPublishedStoreBySlug(env.TRAPA_DB_POOL, publicStoreMatch[1]);
+        if (!store) return json({ error: "Store not found." }, 404, origin);
+        return json(store, 200, origin);
+      } catch {
+        return json({ error: "Storefront data could not be loaded." }, 503, origin);
+      }
+    }
+
+    // Customer email-link authentication. Email delivery is deliberately delegated
+    // to a private service binding; no provider secrets or raw challenge tokens are
+    // exposed to the browser or written to application logs.
+    if (url.pathname === "/api/account/sign-in" && request.method === "POST") {
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
+      if (!env.TRAPA_DB_POOL || !env.TRAPA_EMAIL_DELIVERY || !env.TRAPA_RATE_LIMITER || env.TRAPA_PUBLIC_API_ORIGIN !== url.origin) {
+        return json({ error: "Secure account sign-in is not configured yet." }, 503, origin);
+      }
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      let body;
+      try {
+        const type = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+        if (type !== "application/json") return json({ error: "Submit your email as JSON." }, 415, origin);
+        body = await readRequestJsonLimited(request, 2048);
+      } catch (error) {
+        if (error instanceof RangeError) return json({ error: "Request is too large." }, 413, origin);
+        return json({ error: "Enter a valid email address." }, 400, origin);
+      }
+      const email = normalizeEmail(body?.email);
+      if (!email) return json({ error: "Enter a valid email address." }, 400, origin);
+      try {
+        const [ipRate, emailRate] = await Promise.all([
+          env.TRAPA_RATE_LIMITER.limit({ key: "account-signin-ip:" + ip }),
+          env.TRAPA_RATE_LIMITER.limit({ key: "account-signin-email:" + email })
+        ]);
+        if (!ipRate.success || !emailRate.success) return json({ error: "Too many attempts. Please wait and try again." }, 429, origin);
+      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin); }
+      try {
+        const challenge = await createSignInChallenge(env.TRAPA_DB_POOL, email);
+        const verifyUrl = new URL("/api/account/verify", env.TRAPA_PUBLIC_API_ORIGIN);
+        verifyUrl.searchParams.set("token", challenge.token);
+        const delivery = await env.TRAPA_EMAIL_DELIVERY.fetch(new Request("https://trapa-email.internal/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to: challenge.email,
+            subject: "Your TRAPA sign-in link",
+            text: "Use this secure link to sign in to TRAPA. It expires in 15 minutes and can be used once: " + verifyUrl.toString(),
+            html: "<p>Use this secure link to sign in to TRAPA.</p><p><a href=\"" + verifyUrl.toString() + "\">Sign in to TRAPA</a></p><p>This link expires in 15 minutes and can be used once.</p>"
+          })
+        }));
+        if (!delivery.ok) return json({ error: "We could not send a sign-in link. Please try again later." }, 503, origin);
+        return json({ accepted: true, message: "If the address can receive TRAPA sign-in email, a link will arrive shortly." }, 202, origin);
+      } catch { return json({ error: "We could not send a sign-in link. Please try again later." }, 503, origin); }
+    }
+
+    if (url.pathname === "/api/account/verify" && request.method === "GET") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Account sign-in is not available yet." }, 503, origin);
+      const token = url.searchParams.get("token") || "";
+      try {
+        const verified = await verifySignInChallenge(env.TRAPA_DB_POOL, token);
+        const headers = new Headers({ Location: "https://donatusedward132-cmyk.github.io/TRAPA/business-store-builder/account.html?account=verified", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+        headers.append("Set-Cookie", formatSessionCookie(verified.sessionToken, verified.expiresInSeconds));
+        return new Response(null, { status: 302, headers });
+      } catch {
+        return new Response("This TRAPA sign-in link is invalid or expired. Request a new link from the TRAPA website.", {
+          status: 400,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
+        });
+      }
+    }
+
+    if (url.pathname === "/api/account/sign-out" && request.method === "POST") {
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "A trusted website origin is required." }, 403, origin);
+      const token = readSessionCookie(request.headers.get("Cookie") || "");
+      if (token && env.TRAPA_DB_POOL) {
+        try { await revokeAccountSession(env.TRAPA_DB_POOL, token); }
+        catch { return json({ error: "Sign-out could not be completed. Please try again." }, 503, origin); }
+      }
+      const response = json({ signedOut: true }, 200, origin);
+      response.headers.append("Set-Cookie", formatExpiredSessionCookie());
+      return response;
+    }
+
+    // Business-owner store management uses verified, server-side account sessions.
+    const businessRoute = url.pathname.match(/^\/api\/business\/stores(?:\/([1-9][0-9]*)(?:\/(products|enquiries))?)?$/);
+    if (businessRoute && ["GET", "POST", "PATCH"].includes(request.method)) {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Business store service is unavailable." }, 503, origin);
+      if (request.method !== "GET" && (!origin || !ALLOWED_ORIGINS.has(origin))) {
+        return json({ error: "A trusted website origin is required." }, 403, origin);
+      }
+      const rawSession = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!rawSession) return json({ error: "Business account sign-in required." }, 401, origin);
+      let account;
+      try { account = await findActiveAccountSession(env.TRAPA_DB_POOL, rawSession); }
+      catch { return json({ error: "Account session could not be verified." }, 503, origin); }
+      if (!account) return json({ error: "Business account sign-in required." }, 401, origin);
+
+      const storeId = businessRoute[1] || null;
+      const routeSection = businessRoute[2] || null;
+      const isProductsRoute = routeSection === "products";
+      const isEnquiriesRoute = routeSection === "enquiries";
+      let input = {};
+      if (request.method !== "GET") {
+        const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+        if (mediaType !== "application/json") return json({ error: "Submit details as JSON." }, 415, origin);
+        try {
+          input = await readRequestJsonLimited(request, 12000);
+        } catch (error) {
+          if (error instanceof RangeError) return json({ error: "Request is too large." }, 413, origin);
+          return json({ error: "Submit valid JSON details." }, 400, origin);
+        }
+      }
+      try {
+        if (!storeId && request.method === "GET") return json({ stores: await listStoresForOwner(env.TRAPA_DB_POOL, account.userId) }, 200, origin);
+        if (!storeId && request.method === "POST") {
+          const store = await createStore(env.TRAPA_DB_POOL, account.userId, input);
+          return store ? json({ store }, 201, origin) : json({ error: "Store could not be created." }, 400, origin);
+        }
+        if (storeId && isProductsRoute && request.method === "GET") {
+          return json({ products: await listStoreProductsForOwner(env.TRAPA_DB_POOL, account.userId, storeId) }, 200, origin);
+        }
+        if (storeId && isEnquiriesRoute && request.method === "GET") {
+          return json({ enquiries: await listStoreEnquiriesForOwner(env.TRAPA_DB_POOL, account.userId, storeId) }, 200, origin);
+        }
+        if (storeId && isProductsRoute && request.method === "POST") {
+          const product = await createStoreProduct(env.TRAPA_DB_POOL, account.userId, storeId, input);
+          return product ? json({ product }, 201, origin) : json({ error: "Store not found or unavailable." }, 404, origin);
+        }
+        if (storeId && !routeSection && request.method === "PATCH") {
+          const store = await updateStoreForOwner(env.TRAPA_DB_POOL, account.userId, storeId, input);
+          return store ? json({ store }, 200, origin) : json({ error: "Store not found." }, 404, origin);
+        }
+        return json({ error: "Method not allowed for this store route." }, 405, origin);
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof RangeError) return json({ error: error.message }, 400, origin);
+        return json({ error: "Business store request could not be completed." }, 503, origin);
+      }
+    }
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
