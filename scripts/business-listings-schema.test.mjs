@@ -46,3 +46,8 @@ test("listing moderation changes have an audit trail", () => {
   assert.match(sql, /listing_id BIGINT NOT NULL REFERENCES trapa_business_listings\(id\) ON DELETE RESTRICT/);
   assert.match(sql, /action IN \('created', 'updated', 'submitted', 'approved', 'rejected', 'suspended', 'reinstated', 'claimed'\)/);
 });
+
+test("verification method is restricted to documented evidence types", () => {
+  assert.match(sql, /CHECK \(verification_method IS NULL OR verification_method IN/);
+  assert.doesNotMatch(sql, /verification_method TEXT[^;]*DEFAULT/i);
+});
