@@ -58,7 +58,7 @@ test("fails closed when streaming is unavailable without reading the full body",
 
 test("returns an empty object for invalid JSON", async () => {
   const stream = streamedResponse([new TextEncoder().encode("not-json")]);
-  assert.deepEqual(await readMarketplaceJson(stream.response), {});
+  assert.equal(JSON.stringify(await readMarketplaceJson(stream.response)), "{}");
 });
 
 test("releases the stream lock when reading fails", async () => {
