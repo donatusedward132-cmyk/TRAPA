@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createBusinessDraft,
+  submitBusinessDraft,
+  listSellerBusinesses,
+  searchPublishedBusinesses
+} from "../worker/business-listing-repository.js";
+
+function fakePool(rows = []) {
+  const calls = [];
+  return { calls, async query(sql, params) { calls.push({ sql, params }); return { rows, rowCount: rows.length }; } };
+}
+
+test("seller can create a validated draft with parameterized SQL", async () => {
+  const pool = fakePool([{ id: "7", status: "draft" }]);
+  const row = await createBusinessDraft(pool, "12", {
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "za",
+    description: "Handmade bags", websiteUrl: "https://example.com"
+  });
+  assert.equal(row.status, "draft");
+  assert.match(pool.calls[0].sql, /VALUES \(\$1,\$2,\$3/);
+  assert.deepEqual(pool.calls[0].params.slice(0, 5), ["12", "Cape Bags", "cape-bags", "Handmade bags", "ZA"]);
+});
+
+test("draft validation rejects unsafe URLs and malformed identifiers", async () => {
+  const pool = fakePool();
+  await assert.rejects(() => createBusinessDraft(pool, "12", {
+    businessName: "Bad Link", slug: "bad-link", countryCode: "ZA", websiteUrl: "javascript:alert(1)"
+  }), /must start with http/);
+  await assert.rejects(() => createBusinessDraft(pool, "12", {
+    businessName: "Bad Slug", slug: "../admin", countryCode: "ZA"
+  }), /slug/);
+  assert.equal(pool.calls.length, 0);
+});
+
+test("seller submission only changes their own draft to pending review", async () => {
+  const pool = fakePool([{ id: "4", status: "pending_review" }]);
+  const row = await submitBusinessDraft(pool, "12", "4");
+  assert.equal(row.status, "pending_review");
+  assert.match(pool.calls[0].sql, /owner_user_id = \$2 AND status = 'draft'/);
+});
+
+test("seller list is owner-scoped and result limit is bounded", async () => {
+  const pool = fakePool([]);
+  await listSellerBusinesses(pool, "12", 1000);
+  assert.match(pool.calls[0].sql, /WHERE owner_user_id = \$1/);
+  assert.equal(pool.calls[0].params[1], 100);
+});
+
+test("public search exposes published listings only and bounds filters", async () => {
+  const pool = fakePool([]);
+  await searchPublishedBusinesses(pool, { query: "bag", countryCode: "za", categorySlug: "fashion", limit: 1000 });
+  assert.match(pool.calls[0].sql, /l.status = 'published'/);
+  assert.equal(pool.calls[0].params[1], "ZA");
+  assert.equal(pool.calls[0].params[3], 50);
+  await assert.rejects(() => searchPublishedBusinesses(pool, { countryCode: "ZAF" }), /country/);
+});
