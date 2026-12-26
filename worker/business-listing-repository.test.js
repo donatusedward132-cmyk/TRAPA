@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createBusinessDraft,
+  updateBusinessDraft,
   submitBusinessDraft,
   listSellerBusinesses,
   searchPublishedBusinesses
@@ -55,4 +56,23 @@ test("public search exposes published listings only and bounds filters", async (
   assert.equal(pool.calls[0].params[1], "ZA");
   assert.equal(pool.calls[0].params[3], 50);
   await assert.rejects(() => searchPublishedBusinesses(pool, { countryCode: "ZAF" }), /country/);
+});
+
+test("seller can update only their own unpublished draft", async () => {
+  const pool = fakePool([{ id: "7", business_name: "Cape Bags Updated", status: "draft" }]);
+  const row = await updateBusinessDraft(pool, "12", "7", {
+    businessName: "Cape Bags Updated", slug: "cape-bags-updated", countryCode: "GB",
+    description: "Updated business description", websiteUrl: "https://example.org"
+  });
+  assert.equal(row.status, "draft");
+  assert.ok(pool.calls[0].sql.includes("WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'"));
+  assert.deepEqual(pool.calls[0].params.slice(0, 6), ["7", "12", "Cape Bags Updated", "cape-bags-updated", "Updated business description", "GB"]);
+});
+
+test("seller draft update rejects invalid input before database access", async () => {
+  const pool = fakePool();
+  await assert.rejects(() => updateBusinessDraft(pool, "12", "7", {
+    businessName: "Bad", slug: "bad", countryCode: "GB", websiteUrl: "javascript:alert(1)"
+  }), /must start with http/);
+  assert.equal(pool.calls.length, 0);
 });

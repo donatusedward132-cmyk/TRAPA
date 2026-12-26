@@ -54,6 +54,26 @@ export async function createBusinessDraft(pool, ownerUserId, input) {
   return result.rows?.[0] || null;
 }
 
+
+export async function updateBusinessDraft(pool, ownerUserId, listingId, input) {
+  requirePool(pool);
+  if (ownerUserId == null || listingId == null) throw new TypeError("Seller and listing are required");
+  const listing = normalizeListing(input);
+  const result = await pool.query(
+    `UPDATE trapa_business_listings
+       SET business_name = $3, slug = $4, description = $5, country_code = $6,
+           city = $7, address = $8, public_email = $9, public_phone = $10,
+           website_url = $11, contact_url = $12, updated_at = NOW()
+     WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'
+     RETURNING id, business_name, slug, description, country_code, city,
+               status, verification_status, updated_at`,
+    [listingId, ownerUserId, listing.businessName, listing.slug, listing.description,
+      listing.countryCode, listing.city, listing.address, listing.publicEmail,
+      listing.publicPhone, listing.websiteUrl, listing.contactUrl]
+  );
+  return result.rows?.[0] || null;
+}
+
 export async function submitBusinessDraft(pool, ownerUserId, listingId) {
   requirePool(pool);
   if (ownerUserId == null || listingId == null) throw new TypeError("Seller and listing are required");

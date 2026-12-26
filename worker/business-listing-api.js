@@ -2,6 +2,7 @@ import { findActiveAccountSession } from "./account-repository.js";
 import { readSessionCookie } from "./account-security.js";
 import {
   createBusinessDraft,
+  updateBusinessDraft,
   listSellerBusinesses,
   searchPublishedBusinesses,
   submitBusinessDraft
@@ -46,7 +47,8 @@ export async function handleBusinessListingRequest(request, env, dependencies = 
   const isSearch = path === "/api/businesses/search" && request.method === "GET";
   const isSellerCollection = path === "/api/seller/businesses";
   const submitMatch = path.match(/^\/api\/seller\/businesses\/([1-9][0-9]*)\/submit$/);
-  if (!isSearch && !isSellerCollection && !submitMatch) return null;
+  const editMatch = path.match(/^\/api\/seller\/businesses\/([1-9][0-9]*)$/);
+  if (!isSearch && !isSellerCollection && !submitMatch && !editMatch) return null;
 
   if (!env.TRAPA_DB_POOL) return response({ error: "Business listings are not available yet." }, 503);
 
@@ -74,6 +76,12 @@ export async function handleBusinessListingRequest(request, env, dependencies = 
       const input = await readJson(request);
       const business = await createBusinessDraft(env.TRAPA_DB_POOL, session.userId, input);
       return response({ business }, 201);
+    }
+    if (editMatch && request.method === "PUT") {
+      const input = await readJson(request);
+      const business = await updateBusinessDraft(env.TRAPA_DB_POOL, session.userId, editMatch[1], input);
+      if (!business) return response({ error: "Draft not found, already submitted, or it does not belong to this seller." }, 404);
+      return response({ business });
     }
     if (submitMatch && request.method === "POST") {
       const business = await submitBusinessDraft(env.TRAPA_DB_POOL, session.userId, submitMatch[1]);

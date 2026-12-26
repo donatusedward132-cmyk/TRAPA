@@ -78,3 +78,28 @@ test("unmatched paths are left for the main worker router", async () => {
   const result = await handleBusinessListingRequest(request("/health"), {});
   assert.equal(result, null);
 });
+
+test("seller draft edit uses the authenticated account and returns 404 for another seller's listing", async () => {
+  const pool = poolWith((sql, params) => ({ rows: [], rowCount: 0 }));
+  const result = await handleBusinessListingRequest(
+    request("/api/seller/businesses/8", "PUT", {
+      businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+      description: "A business description long enough for validation."
+    }),
+    { TRAPA_DB_POOL: pool },
+    { findSession: async () => ({ userId: "42" }) }
+  );
+  assert.equal(result.status, 404);
+  assert.ok(pool.calls[0].sql.includes("WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'"));
+  assert.deepEqual(pool.calls[0].params.slice(0, 2), ["8", "42"]);
+});
+
+test("seller draft edit rejects requests without JSON content type", async () => {
+  const req = new Request("https://trapa.example/api/seller/businesses/8", {
+    method: "PUT", headers: { Cookie: "__Host-trapa_session=" + "A".repeat(43) }, body: "{}"
+  });
+  const result = await handleBusinessListingRequest(req, { TRAPA_DB_POOL: poolWith(() => ({ rows: [], rowCount: 0 })) }, {
+    findSession: async () => ({ userId: "42" })
+  });
+  assert.equal(result.status, 415);
+});
