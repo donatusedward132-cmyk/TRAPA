@@ -25,6 +25,10 @@ jobs:
         run: node --test worker/index.test.js
       - name: Check business listing repository syntax
         run: node --check worker/business-listing-repository.js
+      - name: Check business listing API syntax
+        run: node --check worker/business-listing-api.js
+      - name: Test authenticated seller listing API
+        run: node --test worker/business-listing-api.test.js
       - name: Test seller listing and public search repository
         run: node --test worker/business-listing-repository.test.js
       - name: Check website JavaScript syntax
