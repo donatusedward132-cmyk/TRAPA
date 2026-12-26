@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleBusinessListingRequest } from "./business-listing-api.js";
+
+function request(path, method = "GET", body, cookie = "__Host-trapa_session=" + "A".repeat(43)) {
+  return new Request("https://trapa.example" + path, {
+    method,
+    headers: {
+      Cookie: cookie,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" })
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+}
+
+function poolWith(handler) {
+  const calls = [];
+  return {
+    calls,
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return handler(sql, params);
+    }
+  };
+}
+
+test("public search exposes only published businesses and requires no seller session", async () => {
+  const pool = poolWith((sql, params) => ({ rows: [{ id: 4, business_name: "Cape Bags" }], rowCount: 1 }));
+  const result = await handleBusinessListingRequest(
+    request("/api/businesses/search?q=bag&country=ZA", "GET", undefined, ""),
+    { TRAPA_DB_POOL: pool }
+  );
+  assert.equal(result.status, 200);
+  assert.match((await result.text()), /Cape Bags/);
+  assert.match(pool.calls[0].sql, /l.status = 'published'/);
+  assert.deepEqual(pool.calls[0].params.slice(0, 2), ["bag", "ZA"]);
+});
+
+test("seller endpoints reject missing sessions", async () => {
+  const pool = poolWith(() => ({ rows: [], rowCount: 0 }));
+  const result = await handleBusinessListingRequest(
+    request("/api/seller/businesses", "GET", undefined, ""),
+    { TRAPA_DB_POOL: pool }
+  );
+  assert.equal(result.status, 401);
+  assert.equal(pool.calls.length, 0);
+});
+
+test("seller draft creation uses the authenticated account ID, not a client-supplied owner", async () => {
+  const pool = poolWith((sql, params) => ({ rows: [{ id: 8, business_name: "Cape Bags", status: "draft" }], rowCount: 1 }));
+  const result = await handleBusinessListingRequest(
+    request("/api/seller/businesses", "POST", {
+      businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+      ownerUserId: "attacker-controlled"
+    }),
+    { TRAPA_DB_POOL: pool },
+    { findSession: async () => ({ userId: "42" }) }
+  );
+  assert.equal(result.status, 201);
+  assert.equal(pool.calls[0].params[0], "42");
+  assert.equal(pool.calls[0].params[1], "Cape Bags");
+  assert.equal(pool.calls[0].sql.includes("ownerUserId"), false);
+});
+
+test("seller draft submission is scoped to the authenticated seller", async () => {
+  const pool = poolWith((sql, params) => ({ rows: [], rowCount: 0 }));
+  const result = await handleBusinessListingRequest(
+    request("/api/seller/businesses/8/submit", "POST"),
+    { TRAPA_DB_POOL: pool },
+    { findSession: async () => ({ userId: "42" }) }
+  );
+  assert.equal(result.status, 404);
+  assert.match(pool.calls[0].sql, /id = \$1 AND owner_user_id = \$2 AND status = 'draft'/);
+  assert.deepEqual(pool.calls[0].params, ["8", "42"]);
+});
+
+test("unmatched paths are left for the main worker router", async () => {
+  const result = await handleBusinessListingRequest(request("/health"), {});
+  assert.equal(result, null);
+});
