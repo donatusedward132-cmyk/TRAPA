@@ -1,3 +1,5 @@
+import { handleBusinessListingRequest } from "./business-listing-api.js";
+
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -67,6 +69,12 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    const businessListingResponse = await handleBusinessListingRequest(request, env);
+    if (businessListingResponse) return new Response(businessListingResponse.body, {
+      status: businessListingResponse.status,
+      headers: { ...Object.fromEntries(businessListingResponse.headers), ...corsHeaders(origin) }
+    });
 
     // Private founder area: GitHub OAuth is fail-closed until its credentials
     // and the founder allowlist are configured in the hosting environment.
