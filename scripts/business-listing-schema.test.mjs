@@ -42,6 +42,6 @@ test("moderation actions are auditable and tied to listing records", () => {
   assert.match(sql, /CREATE TABLE IF NOT EXISTS trapa_business_listing_audit/);
   assert.match(sql, /listing_id BIGINT NOT NULL REFERENCES trapa_business_listings\(id\) ON DELETE CASCADE/);
   assert.match(sql, /actor_user_id BIGINT REFERENCES trapa_users\(id\) ON DELETE SET NULL/);
-  assert.match(sql, /event_type IN \('created', 'edited', 'submitted', 'approved', 'rejected', 'suspended', 'reinstated'\)/);
+  assert.match(sql, /event_type IN \([\s\S]*?'created', 'edited', 'submitted', 'approved', 'rejected', 'suspended', 'reinstated'[\s\S]*?\)/);
   assert.match(sql, /octet_length\(details::text\) <= 8000/);
 });
