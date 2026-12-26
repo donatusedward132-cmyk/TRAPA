@@ -43,6 +43,28 @@
   const count = document.getElementById("result-count");
   const status = document.getElementById("service-status");
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  async function readApiJson(response,maxBytes=20000){
+    const declaredLength=Number(response.headers?.get("Content-Length")||0);
+    if(declaredLength>maxBytes) throw new Error("Response too large to process safely");
+    const reader=response.body?.getReader();
+    if(!reader) throw new Error("Response could not be safely processed");
+    const chunks=[]; let totalBytes=0;
+    try {
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        totalBytes+=value.byteLength;
+        if(totalBytes>maxBytes){
+          try { await reader.cancel(); } catch {}
+          throw new Error("Response too large to process safely");
+        }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes=new Uint8Array(totalBytes); let offset=0;
+    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return {}; }
+  }
   const link = (url, label) => {
     try { const parsed = new URL(url); if (!["http:","https:"].includes(parsed.protocol)) return ""; return '<a href="' + safe(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + safe(label) + '</a>'; }
     catch { return ""; }
@@ -67,7 +89,7 @@
       const params = new URLSearchParams(); if (q) params.set("q", q); if (country) params.set("country", country);
       const response = await fetch(API_BASE + "/api/businesses/search?" + params.toString(), {headers:{"Accept":"application/json"}});
       if (!response.ok) throw new Error("The listings service returned " + response.status + ".");
-      const data = await response.json();
+      const data = await readApiJson(response);
       render(Array.isArray(data.businesses) ? data.businesses : []);
       status.textContent = "Search connected successfully. Only approved, published business listings are shown.";
     } catch (error) {
