@@ -49,5 +49,5 @@ test("listing moderation changes have an audit trail", () => {
 
 test("verification method is restricted to documented evidence types", () => {
   assert.match(sql, /CHECK \(verification_method IS NULL OR verification_method IN/);
-  assert.doesNotMatch(sql, /verification_method TEXT[^;]*DEFAULT/i);
+  assert.match(sql, /verification_method TEXT\\s+CHECK/);
 });
