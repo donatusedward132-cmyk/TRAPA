@@ -53,6 +53,8 @@ test("creates a new listing as a draft owned by the authenticated user", async (
   assert.equal(row.owner_user_id, "42");
   assert.equal(row.listing_status, "draft");
   assert.match(pool.calls[0].sql, /INSERT INTO trapa_business_listings/);
+  assert.match(pool.calls[0].sql, /INSERT INTO trapa_business_listing_audit/);
+  assert.match(pool.calls[0].sql, /'created'/);
   assert.equal(pool.calls[0].params[0], "42");
 });
 
