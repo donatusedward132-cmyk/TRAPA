@@ -71,7 +71,7 @@ export async function updateBusinessListing(pool, ownerUserId, listingId, input)
     `UPDATE trapa_business_listings
        SET category_id = $3, business_name = $4, slug = $5, description = $6, country_code = $7,
            city = $8, region = $9, website_url = $10, contact_url = $11,
-           listing_status = 'draft', verification_status = 'unverified', verified_at = NULL,
+           listing_status = 'draft', verification_status = 'unverified', verification_method = NULL, verified_at = NULL,
            moderation_note = NULL, submitted_at = NULL, published_at = NULL, updated_at = NOW()
      WHERE id = $1 AND owner_user_id = $2 AND listing_status IN ('draft', 'rejected')
      RETURNING id, owner_user_id, category_id, business_name, slug, description, country_code, city, region, website_url, contact_url, listing_status, verification_status, created_at, updated_at`,
