@@ -208,7 +208,13 @@ export async function searchPublishedBusinesses(pool, { query = "", countryCode 
   const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 50) : 20;
   const result = await pool.query(
     `SELECT l.id, l.business_name, l.slug, l.description, l.country_code, l.city,
-            l.public_email, l.public_phone, l.website_url, l.contact_url, l.verification_status
+            l.public_email, l.public_phone, l.website_url, l.contact_url, l.verification_status,
+            COALESCE((
+              SELECT jsonb_agg(jsonb_build_object('term', st.term, 'type', st.term_type)
+                               ORDER BY st.term_type, st.term)
+                FROM trapa_business_listing_search_terms st
+               WHERE st.listing_id = l.id
+            ), '[]'::jsonb) AS search_terms
        FROM trapa_business_listings l
       WHERE l.status = 'published'
         AND ($1 = '' OR l.business_name ILIKE '%' || $1 || '%' OR l.description ILIKE '%' || $1 || '%' OR EXISTS (SELECT 1 FROM trapa_business_listing_search_terms st WHERE st.listing_id = l.id AND st.term ILIKE '%' || $1 || '%'))
