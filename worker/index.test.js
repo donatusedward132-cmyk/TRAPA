@@ -161,6 +161,18 @@ test("allows the Capacitor Android WebView origin", async () => {
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), androidOrigin);
 });
 
+test("Railway website origin receives credentialed CORS preflight", async () => {
+  const origin = "https://trapa-production.up.railway.app";
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    method: "OPTIONS",
+    headers: { Origin: origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" }
+  }), {});
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /\bPOST\b/);
+});
+
 test("rejects unapproved origins that imitate the Android app", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: "https://localhost.attacker.example" }
