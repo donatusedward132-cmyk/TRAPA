@@ -86,7 +86,9 @@ test("seller draft creation links the listing to an active category", async () =
     categoryName: "Fashion", categorySlug: "fashion"
   });
   assert.match(pool.calls[0].sql, /INSERT INTO trapa_business_listing_categories/);
-  assert.match(pool.calls[0].sql, /trapa_business_categories/);
+  assert.match(pool.calls[0].sql, /SELECT id FROM trapa_business_categories/);
+  assert.match(pool.calls[0].sql, /is_active = TRUE/);
+  assert.doesNotMatch(pool.calls[0].sql, /INSERT INTO trapa_business_categories/);
   assert.equal(pool.calls[0].params[11], "Fashion");
   assert.equal(pool.calls[0].params[12], "fashion");
 });
