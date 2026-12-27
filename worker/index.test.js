@@ -193,7 +193,7 @@ test("unknown paths and unsupported methods are rejected", async () => {
   }), testEnv);
   assert.equal(unknownPath.status, 404);
 
-  const wrongMethod = await worker.fetch(new Request("https://trapa-api.example/api/solve", {
+  const wrongMethod = await worker.fetch(new Request("https://trapa-api.example/api/unknown", {
     method: "GET",
     headers: { Origin: origin }
   }), testEnv);
