@@ -36,6 +36,18 @@ test("public search exposes only published businesses and requires no seller ses
   assert.deepEqual(pool.calls[0].params.slice(0, 3), ["bag", "ZA", "fashion"]);
 });
 
+test("public category list requires no seller session and returns active categories", async () => {
+  const pool = poolWith(() => ({ rows: [{ id: 2, name: "Fashion", slug: "fashion" }], rowCount: 1 }));
+  const result = await handleBusinessListingRequest(
+    request("/api/businesses/categories", "GET", undefined, ""),
+    { TRAPA_DB_POOL: pool }
+  );
+  assert.equal(result.status, 200);
+  assert.match(await result.text(), /Fashion/);
+  assert.match(pool.calls[0].sql, /WHERE is_active = TRUE/);
+  assert.deepEqual(pool.calls[0].params, [200]);
+});
+
 test("seller endpoints reject missing sessions", async () => {
   const pool = poolWith(() => ({ rows: [], rowCount: 0 }));
   const result = await handleBusinessListingRequest(
