@@ -51,7 +51,14 @@ var state={request:0};
 var categorySelect=$("category");
 if(window.TRAPA_CATEGORY_GROUPS){
  Object.keys(window.TRAPA_CATEGORY_GROUPS).forEach(function(group){
-  var option=document.createElement("option");option.value=group;option.textContent=group;categorySelect.append(option);
+  var optgroup=document.createElement("optgroup");optgroup.label=group;
+  window.TRAPA_CATEGORY_GROUPS[group].forEach(function(name){
+   var option=document.createElement("option");
+   option.value=group+" — "+name;
+   option.textContent=name;
+   optgroup.append(option);
+  });
+  categorySelect.append(optgroup);
  });
 }
 function el(tag,cls,value){var n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
