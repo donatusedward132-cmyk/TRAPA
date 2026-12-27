@@ -45,7 +45,7 @@ test("seller submission only changes their own draft to pending review", async (
 test("seller list is owner-scoped and result limit is bounded", async () => {
   const pool = fakePool([]);
   await listSellerBusinesses(pool, "12", 1000);
-  assert.match(pool.calls[0].sql, /WHERE owner_user_id = \$1/);
+  assert.match(pool.calls[0].sql, /WHERE l.owner_user_id = \$1/);
   assert.equal(pool.calls[0].params[1], 100);
 });
 
