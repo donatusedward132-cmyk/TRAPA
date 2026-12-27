@@ -67,6 +67,7 @@ test("seller can update only their own unpublished draft", async () => {
   });
   assert.equal(row.status, "draft");
   assert.ok(pool.calls[0].sql.includes("WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'"));
+  assert.match(pool.calls[0].sql, /AND EXISTS \(SELECT 1 FROM category\)/);
   assert.deepEqual(pool.calls[0].params.slice(0, 6), ["7", "12", "Cape Bags Updated", "cape-bags-updated", "Updated business description", "GB"]);
 });
 
