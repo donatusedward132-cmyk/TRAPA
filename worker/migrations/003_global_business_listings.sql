@@ -18,6 +18,29 @@ CREATE TABLE IF NOT EXISTS trapa_business_categories (
     CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$')
 );
 
+INSERT INTO trapa_business_categories (name, slug, description) VALUES
+  ('Fashion & Accessories', 'fashion-accessories', 'Clothing, bags, shoes, jewellery and accessories.'),
+  ('Beauty & Personal Care', 'beauty-personal-care', 'Beauty products, cosmetics, skincare and personal care.'),
+  ('Electronics', 'electronics', 'Phones, computers, consumer electronics and accessories.'),
+  ('Home & Furniture', 'home-furniture', 'Furniture, homeware, decor and household products.'),
+  ('Food & Groceries', 'food-groceries', 'Food shops, groceries, specialty foods and catering.'),
+  ('Health & Wellness', 'health-wellness', 'Wellness services and non-emergency health businesses.'),
+  ('Automotive', 'automotive', 'Vehicle sales, parts, repairs and automotive services.'),
+  ('Construction & Trades', 'construction-trades', 'Building, renovation, plumbing, electrical and trade services.'),
+  ('Professional Services', 'professional-services', 'Accounting, legal, consulting and business services.'),
+  ('Education & Training', 'education-training', 'Schools, tutors, courses and professional training.'),
+  ('Travel & Accommodation', 'travel-accommodation', 'Travel agencies, tours, hotels and accommodation.'),
+  ('Sports & Fitness', 'sports-fitness', 'Sports equipment, gyms, coaching and fitness services.'),
+  ('Arts & Entertainment', 'arts-entertainment', 'Creative services, events, media and entertainment.'),
+  ('Pets & Animals', 'pets-animals', 'Pet supplies, grooming and animal care services.'),
+  ('Industrial & Manufacturing', 'industrial-manufacturing', 'Manufacturing, industrial supplies and equipment.'),
+  ('Agriculture', 'agriculture', 'Farming, agricultural supplies and related services.'),
+  ('Telecommunications', 'telecommunications', 'Telecoms, connectivity and communications services.'),
+  ('Logistics & Delivery', 'logistics-delivery', 'Courier, freight, transport and delivery services.'),
+  ('Real Estate', 'real-estate', 'Property sales, rentals and property services.'),
+  ('Other Businesses', 'other-businesses', 'Businesses that do not fit another listed category.')
+ON CONFLICT (slug) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS trapa_business_listings (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   owner_user_id BIGINT NOT NULL REFERENCES trapa_users(id) ON DELETE RESTRICT,
