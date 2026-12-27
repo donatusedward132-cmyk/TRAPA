@@ -1262,6 +1262,27 @@ test("email sign-in uses a one-time emailed link and never returns its token to 
   assert.ok(!calls.some(call => call.params.includes(emailRequest.body.text.match(/token=([A-Za-z0-9_-]{43})/)[1])));
 });
 
+test("seller email sign-in applies a privacy-preserving per-email rate limit", async () => {
+  const rateKeys = [];
+  let databaseTouched = false;
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: " Person@Example.COM " })
+  }), {
+    TRAPA_DB_POOL: { connect: async () => { databaseTouched = true; throw new Error("rate limit must run before database access"); } },
+    TRAPA_RATE_LIMITER: { limit: async ({ key }) => { rateKeys.push(key); return { success: key.startsWith("account-signin:") }; } },
+    RESEND_API_KEY: "server-only-test-key",
+    TRAPA_EMAIL_FROM: "TRAPA <login@example.com>"
+  });
+  assert.equal(response.status, 429);
+  assert.equal(rateKeys.length, 2);
+  assert.match(rateKeys[0], /^account-signin:/);
+  assert.match(rateKeys[1], /^account-signin-email:[A-Za-z0-9_-]{43}$/);
+  assert.equal(rateKeys[1].includes("person@example.com"), false);
+  assert.equal(databaseTouched, false);
+});
+
 test("invalid email sign-in requests receive the same generic response without creating an account", async () => {
   let databaseTouched = false;
   const response = await worker.fetch(new Request("https://trapa-api.example/api/account/sign-in", {
