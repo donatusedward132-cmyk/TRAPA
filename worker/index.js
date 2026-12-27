@@ -258,6 +258,14 @@ export default {
       // Keep invalid addresses indistinguishable from valid addresses to avoid
       // exposing whether an account exists or can receive mail.
       if (!email) return json({ accepted: true, message: "If this address can receive TRAPA sign-in email, a secure link will arrive shortly." }, 202, origin, env);
+      // Add a second, privacy-preserving limit per normalized email so an
+      // attacker cannot rotate IP addresses to repeatedly target one inbox.
+      try {
+        const emailDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
+        const emailKey = "account-signin-email:" + base64url(new Uint8Array(emailDigest));
+        const emailRate = await env.TRAPA_RATE_LIMITER.limit({ key: emailKey });
+        if (!emailRate.success) return json({ error: "Too many sign-in requests for this address. Please wait and try again." }, 429, origin, env);
+      } catch { return json({ error: "Sign-in protection is temporarily unavailable." }, 503, origin, env); }
       try {
         const challenge = await createSignInChallenge(accountPool, email);
         const verifyUrl = new URL("/api/account/verify", url.origin);
