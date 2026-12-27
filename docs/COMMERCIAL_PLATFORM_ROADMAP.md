@@ -108,13 +108,15 @@ Do not:
 
 ## Current verified status
 
-As checked on 24 December 2026:
+As checked on 27 December 2026:
 - The existing public website and Railway API are online.
 - PostgreSQL is connected to the Railway API.
-- Founder GitHub OAuth/dashboard code exists, but dashboard figures are placeholders.
-- The business marketplace is not deployed.
-- Seller registration and publishing are not active.
-- Payments, subscriptions, advertising, and real earnings records are not connected.
-- One existing automated test had an outdated dashboard status phrase; the assertion has been corrected in GitHub, but a new passing CI result has not yet been confirmed.
+- The private founder dashboard foundation exists, but real earnings and payment figures are not connected.
+- The global business listing schema and additive migration are committed on the development branch; the migration has not been applied.
+- Seller-owned draft creation, editing, submission, and public published-listing search foundations are committed.
+- Public active-category API, starter category seed data, and a category dropdown fed by the API are committed on the development branch.
+- Automated GitHub Actions checks passed for the preceding category-search/API test commit. The newest category-list and frontend changes are awaiting their own final CI result.
+- The marketplace release is not deployed. Seller registration and publishing are not active.
+- Payments, subscriptions, advertising, and real founder earnings are not connected.
 
-The next implementation task is the reviewed listing data model and its schema tests. The migration must remain unapplied until explicit approval.
+The next implementation task is the secure seller registration and sign-in flow, including a verified email-delivery mechanism and rate limits. Then add the seller-facing listing editor and moderation workflow. Keep database migrations unapplied and production unchanged until explicit approval.
