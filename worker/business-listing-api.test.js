@@ -33,6 +33,8 @@ test("public search exposes only published businesses and requires no seller ses
   assert.equal(result.status, 200);
   assert.match((await result.text()), /Cape Bags/);
   assert.match(pool.calls[0].sql, /l.status = 'published'/);
+  assert.match(pool.calls[0].sql, /jsonb_agg\(jsonb_build_object\('term', st.term, 'type', st.term_type\)/);
+  assert.match(pool.calls[0].sql, /AS search_terms/);
   assert.deepEqual(pool.calls[0].params.slice(0, 3), ["bag", "ZA", "fashion"]);
 });
 
