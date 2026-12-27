@@ -8,6 +8,8 @@ on:
       - "index.html"
       - "marketplace/**"
       - "studio/**"
+      - "sell/**"
+      - "assets/**"
       - "manifest.webmanifest"
       - "icon.svg"
       - "sw.js"
@@ -42,9 +44,11 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest icon.svg sw.js robots.txt sitemap.xml _site/
-          mkdir -p _site/marketplace _site/studio
+          mkdir -p _site/marketplace _site/studio _site/sell _site/assets
           cp -R marketplace/. _site/marketplace/
           cp -R studio/. _site/studio/
+          cp -R sell/. _site/sell/
+          cp -R assets/. _site/assets/
 
       # A fresh push creates one clean Pages artifact; do not retry a failed run with duplicate artifacts.
       # Each workflow run creates its own Pages artifact. Keep deployments
