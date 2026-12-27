@@ -115,7 +115,7 @@ As checked on 27 December 2026:
 - The global business listing schema and additive migration are committed on the development branch; the migration has not been applied.
 - Seller-owned draft creation, editing, submission, and public published-listing search foundations are committed.
 - Public active-category API, starter category seed data, and a category dropdown fed by the API are committed on the development branch.
-- Automated GitHub Actions checks passed for the preceding category-search/API test commit. The newest category-list and frontend changes are awaiting their own final CI result.
+- Automated GitHub Actions validation passed for the category-list API, starter category seed, frontend dropdown, and frontend response-safety regression test (run 52101834489).
 - The marketplace release is not deployed. Seller registration and publishing are not active.
 - Payments, subscriptions, advertising, and real founder earnings are not connected.
 
