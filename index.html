@@ -25,7 +25,7 @@
 <div class="search-grid">
 <div><label for="query">What are you looking for?</label><input id="query" name="q" maxlength="120" placeholder="Try bags, perfume, clothing, electronics…" autocomplete="off"></div>
 <div><label for="country">Country (optional)</label><select id="country" name="country"><option value="">All countries</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option><option value="DE">Germany</option><option value="FR">France</option><option value="NG">Nigeria</option><option value="AU">Australia</option><option value="IN">India</option></select></div>
-<div><label for="category">Category slug (optional)</label><input id="category" name="category" maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="e.g. fashion"></div>
+<div><label for="category">Business category (optional)</label><select id="category" name="category"><option value="">All categories</option></select></div>
 <div><button id="search-button" type="submit">Search businesses</button></div>
 </div>
 </form>
@@ -43,6 +43,7 @@
   const results = document.getElementById("results");
   const count = document.getElementById("result-count");
   const status = document.getElementById("service-status");
+  const categorySelect = document.getElementById("category");
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   async function readApiJson(response,maxBytes=20000){
     const declaredLength=Number(response.headers?.get("Content-Length")||0);
@@ -66,6 +67,24 @@
     for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
     try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return {}; }
   }
+  async function loadCategories() {
+    try {
+      const response = await fetch(API_BASE + "/api/businesses/categories", {headers:{"Accept":"application/json"}});
+      if (!response.ok) throw new Error("Category service unavailable");
+      const data = await readApiJson(response, 30000);
+      const categories = Array.isArray(data.categories) ? data.categories : [];
+      for (const item of categories) {
+        if (!item || typeof item.slug !== "string" || typeof item.name !== "string") continue;
+        const option = document.createElement("option");
+        option.value = item.slug;
+        option.textContent = item.name;
+        categorySelect.appendChild(option);
+      }
+    } catch {
+      // Keep "All categories" available while the marketplace API is being released.
+    }
+  }
+  loadCategories();
   const link = (url, label) => {
     try { const parsed = new URL(url); if (!["http:","https:"].includes(parsed.protocol)) return ""; return '<a href="' + safe(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + safe(label) + '</a>'; }
     catch { return ""; }
