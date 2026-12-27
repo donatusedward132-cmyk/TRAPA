@@ -5,7 +5,8 @@ import {
   updateBusinessDraft,
   submitBusinessDraft,
   listSellerBusinesses,
-  searchPublishedBusinesses
+  searchPublishedBusinesses,
+  listActiveBusinessCategories
 } from "../worker/business-listing-repository.js";
 
 function fakePool(rows = []) {
@@ -97,4 +98,13 @@ test("seller cannot create a listing without a valid category", async () => {
     categoryName: "Fashion", categorySlug: "../admin"
   }), /category/);
   assert.equal(pool.calls.length, 0);
+});
+
+test("public category list returns active categories in a bounded ordered query", async () => {
+  const pool = fakePool([{ id: "2", name: "Fashion", slug: "fashion" }]);
+  const rows = await listActiveBusinessCategories(pool, 1000);
+  assert.equal(rows[0].slug, "fashion");
+  assert.match(pool.calls[0].sql, /WHERE is_active = TRUE/);
+  assert.match(pool.calls[0].sql, /ORDER BY name ASC/);
+  assert.equal(pool.calls[0].params[0], 250);
 });
