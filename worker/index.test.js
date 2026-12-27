@@ -175,7 +175,7 @@ test("Railway-hosted TRAPA website receives credentialed same-site CORS policy",
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), railwayOrigin);
   assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
-  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /\\bPOST\\b/);
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /\bPOST\b/);
 });
 
 test("rejects unapproved origins that imitate the Android app", async () => {
