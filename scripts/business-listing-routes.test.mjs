@@ -31,6 +31,8 @@ test("public marketplace endpoint searches published listings only", async () =>
     request("/api/marketplace/businesses?q=bag&country=ZA&category=3"), { TRAPA_DB_POOL: pool }, options
   );
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
   assert.equal((await response.json()).businesses.length, 1);
   assert.match(pool.calls[0].sql, /listing_status = 'published'/);
   assert.deepEqual(pool.calls[0].params, ["bag", "ZA", "3", 20]);
@@ -81,6 +83,7 @@ test("seller create binds ownership to the authenticated account", async () => {
     { TRAPA_DB_POOL: pool }, options
   );
   assert.equal(response.status, 201);
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
   assert.equal(pool.calls[0].params[0], "42");
 });
 
