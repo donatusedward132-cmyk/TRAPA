@@ -1,6 +1,6 @@
 # TRAPA commercial platform roadmap
 
-Last reviewed: 24 December 2026.
+Last reviewed: 27 December 2026.
 
 ## Product definition
 
@@ -26,6 +26,13 @@ Do not develop the former problem-solving platform as the product direction. Exi
 - Publish only after required checks and moderation.
 - Claim an existing listing only after ownership verification.
 - Provide clear listing rules, prohibited-content handling, and a way to report inaccurate information.
+
+### Seller authentication deployment prerequisite
+- The current public site is hosted on GitHub Pages while the API is hosted on a Railway domain. These are different sites.
+- The existing seller session cookie foundation uses `SameSite=Lax`; browsers do not send that cookie on cross-site `fetch` requests from the GitHub Pages site to the Railway API.
+- Before enabling seller sign-in, use a same-site web/API domain arrangement (for example, a custom site domain with an API subdomain or a same-origin proxy) and test credentialed CORS plus Secure, HttpOnly session cookies in supported mobile browsers.
+- Do not blindly change the cookie to `SameSite=None`: browser third-party-cookie restrictions may still block it.
+- Do not purchase or configure a paid custom domain until the founder has seen the price and approved it. Seller authentication must remain disabled until the session architecture is tested.
 
 ### Admin and trust
 - Private moderation queue.
@@ -72,6 +79,7 @@ Pending, estimated, settled, and withdrawable funds must remain separate. The da
 
 ### Stage 3 — secure seller workflow
 - Integrate verified seller accounts.
+- Resolve the same-site session-cookie architecture and choose a verified email-delivery provider before enabling passwordless sign-in.
 - Add create/edit/submit listing APIs with ownership checks, validation, rate limits, and audit records.
 - Add private moderation APIs before allowing public publication.
 - Test that sellers cannot edit or access another seller's listings.
@@ -119,4 +127,4 @@ As checked on 27 December 2026:
 - The marketplace release is not deployed. Seller registration and publishing are not active.
 - Payments, subscriptions, advertising, and real founder earnings are not connected.
 
-The next implementation task is the secure seller registration and sign-in flow, including a verified email-delivery mechanism and rate limits. Then add the seller-facing listing editor and moderation workflow. Keep database migrations unapplied and production unchanged until explicit approval.
+The next implementation task is to resolve the seller session architecture and select a verified email-delivery mechanism without enabling it prematurely. Then finish the seller-facing listing editor and moderation workflow. Keep database migrations unapplied and production unchanged until explicit approval.
