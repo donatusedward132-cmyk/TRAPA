@@ -71,6 +71,11 @@ export default {
 
     const url = new URL(request.url);
 
+    // TRAPA is now a commercial marketplace. The retired problem-solving API is disabled.
+    if (url.pathname === "/api/solve") {
+      return json({ error: "This TRAPA feature has been retired." }, 410, origin);
+    }
+
     const businessListingResponse = await handleBusinessListingRequest(request, env);
     if (businessListingResponse) return new Response(businessListingResponse.body, {
       status: businessListingResponse.status,
@@ -297,7 +302,6 @@ export default {
       return json({
         service: "TRAPA API",
         status: "online",
-        aiConfigured: Boolean(env.GROQ_API_KEY || env.GEMINI_API_KEY || (env.OPENAI_API_KEY && env.OPENAI_MODEL)),
         database
       }, 200, origin);
     }
