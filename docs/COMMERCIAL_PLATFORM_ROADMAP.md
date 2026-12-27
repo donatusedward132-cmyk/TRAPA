@@ -28,11 +28,12 @@ Do not develop the former problem-solving platform as the product direction. Exi
 - Provide clear listing rules, prohibited-content handling, and a way to report inaccurate information.
 
 ### Seller authentication deployment prerequisite
-- The current public site is hosted on GitHub Pages while the API is hosted on a Railway domain. These are different sites.
-- The existing seller session cookie foundation uses `SameSite=Lax`; browsers do not send that cookie on cross-site `fetch` requests from the GitHub Pages site to the Railway API.
-- Before enabling seller sign-in, use a same-site web/API domain arrangement (for example, a custom site domain with an API subdomain or a same-origin proxy) and test credentialed CORS plus Secure, HttpOnly session cookies in supported mobile browsers.
-- Do not blindly change the cookie to `SameSite=None`: browser third-party-cookie restrictions may still block it.
-- Do not purchase or configure a paid custom domain until the founder has seen the price and approved it. Seller authentication must remain disabled until the session architecture is tested.
+- GitHub Pages and the Railway API are cross-site; do not use GitHub Pages as the seller sign-in origin.
+- The existing Railway website and API hosts are different origins under the Railway site and can use same-site cookies without a custom domain.
+- The API must return an exact allowlisted `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`; seller browser requests must use `credentials: "include"`.
+- Keep the session cookie host-only, Secure, HttpOnly and `SameSite=Lax`; never add a broad Domain attribute or switch blindly to `SameSite=None`.
+- Confirm the Railway website serves the marketplace frontend, then test sign-in, refresh, sign-out and seller ownership checks on Android Chrome before enabling seller registration.
+- Do not purchase a paid custom domain without the founder's approval. Keep seller authentication disabled until the session architecture is tested.
 
 ### Admin and trust
 - Private moderation queue.
