@@ -20,7 +20,7 @@ test("seller can create a validated draft with parameterized SQL", async () => {
     description: "Handmade bags", websiteUrl: "https://example.com"
   });
   assert.equal(row.status, "draft");
-  assert.match(pool.calls[0].sql, /VALUES \(\$1,\$2,\$3/);
+  assert.match(pool.calls[0].sql, /SELECT \\$1,\\$2,\\$3,\\$4,\\$5/);
   assert.deepEqual(pool.calls[0].params.slice(0, 5), ["12", "Cape Bags", "cape-bags", "Handmade bags", "ZA"]);
 });
 
