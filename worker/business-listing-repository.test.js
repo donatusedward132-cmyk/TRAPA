@@ -16,7 +16,7 @@ function fakePool(rows = []) {
 test("seller can create a validated draft with parameterized SQL", async () => {
   const pool = fakePool([{ id: "7", status: "draft" }]);
   const row = await createBusinessDraft(pool, "12", {
-    businessName: "Cape Bags", slug: "cape-bags", countryCode: "za",
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "za", categoryName: "Fashion", categorySlug: "fashion",
     description: "Handmade bags", websiteUrl: "https://example.com"
   });
   assert.equal(row.status, "draft");
@@ -27,10 +27,10 @@ test("seller can create a validated draft with parameterized SQL", async () => {
 test("draft validation rejects unsafe URLs and malformed identifiers", async () => {
   const pool = fakePool();
   await assert.rejects(() => createBusinessDraft(pool, "12", {
-    businessName: "Bad Link", slug: "bad-link", countryCode: "ZA", websiteUrl: "javascript:alert(1)"
+    businessName: "Bad Link", slug: "bad-link", countryCode: "ZA", categoryName: "Fashion", categorySlug: "fashion", websiteUrl: "javascript:alert(1)"
   }), /must start with http/);
   await assert.rejects(() => createBusinessDraft(pool, "12", {
-    businessName: "Bad Slug", slug: "../admin", countryCode: "ZA"
+    businessName: "Bad Slug", slug: "../admin", countryCode: "ZA", categoryName: "Fashion", categorySlug: "fashion"
   }), /slug/);
   assert.equal(pool.calls.length, 0);
 });
@@ -61,7 +61,7 @@ test("public search exposes published listings only and bounds filters", async (
 test("seller can update only their own unpublished draft", async () => {
   const pool = fakePool([{ id: "7", business_name: "Cape Bags Updated", status: "draft" }]);
   const row = await updateBusinessDraft(pool, "12", "7", {
-    businessName: "Cape Bags Updated", slug: "cape-bags-updated", countryCode: "GB",
+    businessName: "Cape Bags Updated", slug: "cape-bags-updated", countryCode: "GB", categoryName: "Fashion", categorySlug: "fashion",
     description: "Updated business description", websiteUrl: "https://example.org"
   });
   assert.equal(row.status, "draft");
@@ -72,7 +72,29 @@ test("seller can update only their own unpublished draft", async () => {
 test("seller draft update rejects invalid input before database access", async () => {
   const pool = fakePool();
   await assert.rejects(() => updateBusinessDraft(pool, "12", "7", {
-    businessName: "Bad", slug: "bad", countryCode: "GB", websiteUrl: "javascript:alert(1)"
+    businessName: "Bad", slug: "bad", countryCode: "GB", categoryName: "Fashion", categorySlug: "fashion", websiteUrl: "javascript:alert(1)"
   }), /must start with http/);
+  assert.equal(pool.calls.length, 0);
+});
+
+
+test("seller draft creation links the listing to an active category", async () => {
+  const pool = fakePool([{ id: "9", status: "draft" }]);
+  await createBusinessDraft(pool, "12", {
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+    categoryName: "Fashion", categorySlug: "fashion"
+  });
+  assert.match(pool.calls[0].sql, /INSERT INTO trapa_business_listing_categories/);
+  assert.match(pool.calls[0].sql, /trapa_business_categories/);
+  assert.equal(pool.calls[0].params[11], "Fashion");
+  assert.equal(pool.calls[0].params[12], "fashion");
+});
+
+test("seller cannot create a listing without a valid category", async () => {
+  const pool = fakePool();
+  await assert.rejects(() => createBusinessDraft(pool, "12", {
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+    categoryName: "Fashion", categorySlug: "../admin"
+  }), /category/);
   assert.equal(pool.calls.length, 0);
 });
