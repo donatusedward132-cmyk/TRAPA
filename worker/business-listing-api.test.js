@@ -27,13 +27,13 @@ function poolWith(handler) {
 test("public search exposes only published businesses and requires no seller session", async () => {
   const pool = poolWith((sql, params) => ({ rows: [{ id: 4, business_name: "Cape Bags" }], rowCount: 1 }));
   const result = await handleBusinessListingRequest(
-    request("/api/businesses/search?q=bag&country=ZA", "GET", undefined, ""),
+    request("/api/businesses/search?q=bag&country=ZA&category=fashion", "GET", undefined, ""),
     { TRAPA_DB_POOL: pool }
   );
   assert.equal(result.status, 200);
   assert.match((await result.text()), /Cape Bags/);
   assert.match(pool.calls[0].sql, /l.status = 'published'/);
-  assert.deepEqual(pool.calls[0].params.slice(0, 2), ["bag", "ZA"]);
+  assert.deepEqual(pool.calls[0].params.slice(0, 3), ["bag", "ZA", "fashion"]);
 });
 
 test("seller endpoints reject missing sessions", async () => {
