@@ -67,6 +67,10 @@
     for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
     try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return {}; }
   }
+  const link = (url, label) => {
+    try { const parsed = new URL(url); if (!["http:","https:"].includes(parsed.protocol)) return ""; return '<a href="' + safe(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + safe(label) + '</a>'; }
+    catch { return ""; }
+  };
   async function loadCategories() {
     try {
       const response = await fetch(API_BASE + "/api/businesses/categories", {headers:{"Accept":"application/json"}});
@@ -85,10 +89,6 @@
     }
   }
   loadCategories();
-  const link = (url, label) => {
-    try { const parsed = new URL(url); if (!["http:","https:"].includes(parsed.protocol)) return ""; return '<a href="' + safe(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + safe(label) + '</a>'; }
-    catch { return ""; }
-  };
   function render(items) {
     count.textContent = items.length + (items.length === 1 ? " business found." : " businesses found.");
     if (!items.length) { results.innerHTML = '<div class="empty">No published businesses matched that search yet. Try another word or remove the country filter.</div>'; return; }
