@@ -5,7 +5,8 @@ import {
   updateBusinessDraft,
   listSellerBusinesses,
   searchPublishedBusinesses,
-  submitBusinessDraft
+  submitBusinessDraft,
+  listActiveBusinessCategories
 } from "./business-listing-repository.js";
 
 function response(data, status = 200) {
@@ -45,14 +46,20 @@ export async function handleBusinessListingRequest(request, env, dependencies = 
   const url = new URL(request.url);
   const path = url.pathname;
   const isSearch = path === "/api/businesses/search" && request.method === "GET";
+  const isCategories = path === "/api/businesses/categories" && request.method === "GET";
   const isSellerCollection = path === "/api/seller/businesses";
   const submitMatch = path.match(/^\/api\/seller\/businesses\/([1-9][0-9]*)\/submit$/);
   const editMatch = path.match(/^\/api\/seller\/businesses\/([1-9][0-9]*)$/);
-  if (!isSearch && !isSellerCollection && !submitMatch && !editMatch) return null;
+  if (!isSearch && !isCategories && !isSellerCollection && !submitMatch && !editMatch) return null;
 
   if (!env.TRAPA_DB_POOL) return response({ error: "Business listings are not available yet." }, 503);
 
   try {
+    if (isCategories) {
+      const categories = await listActiveBusinessCategories(env.TRAPA_DB_POOL);
+      return response({ categories });
+    }
+
     if (isSearch) {
       const results = await searchPublishedBusinesses(env.TRAPA_DB_POOL, {
         query: url.searchParams.get("q") || "",
