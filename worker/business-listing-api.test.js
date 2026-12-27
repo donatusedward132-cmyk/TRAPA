@@ -51,7 +51,7 @@ test("seller draft creation uses the authenticated account ID, not a client-supp
   const result = await handleBusinessListingRequest(
     request("/api/seller/businesses", "POST", {
       businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
-      ownerUserId: "attacker-controlled"
+      categoryName: "Fashion", categorySlug: "fashion", ownerUserId: "attacker-controlled"
     }),
     { TRAPA_DB_POOL: pool },
     { findSession: async () => ({ userId: "42" }) }
@@ -84,7 +84,7 @@ test("seller draft edit uses the authenticated account and returns 404 for anoth
   const result = await handleBusinessListingRequest(
     request("/api/seller/businesses/8", "PUT", {
       businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
-      description: "A business description long enough for validation."
+      categoryName: "Fashion", categorySlug: "fashion", description: "A business description long enough for validation."
     }),
     { TRAPA_DB_POOL: pool },
     { findSession: async () => ({ userId: "42" }) }
