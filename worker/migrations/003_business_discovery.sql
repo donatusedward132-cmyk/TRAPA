@@ -28,9 +28,9 @@ CREATE TABLE IF NOT EXISTS trapa_business_profiles (
   country_code CHAR(2) NOT NULL CHECK (country_code ~ '^[A-Z]{2}$'),
   locality TEXT NOT NULL CHECK (char_length(btrim(locality)) BETWEEN 1 AND 120),
   public_address TEXT CHECK (public_address IS NULL OR char_length(public_address) <= 240),
-  contact_phone TEXT CHECK (contact_phone IS NULL OR contact_phone ~ '^\\+?[0-9 ()-]{5,32}$'),
-  whatsapp_number TEXT CHECK (whatsapp_number IS NULL OR whatsapp_number ~ '^\\+?[0-9]{7,15}$'),
-  contact_email TEXT CHECK (contact_email IS NULL OR (char_length(contact_email) <= 254 AND contact_email = lower(btrim(contact_email)) AND contact_email ~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$')),
+  contact_phone TEXT CHECK (contact_phone IS NULL OR contact_phone ~ '^[+]?[0-9 ()-]{5,32}$'),
+  whatsapp_number TEXT CHECK (whatsapp_number IS NULL OR whatsapp_number ~ '^[+]?[0-9]{7,15}$'),
+  contact_email TEXT CHECK (contact_email IS NULL OR (char_length(contact_email) <= 254 AND contact_email = lower(btrim(contact_email)) AND contact_email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$')),
   website_url TEXT CHECK (website_url IS NULL OR (char_length(website_url) <= 2048 AND website_url ~ '^https://[^[:space:]]+$')),
   listing_status TEXT NOT NULL DEFAULT 'draft'
     CHECK (listing_status IN ('draft', 'pending_review', 'published', 'rejected', 'suspended')),
