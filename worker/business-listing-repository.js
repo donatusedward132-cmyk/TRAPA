@@ -66,11 +66,8 @@ export async function createBusinessDraft(pool, ownerUserId, input) {
   const searchTypes = listing.searchTerms.map(item => item.type);
   const result = await pool.query(
     `WITH category AS (
-       INSERT INTO trapa_business_categories (name, slug)
-       VALUES ($12, $13)
-       ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug
-         WHERE trapa_business_categories.is_active = TRUE
-       RETURNING id
+       SELECT id FROM trapa_business_categories
+        WHERE name = $12 AND slug = $13 AND is_active = TRUE
      ), new_listing AS (
        INSERT INTO trapa_business_listings
          (owner_user_id, business_name, slug, description, country_code, city, address,
@@ -104,11 +101,8 @@ export async function updateBusinessDraft(pool, ownerUserId, listingId, input) {
   const searchTypes = listing.searchTerms.map(item => item.type);
   const result = await pool.query(
     `WITH category AS (
-       INSERT INTO trapa_business_categories (name, slug)
-       VALUES ($13, $14)
-       ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug
-         WHERE trapa_business_categories.is_active = TRUE
-       RETURNING id
+       SELECT id FROM trapa_business_categories
+        WHERE name = $13 AND slug = $14 AND is_active = TRUE
      ), updated_listing AS (
        UPDATE trapa_business_listings
           SET business_name = $3, slug = $4, description = $5, country_code = $6,
