@@ -13,6 +13,22 @@ function cleanOptional(value, max, field) {
   return value.trim();
 }
 
+function normalizeSearchTerms(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 30) throw new TypeError("Add no more than 30 product or service search terms");
+  const seen = new Set();
+  return value.map(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError("Invalid product or service search term");
+    const term = typeof item.term === "string" ? item.term.trim() : "";
+    const type = item.type;
+    if (term.length < 2 || term.length > 100) throw new TypeError("Each search term must be 2 to 100 characters");
+    if (!["product", "service", "keyword"].includes(type)) throw new TypeError("Search term type must be product, service or keyword");
+    const key = type + ":" + term.toLowerCase();
+    if (seen.has(key)) throw new TypeError("Remove duplicate search terms");
+    seen.add(key);
+    return { term, type };
+  });
+}
 function normalizeListing(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Invalid business listing");
   const businessName = typeof input.businessName === "string" ? input.businessName.trim() : "";
@@ -38,7 +54,7 @@ function normalizeListing(input) {
     address: cleanOptional(input.address, 300, "address"),
     publicEmail: cleanOptional(input.publicEmail, 254, "public email"),
     publicPhone: cleanOptional(input.publicPhone, 40, "public phone"),
-    websiteUrl, contactUrl
+    websiteUrl, contactUrl, searchTerms: normalizeSearchTerms(input.searchTerms)
   };
 }
 
@@ -46,6 +62,8 @@ export async function createBusinessDraft(pool, ownerUserId, input) {
   requirePool(pool);
   if (ownerUserId == null || String(ownerUserId).trim() === "") throw new TypeError("A signed-in seller is required");
   const listing = normalizeListing(input);
+  const searchTerms = listing.searchTerms.map(item => item.term);
+  const searchTypes = listing.searchTerms.map(item => item.type);
   const result = await pool.query(
     `WITH category AS (
        INSERT INTO trapa_business_categories (name, slug)
@@ -63,11 +81,16 @@ export async function createBusinessDraft(pool, ownerUserId, input) {
        INSERT INTO trapa_business_listing_categories (listing_id, category_id)
        SELECT new_listing.id, category.id FROM new_listing CROSS JOIN category
        RETURNING listing_id
+     ), linked_terms AS (
+       INSERT INTO trapa_business_listing_search_terms (listing_id, term, term_type)
+       SELECT new_listing.id, terms.term, terms.term_type
+         FROM new_listing CROSS JOIN unnest($14::text[], $15::text[]) AS terms(term, term_type)
+       RETURNING listing_id
      )
      SELECT new_listing.* FROM new_listing JOIN linked_category ON linked_category.listing_id = new_listing.id`,
     [ownerUserId, listing.businessName, listing.slug, listing.description, listing.countryCode,
       listing.city, listing.address, listing.publicEmail, listing.publicPhone, listing.websiteUrl,
-      listing.contactUrl, listing.categoryName, listing.categorySlug]
+      listing.contactUrl, listing.categoryName, listing.categorySlug, searchTerms, searchTypes]
   );
   if (!result.rows?.[0]) throw new TypeError("That business category is unavailable. Choose an active category.");
   return result.rows[0];
@@ -77,6 +100,8 @@ export async function updateBusinessDraft(pool, ownerUserId, listingId, input) {
   requirePool(pool);
   if (ownerUserId == null || listingId == null) throw new TypeError("Seller and listing are required");
   const listing = normalizeListing(input);
+  const searchTerms = listing.searchTerms.map(item => item.term);
+  const searchTypes = listing.searchTerms.map(item => item.type);
   const result = await pool.query(
     `WITH category AS (
        INSERT INTO trapa_business_categories (name, slug)
@@ -103,13 +128,25 @@ export async function updateBusinessDraft(pool, ownerUserId, listingId, input) {
        SELECT updated_listing.id, category.id
          FROM updated_listing CROSS JOIN category CROSS JOIN cleanup_dependency
        RETURNING listing_id
+     ), removed_terms AS (
+       DELETE FROM trapa_business_listing_search_terms
+        WHERE listing_id IN (SELECT id FROM updated_listing)
+       RETURNING listing_id
+     ), cleanup_terms AS (
+       SELECT COUNT(*) AS removed_count FROM removed_terms
+     ), linked_terms AS (
+       INSERT INTO trapa_business_listing_search_terms (listing_id, term, term_type)
+       SELECT updated_listing.id, terms.term, terms.term_type
+         FROM updated_listing CROSS JOIN unnest($15::text[], $16::text[]) AS terms(term, term_type)
+         CROSS JOIN cleanup_terms
+       RETURNING listing_id
      )
      SELECT updated_listing.* FROM updated_listing
        JOIN linked_category ON linked_category.listing_id = updated_listing.id`,
     [listingId, ownerUserId, listing.businessName, listing.slug, listing.description,
       listing.countryCode, listing.city, listing.address, listing.publicEmail,
       listing.publicPhone, listing.websiteUrl, listing.contactUrl,
-      listing.categoryName, listing.categorySlug]
+      listing.categoryName, listing.categorySlug, searchTerms, searchTypes]
   );
   if (!result.rows?.[0]) return null;
   return result.rows[0];
@@ -174,7 +211,7 @@ export async function searchPublishedBusinesses(pool, { query = "", countryCode 
             l.public_email, l.public_phone, l.website_url, l.contact_url, l.verification_status
        FROM trapa_business_listings l
       WHERE l.status = 'published'
-        AND ($1 = '' OR l.business_name ILIKE '%' || $1 || '%' OR l.description ILIKE '%' || $1 || '%')
+        AND ($1 = '' OR l.business_name ILIKE '%' || $1 || '%' OR l.description ILIKE '%' || $1 || '%' OR EXISTS (SELECT 1 FROM trapa_business_listing_search_terms st WHERE st.listing_id = l.id AND st.term ILIKE '%' || $1 || '%'))
         AND ($2 = '' OR l.country_code = $2)
         AND ($3 = '' OR EXISTS (
           SELECT 1 FROM trapa_business_listing_categories lc
