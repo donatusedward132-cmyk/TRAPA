@@ -108,3 +108,45 @@ test("public category list returns active categories in a bounded ordered query"
   assert.match(pool.calls[0].sql, /ORDER BY name ASC/);
   assert.equal(pool.calls[0].params[0], 250);
 });
+
+test("seller listing creation saves product and service search terms", async () => {
+  const pool = fakePool([{ id: "11", status: "draft" }]);
+  await createBusinessDraft(pool, "12", {
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+    categoryName: "Fashion", categorySlug: "fashion",
+    searchTerms: [{ term: "leather bags", type: "product" }, { term: "custom bag design", type: "service" }]
+  });
+  assert.match(pool.calls[0].sql, /INSERT INTO trapa_business_listing_search_terms/);
+  assert.deepEqual(pool.calls[0].params[13], ["leather bags", "custom bag design"]);
+  assert.deepEqual(pool.calls[0].params[14], ["product", "service"]);
+});
+
+test("seller listing search terms reject invalid types, duplicates and excessive entries", async () => {
+  const pool = fakePool();
+  const base = { businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA", categoryName: "Fashion", categorySlug: "fashion" };
+  await assert.rejects(() => createBusinessDraft(pool, "12", { ...base, searchTerms: [{ term: "bags", type: "unknown" }] }), /type/);
+  await assert.rejects(() => createBusinessDraft(pool, "12", { ...base, searchTerms: [{ term: "bags", type: "product" }, { term: "BAGS", type: "product" }] }), /duplicate/);
+  await assert.rejects(() => createBusinessDraft(pool, "12", { ...base, searchTerms: Array.from({ length: 31 }, (_, i) => ({ term: "item " + i, type: "product" })) }), /30/);
+  assert.equal(pool.calls.length, 0);
+});
+
+test("public business search also matches seller-provided product and service terms", async () => {
+  const pool = fakePool([]);
+  await searchPublishedBusinesses(pool, { query: "leather bag" });
+  assert.match(pool.calls[0].sql, /trapa_business_listing_search_terms st/);
+  assert.match(pool.calls[0].sql, /st.term ILIKE/);
+  assert.match(pool.calls[0].sql, /l.status = 'published'/);
+});
+
+test("seller draft updates replace their existing product and service terms", async () => {
+  const pool = fakePool([{ id: "7", status: "draft" }]);
+  await updateBusinessDraft(pool, "12", "7", {
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+    categoryName: "Fashion", categorySlug: "fashion",
+    searchTerms: [{ term: "travel bags", type: "product" }]
+  });
+  assert.match(pool.calls[0].sql, /DELETE FROM trapa_business_listing_search_terms/);
+  assert.match(pool.calls[0].sql, /unnest\(\$15::text\[\], \$16::text\[\]\)/);
+  assert.deepEqual(pool.calls[0].params[14], ["travel bags"]);
+  assert.deepEqual(pool.calls[0].params[15], ["product"]);
+});
