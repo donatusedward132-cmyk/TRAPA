@@ -2,7 +2,7 @@ name: Validate TRAPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, commercial-storefront-studio]
   pull_request:
     branches: [main]
 
