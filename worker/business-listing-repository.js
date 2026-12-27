@@ -109,6 +109,7 @@ export async function updateBusinessDraft(pool, ownerUserId, listingId, input) {
               city = $7, address = $8, public_email = $9, public_phone = $10,
               website_url = $11, contact_url = $12, updated_at = NOW()
         WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'
+          AND EXISTS (SELECT 1 FROM category)
         RETURNING id, business_name, slug, description, country_code, city,
                   status, verification_status, updated_at
      ), removed_categories AS (
