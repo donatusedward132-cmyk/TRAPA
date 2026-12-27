@@ -148,6 +148,20 @@ export async function listSellerBusinesses(pool, ownerUserId, limit = 50) {
   return result.rows || [];
 }
 
+export async function listActiveBusinessCategories(pool, limit = 200) {
+  requirePool(pool);
+  const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 250) : 200;
+  const result = await pool.query(
+    `SELECT id, name, slug, description
+       FROM trapa_business_categories
+      WHERE is_active = TRUE
+      ORDER BY name ASC, id ASC
+      LIMIT $1`,
+    [safeLimit]
+  );
+  return result.rows || [];
+}
+
 export async function searchPublishedBusinesses(pool, { query = "", countryCode = "", categorySlug = "", limit = 20 } = {}) {
   requirePool(pool);
   if (typeof query !== "string" || query.trim().length > 120) throw new TypeError("Search text must be 120 characters or fewer");
