@@ -112,7 +112,109 @@ CREATE TABLE IF NOT EXISTS trapa_business_products (
     CHECK (char_length(description) <= 5000),
   CONSTRAINT trapa_business_products_price_pair
     CHECK ((price_amount IS NULL AND price_currency IS NULL) OR
-           (price_amount IS NOT NULL AND price_amount >= 0 AND price_currency IS NOT NULL AND price_currency ~ '^[A-Z]{3})),
+           (price_amount IS NOT NULL AND price_amount >= 0 AND price_currency IS NOT NULL AND price_currency ~ '^[A-Z]{3}
+  CONSTRAINT trapa_business_products_url_scheme
+    CHECK (product_url IS NULL OR product_url ~* '^https?://'),
+  CONSTRAINT trapa_business_products_image_scheme
+    CHECK (image_url IS NULL OR image_url ~* '^https?://'),
+  CONSTRAINT trapa_business_products_business_slug_unique
+    UNIQUE (business_id, slug)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_business_products_business_idx
+  ON trapa_business_products (business_id, product_status, name);
+CREATE INDEX IF NOT EXISTS trapa_business_products_search_idx
+  ON trapa_business_products USING GIN (search_document);
+
+CREATE TABLE IF NOT EXISTS trapa_business_moderation_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  business_id BIGINT NOT NULL REFERENCES trapa_businesses(id) ON DELETE RESTRICT,
+  actor_user_id BIGINT REFERENCES trapa_users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL
+    CHECK (action IN ('submitted', 'approved', 'rejected', 'suspended', 'restored', 'edited', 'verification_requested', 'verified', 'verification_rejected')),
+  previous_status TEXT,
+  new_status TEXT,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_business_moderation_note_length
+    CHECK (note IS NULL OR char_length(note) <= 2000)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_business_moderation_business_idx
+  ON trapa_business_moderation_events (business_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS trapa_business_reports (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  business_id BIGINT NOT NULL REFERENCES trapa_businesses(id) ON DELETE CASCADE,
+  reporter_user_id BIGINT REFERENCES trapa_users(id) ON DELETE SET NULL,
+  reason TEXT NOT NULL
+    CHECK (reason IN ('incorrect_information', 'impersonation', 'spam', 'fraud', 'prohibited_content', 'other')),
+  details TEXT,
+  report_status TEXT NOT NULL DEFAULT 'open'
+    CHECK (report_status IN ('open', 'reviewing', 'resolved', 'dismissed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ,
+  CONSTRAINT trapa_business_reports_details_length
+    CHECK (details IS NULL OR char_length(details) <= 2000)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_business_reports_queue_idx
+  ON trapa_business_reports (created_at, id)
+  WHERE report_status IN ('open', 'reviewing');
+
+COMMIT;
+)),
+  CONSTRAINT trapa_business_products_url_scheme
+    CHECK (product_url IS NULL OR product_url ~* '^https?://'),
+  CONSTRAINT trapa_business_products_image_scheme
+    CHECK (image_url IS NULL OR image_url ~* '^https?://'),
+  CONSTRAINT trapa_business_products_business_slug_unique
+    UNIQUE (business_id, slug)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_business_products_business_idx
+  ON trapa_business_products (business_id, product_status, name);
+CREATE INDEX IF NOT EXISTS trapa_business_products_search_idx
+  ON trapa_business_products USING GIN (search_document);
+
+CREATE TABLE IF NOT EXISTS trapa_business_moderation_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  business_id BIGINT NOT NULL REFERENCES trapa_businesses(id) ON DELETE RESTRICT,
+  actor_user_id BIGINT REFERENCES trapa_users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL
+    CHECK (action IN ('submitted', 'approved', 'rejected', 'suspended', 'restored', 'edited', 'verification_requested', 'verified', 'verification_rejected')),
+  previous_status TEXT,
+  new_status TEXT,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT trapa_business_moderation_note_length
+    CHECK (note IS NULL OR char_length(note) <= 2000)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_business_moderation_business_idx
+  ON trapa_business_moderation_events (business_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS trapa_business_reports (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  business_id BIGINT NOT NULL REFERENCES trapa_businesses(id) ON DELETE CASCADE,
+  reporter_user_id BIGINT REFERENCES trapa_users(id) ON DELETE SET NULL,
+  reason TEXT NOT NULL
+    CHECK (reason IN ('incorrect_information', 'impersonation', 'spam', 'fraud', 'prohibited_content', 'other')),
+  details TEXT,
+  report_status TEXT NOT NULL DEFAULT 'open'
+    CHECK (report_status IN ('open', 'reviewing', 'resolved', 'dismissed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ,
+  CONSTRAINT trapa_business_reports_details_length
+    CHECK (details IS NULL OR char_length(details) <= 2000)
+);
+
+CREATE INDEX IF NOT EXISTS trapa_business_reports_queue_idx
+  ON trapa_business_reports (created_at, id)
+  WHERE report_status IN ('open', 'reviewing');
+
+COMMIT;
+)),
   CONSTRAINT trapa_business_products_url_scheme
     CHECK (product_url IS NULL OR product_url ~* '^https?://'),
   CONSTRAINT trapa_business_products_image_scheme
