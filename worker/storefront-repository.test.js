@@ -67,16 +67,22 @@ test("owner storefront listing is scoped to the authenticated account", async ()
   assert.deepEqual(pool.calls[0].params, ["99"]);
 });
 
-test("listing creation uses an owner-scoped insert and blocks unapproved currencies", async () => {
+test("listing creation is owner-scoped and rejects unverified image URLs", async () => {
   const pool = fakePool(() => ({ rows: [{ id: "11", business_id: "7", title: "Perfume" }], rowCount: 1 }));
   const result = await createBusinessListing(pool, "42", "7", {
     title: "Perfume", description: "Fresh fragrance", priceAmount: 25,
-    currencyCode: "GBP", imageUrl: "https://images.example/item.jpg"
+    currencyCode: "GBP"
   });
   assert.equal(result.id, "11");
   assert.match(pool.calls[0].sql, /owner_user_id = \$2/);
   assert.match(pool.calls[0].sql, /status <> 'suspended'/);
   assert.deepEqual(pool.calls[0].params.slice(0, 2), ["7", "42"]);
+  await assert.rejects(() => createBusinessListing(pool, "42", "7", {
+    title: "Perfume", currencyCode: "USD", imageUrl: "https://images.example/item.jpg"
+  }), /image uploads are not available yet/);
+  await assert.rejects(() => createBusinessListing(pool, "42", "7", {
+    title: "Perfume", currencyCode: "USD", imageUrl: "data:image/png;base64,AAAA"
+  }), /image uploads are not available yet/);
   await assert.rejects(() => createBusinessListing(pool, "42", "7", {
     title: "Perfume", currencyCode: "NGN"
   }), /Unsupported currency/);
