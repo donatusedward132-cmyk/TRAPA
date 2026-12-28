@@ -41,6 +41,10 @@ jobs:
         run: node --test scripts/business-listings-schema.test.mjs
       - name: Validate product and service search terms schema
         run: node --test scripts/business-search-terms-schema.test.mjs
+      - name: Check account authentication API syntax
+        run: node --check worker/account-auth-api.js
+      - name: Test account session and logout endpoints
+        run: node --test worker/account-auth-api.test.js
       - name: Check customer account repository syntax
         run: node --check worker/account-repository.js
       - name: Test customer account database operations
