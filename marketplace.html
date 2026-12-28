@@ -34,7 +34,7 @@ a{color:var(--cyan)}a:focus-visible,button:focus-visible,input:focus-visible,sel
 <section class="panel" aria-label="Business search">
 <form id="search-form" class="search">
 <div class="wide"><label for="q">What are you looking for?</label><input id="q" maxlength="120" placeholder="Try bags, clothing, phone repairs, catering..." autocomplete="off"></div>
-<div><label for="country">Country</label><select id="country"><option value="">All countries</option><option value="ZA">South Africa</option><option value="NG">Nigeria</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="IN">India</option><option value="AE">United Arab Emirates</option></select></div>
+<div><label for="country">Country code (optional)</label><input id="country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="All countries" autocomplete="country" aria-describedby="country-help"><small id="country-help" class="muted">Use any 2-letter country code, e.g. ZA, GB, US.</small></div>
 <div><label for="category">Category</label><select id="category"><option value="">All categories</option></select></div>
 <div><button type="submit" id="search-button">Search businesses</button></div>
 </form><p id="status" class="status" role="status" aria-live="polite">Connecting to TRAPA Marketplace…</p>
@@ -88,7 +88,7 @@ async function loadCategories(){
 }
 async function search(){
  button.disabled=true;button.textContent='Searching…';status.textContent='Searching published businesses…';
- const params=new URLSearchParams();if(q.value.trim())params.set('q',q.value.trim());if(country.value)params.set('country',country.value);if(category.value)params.set('category',category.value);params.set('limit','20');
+ const params=new URLSearchParams();if(q.value.trim())params.set('q',q.value.trim());if(country.value.trim())params.set('country',country.value.trim().toUpperCase());if(category.value)params.set('category',category.value);params.set('limit','20');
  try{const response=await fetch(API+'/api/marketplace/search?'+params.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Marketplace search is temporarily unavailable.');renderBusinesses(data.businesses||[]);status.textContent='Showing approved, published businesses only.'}
  catch(error){renderBusinesses([]);status.textContent=error.name==='TimeoutError'?'Search timed out. Please try again.':(error.message||'Marketplace is not ready yet.')}
  finally{button.disabled=false;button.textContent='Search businesses'}
