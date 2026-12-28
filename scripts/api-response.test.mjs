@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const match = html.match(/async function readApiJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}\n(?=askAiButton\.addEventListener)/);
+const match = html.match(/async function readApiJson\(response,maxBytes=20000\)\{[\s\S]*?\n  \}\n(?=  const link =)/);
 if (!match) {
   throw new Error("Could not find the production readApiJson helper in index.html");
 }

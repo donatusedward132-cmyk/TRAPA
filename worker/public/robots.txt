@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://donatusedward132-cmyk.github.io/TRAPA/sitemap.xml

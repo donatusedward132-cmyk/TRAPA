@@ -11,16 +11,13 @@ for (const [index, match] of scripts.entries()) {
 }
 
 const requiredFeatures = [
-  ["problem form", /<form id="problem"/],
-  ["problem description label", /<label for="detail">/],
-  ["custom problem area", /id="custom-area"/],
-  ["copy brief control", /id="copy-brief"/],
-  ["clear brief control", /id="clear-brief"/],
-  ["download brief control", /id="download"/],
-  ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
-  ["AI consent checkbox", /id="ai-consent"[^>]*type="checkbox"|type="checkbox"[^>]*id="ai-consent"/],
-  ["AI requests require consent", /!aiConsent\.checked/],
+  ["business search form", /<form id="search-form"/],
+  ["business search input", /<input id="query"[^>]*name="q"/],
+  ["country filter", /<select id="country"[^>]*name="country"/],
+  ["results live announcement", /id="results"[^>]*aria-live="polite"/],
+  ["public business search API", /\/api\/businesses\/search/],
+  ["safe external links", /rel="noopener noreferrer"/],
+  ["GBP EUR USD currency plan", /GBP, EUR and USD/],
 ];
 for (const [name, pattern] of requiredFeatures) {
   if (!pattern.test(html)) {

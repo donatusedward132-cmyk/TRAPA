@@ -1,6 +1,6 @@
 # TRAPA commercial platform roadmap
 
-Last reviewed: 24 December 2026.
+Last reviewed: 28 December 2026.
 
 ## Product definition
 
@@ -26,6 +26,14 @@ Do not develop the former problem-solving platform as the product direction. Exi
 - Publish only after required checks and moderation.
 - Claim an existing listing only after ownership verification.
 - Provide clear listing rules, prohibited-content handling, and a way to report inaccurate information.
+
+### Seller authentication deployment prerequisite
+- GitHub Pages and the Railway API are cross-site; do not use GitHub Pages as the seller sign-in origin.
+- The existing Railway website and API hosts are different origins under the Railway site and can use same-site cookies without a custom domain.
+- The API must return an exact allowlisted `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`; seller browser requests must use `credentials: "include"`.
+- Keep the session cookie host-only, Secure, HttpOnly and `SameSite=Lax`; never add a broad Domain attribute or switch blindly to `SameSite=None`.
+- Confirm the Railway website serves the marketplace frontend, then test sign-in, refresh, sign-out and seller ownership checks on Android Chrome before enabling seller registration.
+- Do not purchase a paid custom domain without the founder's approval. Keep seller authentication disabled until the session architecture is tested.
 
 ### Admin and trust
 - Private moderation queue.
@@ -72,6 +80,7 @@ Pending, estimated, settled, and withdrawable funds must remain separate. The da
 
 ### Stage 3 — secure seller workflow
 - Integrate verified seller accounts.
+- Resolve the same-site session-cookie architecture and choose a verified email-delivery provider before enabling passwordless sign-in.
 - Add create/edit/submit listing APIs with ownership checks, validation, rate limits, and audit records.
 - Add private moderation APIs before allowing public publication.
 - Test that sellers cannot edit or access another seller's listings.
@@ -108,13 +117,17 @@ Do not:
 
 ## Current verified status
 
-As checked on 24 December 2026:
+As checked on 28 December 2026:
 - The existing public website and Railway API are online.
 - PostgreSQL is connected to the Railway API.
-- Founder GitHub OAuth/dashboard code exists, but dashboard figures are placeholders.
-- The business marketplace is not deployed.
-- Seller registration and publishing are not active.
-- Payments, subscriptions, advertising, and real earnings records are not connected.
-- One existing automated test had an outdated dashboard status phrase; the assertion has been corrected in GitHub, but a new passing CI result has not yet been confirmed.
+- The private founder dashboard foundation exists, but real earnings and payment figures are not connected.
+- The global business listing schema and additive migration are committed on the development branch; the migration has not been applied.
+- Seller-owned draft creation, editing, submission, and public published-listing search foundations are committed.
+- Seller listing records now support up to 30 typed product/service/keyword search terms; public search matches those terms as well as business names and descriptions. An additive migration and CI schema contract test were added. This remains development-branch code only.
+- Public active-category API, starter category seed data, and a category dropdown fed by the API are committed on the development branch. Seller draft creation and editing now require a matching active category; seller input cannot create or reactivate categories.
+- Automated GitHub Actions validation passed for the approved-category seller draft rule (run 52144312444). A follow-up regression test also covers the active-category requirement on draft updates; its CI run is queued (run 52244709844).
+- Automated GitHub Actions validation passed for the category-list API, starter category seed, frontend dropdown, and frontend response-safety regression test (run 52101834489).
+- The marketplace release is not deployed. Seller registration and publishing are not active.
+- Payments, subscriptions, advertising, and real founder earnings are not connected.
 
-The next implementation task is the reviewed listing data model and its schema tests. The migration must remain unapplied until explicit approval.
+The next implementation task is to resolve the seller session architecture and select a verified email-delivery mechanism without enabling it prematurely. Then finish the seller-facing listing editor and moderation workflow. Keep database migrations unapplied and production unchanged until explicit approval.

@@ -23,14 +23,28 @@ jobs:
         run: node --check worker/index.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
+      - name: Check business listing repository syntax
+        run: node --check worker/business-listing-repository.js
+      - name: Check business listing API syntax
+        run: node --check worker/business-listing-api.js
+      - name: Test authenticated seller listing API
+        run: node --test worker/business-listing-api.test.js
+      - name: Test seller listing and public search repository
+        run: node --test worker/business-listing-repository.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
-      - name: Run saved-project storage validation tests
-        run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
+      - name: Validate global business listings schema contract
+        run: node --test scripts/business-listings-schema.test.mjs
+      - name: Validate product and service search terms schema
+        run: node --test scripts/business-search-terms-schema.test.mjs
+      - name: Check account authentication API syntax
+        run: node --check worker/account-auth-api.js
+      - name: Test account session and logout endpoints
+        run: node --test worker/account-auth-api.test.js
       - name: Check customer account repository syntax
         run: node --check worker/account-repository.js
       - name: Test customer account database operations

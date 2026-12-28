@@ -1,4 +1,7 @@
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import app from "./index.js";
 import pg from "pg";
 const { Pool } = pg;
@@ -39,12 +42,6 @@ const limiter = {
 };
 
 const env = {
-  OPENAI_API_KEY: process.env.OPENAI_API_KEY || "",
-  OPENAI_MODEL: process.env.OPENAI_MODEL || "",
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY || "",
-  GROQ_API_KEY: process.env.GROQ_API_KEY || "",
-  GROQ_MODEL: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
-  GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
   GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID || "",
   GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET || "",
   TRAPA_FOUNDER_GITHUB_LOGIN: process.env.TRAPA_FOUNDER_GITHUB_LOGIN || "",
@@ -53,8 +50,48 @@ const env = {
   TRAPA_DB_POOL: databasePool
 };
 
+
+const publicRoot = path.resolve(fileURLToPath(new URL("./public/", import.meta.url)));
+const publicFiles = new Map([
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/icon.svg", ["icon.svg", "image/svg+xml"]],
+  ["/manifest.webmanifest", ["manifest.webmanifest", "application/manifest+json"]],
+  ["/sw.js", ["sw.js", "text/javascript; charset=utf-8"]],
+  ["/robots.txt", ["robots.txt", "text/plain; charset=utf-8"]],
+  ["/sitemap.xml", ["sitemap.xml", "application/xml"]]
+]);
+
+async function servePublicFile(request, response) {
+  if (!["GET", "HEAD"].includes(request.method || "GET")) return false;
+  const entry = publicFiles.get(new URL(request.url).pathname);
+  if (!entry) return false;
+  const [filename, contentType] = entry;
+  try {
+    const body = await readFile(path.join(publicRoot, filename));
+    response.writeHead(200, {
+      "Content-Type": contentType,
+      "Cache-Control": filename === "index.html" ? "no-cache" : "public, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin"
+    });
+    response.end(request.method === "HEAD" ? undefined : body);
+  } catch {
+    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Not found");
+  }
+  return true;
+}
+
 const server = createServer(async (incoming, outgoing) => {
   try {
+    const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
+    const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
+    const publicHost = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0].trim();
+    const publicProto = String(Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto).split(",")[0].trim();
+    const publicUrl = new URL(incoming.url || "/", `${publicProto}://${publicHost}`);
+    if (await servePublicFile({ method: incoming.method, url: publicUrl }, outgoing)) return;
+
     const chunks = [];
     let size = 0;
     for await (const chunk of incoming) {
@@ -79,11 +116,7 @@ const server = createServer(async (incoming, outgoing) => {
     const clientIp = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
     if (clientIp) headers.set("CF-Connecting-IP", String(clientIp).split(",")[0].trim());
 
-    const forwardedHost = incoming.headers["x-forwarded-host"] || incoming.headers.host || "localhost";
-    const forwardedProto = incoming.headers["x-forwarded-proto"] || "https";
-    const publicHost = String(Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost).split(",")[0].trim();
-    const publicProto = String(Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto).split(",")[0].trim();
-    const requestUrl = new URL(incoming.url || "/", `${publicProto}://${publicHost}`);
+    const requestUrl = publicUrl;
 
     const request = new Request(requestUrl, {
       method: incoming.method,
@@ -102,13 +135,5 @@ const server = createServer(async (incoming, outgoing) => {
 
 const port = Number(process.env.PORT || 3000);
 server.listen(port, "0.0.0.0", () => {
-  // Log only presence flags; never print credential values.
-  console.log("TRAPA AI environment check", {
-    openaiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
-    openaiModelPresent: Boolean(process.env.OPENAI_MODEL),
-    geminiKeyPresent: Boolean(process.env.GEMINI_API_KEY),
-    groqKeyPresent: Boolean(process.env.GROQ_API_KEY),
-    geminiModelPresent: Boolean(process.env.GEMINI_MODEL || "gemini-2.5-flash-lite")
-  });
   console.log(`TRAPA API listening on port ${port}`);
 });
