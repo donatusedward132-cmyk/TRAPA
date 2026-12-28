@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS trapa_payment_orders (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   order_reference TEXT NOT NULL UNIQUE,
   product_code TEXT NOT NULL CHECK (product_code ~ '^[a-z0-9_-]{1,64}$'),
+  -- NULL for seller orders; set only for TRAPA-owned subscriptions or direct sales.
+  platform_revenue_type TEXT CHECK (platform_revenue_type IS NULL OR platform_revenue_type IN ('subscription', 'digital_product', 'service')),
   amount_cents BIGINT NOT NULL CHECK (amount_cents > 0),
   currency CHAR(3) NOT NULL DEFAULT 'ZAR' CHECK (currency = 'ZAR'),
   status TEXT NOT NULL DEFAULT 'pending'

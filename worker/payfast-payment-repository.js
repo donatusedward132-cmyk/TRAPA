@@ -102,8 +102,8 @@ export async function recordVerifiedPayFastEvent(pool, input) {
   return transaction(pool, async client => {
     const found = await client.query(
       `SELECT a.id AS attempt_id, a.status AS attempt_status,
-              a.provider_payment_id, o.id AS order_id, o.amount_cents,
-              o.status AS order_status, o.expires_at
+              a.provider_payment_id, o.id AS order_id, o.order_reference, o.product_code, o.platform_revenue_type,
+              o.amount_cents, o.status AS order_status, o.expires_at
        FROM trapa_payment_attempts a
        JOIN trapa_payment_orders o ON o.id = a.order_id
        WHERE a.attempt_reference = $1 AND a.provider = 'payfast'
@@ -221,6 +221,19 @@ export async function recordVerifiedPayFastEvent(pool, input) {
         "UPDATE trapa_payment_orders SET status = 'paid', paid_at = COALESCE(paid_at, NOW()), updated_at = NOW() WHERE id = $1",
         [row.order_id]
       );
+      // Only orders explicitly marked as TRAPA-owned revenue enter the founder ledger.
+      // Seller storefront orders have a NULL platform_revenue_type and are excluded.
+      if (event.providerStatus === "COMPLETE" && reconciliationStatus === "accepted" && row.platform_revenue_type) {
+        await client.query(
+          `INSERT INTO trapa_platform_revenue_ledger
+            (provider, provider_transaction_id, provider_reference, revenue_type,
+             product_code, gross_cents, provider_fee_cents, net_cents, currency, verified_at)
+           VALUES ('payfast', $1, $2, $3, $4, $5, $6, $7, 'ZAR', $8)
+           ON CONFLICT DO NOTHING`,
+          [event.providerPaymentId, row.order_reference, row.platform_revenue_type,
+            row.product_code, event.grossCents, Math.abs(event.feeCents), event.netCents, event.verifiedAt]
+        );
+      }
     } else if (nextOrderStatus === "manual_review") {
       await client.query(
         "UPDATE trapa_payment_orders SET status = 'manual_review', paid_at = NULL, manual_review_reason = $2, updated_at = NOW() WHERE id = $1",
