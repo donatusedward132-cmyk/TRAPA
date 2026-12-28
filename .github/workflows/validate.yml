@@ -65,6 +65,12 @@ jobs:
         run: node --test scripts/payfast-manual-review-schema.test.mjs
       - name: Validate PayFast event reconciliation schema safeguards
         run: node --test scripts/payfast-reconciliation-schema.test.mjs
+      - name: Check founder revenue API syntax
+        run: node --check worker/founder-revenue-api.js
+      - name: Test private founder revenue summary
+        run: node --test worker/founder-revenue-api.test.js
+      - name: Validate platform revenue ledger schema
+        run: node --input-type=module -e "import fs from 'node:fs'; const s=fs.readFileSync('worker/migrations/004_platform_revenue_ledger.sql','utf8'); for (const v of ['payfast','subscription','digital_product','service','UNIQUE (provider, provider_transaction_id)','currency = \'ZAR\'']) if (!s.includes(v)) throw new Error('Platform revenue schema missing '+v);"
       - name: Test service worker cache boundaries
         run: node --test scripts/sw.test.mjs
       - name: Test advertising privacy and approval boundaries
