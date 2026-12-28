@@ -46,3 +46,12 @@ test("seller registration stays disabled until the secure seller flow is ready",
   assert.ok(html.includes("Seller registration: in development"));
   assert.ok(html.includes("We will not collect business details until the secure seller process is ready"));
 });
+
+test("marketplace cards display published products and services safely", () => {
+  assert.ok(script.includes("Array.isArray(business.products)"));
+  assert.ok(script.includes("products.slice(0,6)"));
+  assert.ok(script.includes("product.price_amount"));
+  assert.ok(script.includes("safeUrl(product.product_url)"));
+  assert.ok(script.includes("textContent"));
+  assert.ok(!script.includes("innerHTML"));
+});
