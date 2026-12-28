@@ -37,7 +37,8 @@
 </main>
 <script>
 (() => {
-  const API_BASE = "https://trapa-api-production.up.railway.app";
+  // The marketplace is served by the same Railway origin as its API.
+  const API_BASE = "";
   const form = document.getElementById("search-form");
   const button = document.getElementById("search-button");
   const results = document.getElementById("results");
