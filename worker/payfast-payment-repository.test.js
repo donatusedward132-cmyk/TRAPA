@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { findPayFastAttemptForVerification, recordVerifiedPayFastEvent } from "../worker/payfast-payment-repository.js";
 
-function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt = "2099-01-01T00:00:00.000Z", amountCents = 2500, found = true, providerIdOwner = false } = {}) {
+function fixture({ orderStatus = "pending", providerPaymentId = null, expiresAt = "2099-01-01T00:00:00.000Z", amountCents = 2500, found = true, providerIdOwner = false, platformRevenueType = null } = {}) {
   const calls = [];
   const row = {
     attempt_id: "7", attempt_status: "pending", provider_payment_id: providerPaymentId,
-    order_id: "9", amount_cents: String(amountCents), order_status: orderStatus,
+    order_id: "9", order_reference: "order-ref-0001", product_code: "trapa-monthly", platform_revenue_type: platformRevenueType,
+    amount_cents: String(amountCents), order_status: orderStatus,
     expires_at: expiresAt
   };
   const client = {
@@ -50,6 +51,25 @@ test("records a confirmed payment atomically and only then marks the order paid"
   assert.equal(calls[0].sql, "BEGIN");
   assert.equal(calls.at(-2).sql, "COMMIT");
   assert.equal(calls.at(-1).sql, "RELEASE");
+});
+
+test("records only explicitly marked TRAPA-owned payments in the founder ledger", async () => {
+  const { pool, calls } = fixture({ platformRevenueType: "subscription" });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "recorded");
+  const ledgerCall = calls.find(call => call.sql.includes("INSERT INTO trapa_platform_revenue_ledger"));
+  assert.ok(ledgerCall);
+  assert.deepEqual(ledgerCall.params, [
+    "pf-123", "order-ref-0001", "subscription", "trapa-monthly",
+    2500, 50, 2450, valid.verifiedAt
+  ]);
+});
+
+test("does not count seller storefront payments as founder revenue", async () => {
+  const { pool, calls } = fixture({ platformRevenueType: null });
+  const result = await recordVerifiedPayFastEvent(pool, valid);
+  assert.equal(result.outcome, "recorded");
+  assert.ok(!calls.some(call => call.sql.includes("INSERT INTO trapa_platform_revenue_ledger")));
 });
 
 test("quarantines unknown attempts without dropping the confirmed notification", async () => {
