@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Discover businesses and products from around the world with TRAPA. Search shops, services and trusted business contacts.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://donatusedward132-cmyk.github.io/TRAPA/">
+<title>TRAPA — Discover businesses worldwide</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--line:#28435e;--text:#f4f7fc;--muted:#afc0d4;--accent:#55d9e8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif}a{color:var(--accent)}main{max-width:1080px;margin:auto;padding:24px}.brand{font-size:1.55rem;font-weight:900;letter-spacing:.15em;color:var(--accent)}.brand span{color:#fff}.hero{padding:54px 0 28px}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(2.4rem,7vw,4.7rem);line-height:1.04;margin:12px 0;max-width:850px}.muted{color:var(--muted)}.hero p{max-width:680px;font-size:1.08rem}.search-panel,.listing,.empty,.status{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.search-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end}label{display:block;font-weight:700;margin-bottom:6px}input,select{width:100%;padding:13px;border:1px solid #38536d;border-radius:10px;background:#071426;color:#fff;font:inherit}button{padding:13px 20px;border:0;border-radius:10px;background:var(--accent);color:#061522;font-weight:850;font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:not-allowed}.results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 0 14px}.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}.listing h3{margin:0 0 6px}.listing p{margin:8px 0;color:var(--muted);white-space:pre-wrap}.tag{display:inline-block;border:1px solid #38536d;border-radius:99px;padding:2px 9px;color:var(--muted);font-size:.78rem}.search-terms{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.search-terms .tag{border-color:#39717b;color:#bcecf0}.contact{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.contact a{font-weight:700;text-decoration:none}.empty{color:var(--muted)}.status{margin-top:14px;color:var(--muted);font-size:.9rem}footer{margin-top:48px;border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:.88rem}@media(max-width:700px){main{padding:18px}.hero{padding-top:36px}.search-grid{grid-template-columns:1fr}.results-head{align-items:flex-start;flex-direction:column}button{width:100%}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="brand" aria-label="TRAPA">TRA<span>PA</span></header>
+<section class="hero">
+<div class="eyebrow">A worldwide business marketplace</div>
+<h1>Find the businesses you need. <span style="color:var(--accent)">Wherever they are.</span></h1>
+<p class="muted">Discover shops, products and services from businesses around the world. Search by what you need and connect directly with the business.</p>
+</section>
+<section class="search-panel" aria-label="Search businesses">
+<form id="search-form">
+<div class="search-grid">
+<div><label for="query">What are you looking for?</label><input id="query" name="q" maxlength="120" placeholder="Try bags, perfume, clothing, electronics…" autocomplete="off"></div>
+<div><label for="country">Country (optional)</label><select id="country" name="country"><option value="">All countries</option><option value="ZA">South Africa</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option><option value="DE">Germany</option><option value="FR">France</option><option value="NG">Nigeria</option><option value="AU">Australia</option><option value="IN">India</option></select></div>
+<div><label for="category">Business category (optional)</label><select id="category" name="category"><option value="">All categories</option></select></div>
+<div><button id="search-button" type="submit">Search businesses</button></div>
+</div>
+</form>
+</section>
+<div class="results-head"><div><strong>Business results</strong><div class="muted" id="result-count" aria-live="polite">Search for a business or product to begin.</div></div><span class="tag">Worldwide search</span></div>
+<section id="results" class="results" aria-live="polite"><div class="empty">Search results will appear here when the marketplace service is connected and businesses have been approved for publication.</div></section>
+<div class="status" id="service-status" role="status">Marketplace preview: live business results depend on the TRAPA listings service and approved published listings being available.</div>
+<footer>TRAPA — Discover businesses worldwide.<br>Prices and payment currencies will be shown only when verified listing and payment information is available. Preferred currencies for the TRAPA payment plan: GBP, EUR and USD, with ZAR for South African customers.</footer>
+</main>
+<script>
+(() => {
+  // The marketplace is served by the same Railway origin as its API.
+  const API_BASE = "";
+  const form = document.getElementById("search-form");
+  const button = document.getElementById("search-button");
+  const results = document.getElementById("results");
+  const count = document.getElementById("result-count");
+  const status = document.getElementById("service-status");
+  const categorySelect = document.getElementById("category");
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  async function readApiJson(response,maxBytes=20000){
+    const declaredLength=Number(response.headers?.get("Content-Length")||0);
+    if(declaredLength>maxBytes) throw new Error("Response too large to process safely");
+    const reader=response.body?.getReader();
+    if(!reader) throw new Error("Response could not be safely processed");
+    const chunks=[]; let totalBytes=0;
+    try {
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        totalBytes+=value.byteLength;
+        if(totalBytes>maxBytes){
+          try { await reader.cancel(); } catch {}
+          throw new Error("Response too large to process safely");
+        }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes=new Uint8Array(totalBytes); let offset=0;
+    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return {}; }
+  }
+  const link = (url, label) => {
+    try { const parsed = new URL(url); if (!["http:","https:"].includes(parsed.protocol)) return ""; return '<a href="' + safe(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + safe(label) + '</a>'; }
+    catch { return ""; }
+  };
+  async function loadCategories() {
+    try {
+      const response = await fetch(API_BASE + "/api/businesses/categories", {headers:{"Accept":"application/json"}});
+      if (!response.ok) throw new Error("Category service unavailable");
+      const data = await readApiJson(response, 30000);
+      const categories = Array.isArray(data.categories) ? data.categories : [];
+      for (const item of categories) {
+        if (!item || typeof item.slug !== "string" || typeof item.name !== "string") continue;
+        const option = document.createElement("option");
+        option.value = item.slug;
+        option.textContent = item.name;
+        categorySelect.appendChild(option);
+      }
+    } catch {
+      // Keep "All categories" available while the marketplace API is being released.
+    }
+  }
+  loadCategories();
+  function render(items) {
+    count.textContent = items.length + (items.length === 1 ? " business found." : " businesses found.");
+    if (!items.length) { results.innerHTML = '<div class="empty">No published businesses matched that search yet. Try another word or remove the country filter.</div>'; return; }
+    results.innerHTML = items.map(item => {
+      const place = [item.city, item.country_code].filter(Boolean).map(safe).join(", ");
+      const contacts = [item.website_url ? link(item.website_url, "Website") : "", item.contact_url ? link(item.contact_url, "Contact") : "", item.public_email ? '<a href="mailto:' + safe(item.public_email) + '">Email</a>' : "", item.public_phone ? '<a href="tel:' + safe(item.public_phone) + '">Call</a>' : ""].filter(Boolean).join("");
+      const terms = Array.isArray(item.search_terms) ? item.search_terms.filter(term => term && typeof term.term === "string" && ["product","service","keyword"].includes(term.type)).slice(0, 12) : [];
+      const termTags = terms.map(term => '<span class="tag">' + safe(term.type) + ': ' + safe(term.term) + '</span>').join("");
+      return '<article class="listing"><span class="tag">' + (item.verification_status === "verified" ? "Verified business" : "Business listing") + '</span><h3>' + safe(item.business_name) + '</h3>' + (place ? '<div class="muted">' + place + '</div>' : '') + (item.description ? '<p>' + safe(item.description) + '</p>' : '') + (termTags ? '<div class="search-terms" aria-label="Products and services">' + termTags + '</div>' : '') + (contacts ? '<div class="contact">' + contacts + '</div>' : '<p>Contact details not published.</p>') + '</article>';
+    }).join("");
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const q = document.getElementById("query").value.trim();
+    const country = document.getElementById("country").value;
+    const category = document.getElementById("category").value.trim().toLowerCase();
+    if (!q && !country && !category) { count.textContent = "Enter a search word or choose a country."; return; }
+    button.disabled = true; button.textContent = "Searching…";
+    results.innerHTML = '<div class="empty">Searching published TRAPA business listings…</div>';
+    try {
+      const params = new URLSearchParams(); if (q) params.set("q", q); if (country) params.set("country", country); if (category) params.set("category", category);
+      const response = await fetch(API_BASE + "/api/businesses/search?" + params.toString(), {headers:{"Accept":"application/json"}});
+      if (!response.ok) throw new Error("The listings service returned " + response.status + ".");
+      const data = await readApiJson(response);
+      render(Array.isArray(data.businesses) ? data.businesses : []);
+      status.textContent = "Search connected successfully. Only approved, published business listings are shown.";
+    } catch (error) {
+      count.textContent = "Search is not available right now.";
+      results.innerHTML = '<div class="empty">The TRAPA listings service is not connected or available yet. No businesses have been invented or displayed as live results.</div>';
+      status.textContent = "Connection status: " + error.message + " The marketplace page is a development preview until the service is deployed and tested.";
+    } finally { button.disabled = false; button.textContent = "Search businesses"; }
+  });
+})();
+</script>
+</body>
+</html>
