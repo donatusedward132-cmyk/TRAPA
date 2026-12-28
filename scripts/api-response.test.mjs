@@ -4,11 +4,15 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 const html = readFileSync(new URL("../marketplace.html", import.meta.url), "utf8");
-const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
-if (!script) throw new Error("Could not find the TRAPA marketplace script");
+const scriptStart = html.indexOf("<script>");
+const scriptEnd = html.indexOf("</script>", scriptStart);
+if (scriptStart < 0 || scriptEnd < 0) throw new Error("Could not find the TRAPA marketplace script");
+const script = html.slice(scriptStart + 8, scriptEnd);
 
-const safeUrlSource = script.match(/function safeUrl\\(value\\)\\{[\\s\\S]*?\\n?\\}/)?.[0];
-if (!safeUrlSource) throw new Error("Could not find marketplace outbound-link validator");
+const validatorStart = script.indexOf("function safeUrl(value){");
+const validatorEnd = script.indexOf("\nfunction addText", validatorStart);
+if (validatorStart < 0 || validatorEnd < 0) throw new Error("Could not find marketplace outbound-link validator");
+const safeUrlSource = script.slice(validatorStart, validatorEnd);
 const safeUrl = runInNewContext("(" + safeUrlSource + ")", { URL });
 
 test("allows secure HTTP and HTTPS business links", () => {
@@ -24,22 +28,21 @@ test("rejects executable and unsupported business link schemes", () => {
 });
 
 test("marketplace searches use the public business search API", () => {
-  assert.match(script, /\\/api\\/marketplace\\/search/);
-  assert.match(script, /URLSearchParams/);
-  assert.match(script, /params\\.set\\('limit','20'\\)/);
-  assert.match(script, /if\\(!response\\.ok\\)throw new Error/);
+  assert.ok(script.includes("/api/marketplace/search"));
+  assert.ok(script.includes("URLSearchParams"));
+  assert.ok(script.includes("params.set('limit','20')"));
+  assert.ok(script.includes("if(!response.ok)throw new Error"));
 });
 
 test("marketplace displays API-returned business details without injecting HTML", () => {
-  assert.match(script, /business\\.name/);
-  assert.match(script, /business\\.description/);
-  assert.match(script, /business\\.website_url/);
-  assert.match(script, /business\\.contact_url/);
-  assert.match(script, /textContent/);
-  assert.doesNotMatch(script, /innerHTML/);
+  for (const field of ["business.name", "business.description", "business.website_url", "business.contact_url"]) {
+    assert.ok(script.includes(field), "missing " + field);
+  }
+  assert.ok(script.includes("textContent"));
+  assert.ok(!script.includes("innerHTML"));
 });
 
 test("seller registration stays disabled until the secure seller flow is ready", () => {
-  assert.match(html, /Seller registration: in development/);
-  assert.match(html, /We will not collect business details until the secure seller process is ready/);
+  assert.ok(html.includes("Seller registration: in development"));
+  assert.ok(html.includes("We will not collect business details until the secure seller process is ready"));
 });
