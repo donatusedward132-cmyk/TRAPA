@@ -1,6 +1,6 @@
 # TRAPA commercial platform roadmap
 
-Last reviewed: 27 December 2026.
+Last reviewed: 28 December 2026.
 
 ## Product definition
 
@@ -117,14 +117,15 @@ Do not:
 
 ## Current verified status
 
-As checked on 27 December 2026:
+As checked on 28 December 2026:
 - The existing public website and Railway API are online.
 - PostgreSQL is connected to the Railway API.
 - The private founder dashboard foundation exists, but real earnings and payment figures are not connected.
 - The global business listing schema and additive migration are committed on the development branch; the migration has not been applied.
 - Seller-owned draft creation, editing, submission, and public published-listing search foundations are committed.
 - Seller listing records now support up to 30 typed product/service/keyword search terms; public search matches those terms as well as business names and descriptions. An additive migration and CI schema contract test were added. This remains development-branch code only.
-- Public active-category API, starter category seed data, and a category dropdown fed by the API are committed on the development branch.
+- Public active-category API, starter category seed data, and a category dropdown fed by the API are committed on the development branch. Seller draft creation and editing now require a matching active category; seller input cannot create or reactivate categories.
+- Automated GitHub Actions validation passed for the approved-category seller draft rule (run 52144312444). A follow-up regression test also covers the active-category requirement on draft updates; its CI run is queued (run 52244709844).
 - Automated GitHub Actions validation passed for the category-list API, starter category seed, frontend dropdown, and frontend response-safety regression test (run 52101834489).
 - The marketplace release is not deployed. Seller registration and publishing are not active.
 - Payments, subscriptions, advertising, and real founder earnings are not connected.
