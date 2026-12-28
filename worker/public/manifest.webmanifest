@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "TRAPA — Imagine. Solve. Build.",
+  "name": "TRAPA — Discover Businesses Worldwide",
   "short_name": "TRAPA",
-  "description": "A practical problem-solving platform.",
+  "description": "Discover businesses, shops, products and services from around the world.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
