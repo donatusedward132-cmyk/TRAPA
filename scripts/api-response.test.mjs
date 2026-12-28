@@ -55,3 +55,10 @@ test("marketplace cards display published products and services safely", () => {
   assert.ok(script.includes("textContent"));
   assert.ok(!script.includes("innerHTML"));
 });
+
+test("worldwide country filter accepts any two-letter country code", () => {
+  assert.ok(html.includes('id="country" maxlength="2"'));
+  assert.ok(html.includes('pattern="[A-Za-z]{2}"'));
+  assert.ok(script.includes("country.value.trim().toUpperCase()"));
+  assert.ok(!html.includes('<option value="ZA">'));
+});
