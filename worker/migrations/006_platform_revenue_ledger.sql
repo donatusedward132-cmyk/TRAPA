@@ -4,6 +4,29 @@
 
 BEGIN;
 
+-- Migration 003 may already have been applied before the platform revenue
+-- classification field was introduced. Add it here as well so existing
+-- installations can safely advance without rewriting an applied migration.
+ALTER TABLE trapa_payment_orders
+  ADD COLUMN IF NOT EXISTS platform_revenue_type TEXT;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'trapa_payment_orders_platform_revenue_type_check'
+      AND conrelid = 'trapa_payment_orders'::regclass
+  ) THEN
+    ALTER TABLE trapa_payment_orders
+      ADD CONSTRAINT trapa_payment_orders_platform_revenue_type_check
+      CHECK (
+        platform_revenue_type IS NULL OR
+        platform_revenue_type IN ('subscription', 'digital_product', 'service')
+      );
+  END IF;
+END
+$$;
+
 CREATE TABLE IF NOT EXISTS trapa_platform_revenue_ledger (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   provider TEXT NOT NULL CHECK (provider IN ('payfast')),
