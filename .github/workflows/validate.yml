@@ -12,6 +12,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: trapa_test
+          POSTGRES_PASSWORD: trapa_test_password
+          POSTGRES_DB: trapa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trapa_test -d trapa_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -19,10 +33,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install PostgreSQL client for isolated migration tests
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply account and marketplace migrations to disposable PostgreSQL 18
+        env:
+          PGPASSWORD: trapa_test_password
+        run: |
+          psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/001_user_accounts_and_projects.sql
+          psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/003_global_business_marketplace.sql
+      - name: Test marketplace constraints and search indexes in PostgreSQL 18
+        env:
+          PGPASSWORD: trapa_test_password
+        run: psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/tests/003_global_business_marketplace_test.sql
       - name: Check Worker JavaScript syntax
-        run: node --check worker/index.js
+        run: |
+          node --check worker/index.js
+          node --check worker/marketplace-repository.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
+      - name: Test public marketplace search and category repository
+        run: node --test worker/marketplace-repository.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests

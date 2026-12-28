@@ -1,3 +1,4 @@
+import { parseMarketplaceSearchParams, searchPublishedBusinesses, listActiveMarketplaceCategories } from "./marketplace-repository.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -142,7 +143,22 @@ export default {
           subscriberRows = "<p>Subscriber records could not be loaded. The database may still be starting or the list has not been created.</p>";
         }
       }
-      return htmlResponse("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>TRAPA Founder Money Dashboard</title><style>*{box-sizing:border-box}body{margin:0;background:#071321;color:#edf6ff;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:920px;margin:0 auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-size:13px;letter-spacing:.18em;color:#66dce9;font-weight:800}.sub{color:#9fb4c9}.status{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #80663a;border-radius:99px;color:#ffd58a;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e9a83e}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:22px 0 8px}.intro{color:#aebfd0;margin:0 0 24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.metric{background:#10243a;border:1px solid #29435d;border-radius:16px;padding:19px;min-height:126px}.metric .label{color:#9fb4c9;font-size:14px}.metric .amount{font-size:30px;font-weight:750;letter-spacing:-.03em;margin-top:10px}.metric.primary{border-color:#286b79;background:linear-gradient(145deg,#103247,#10243a)}.note{margin-top:18px;padding:17px 18px;border:1px solid #65502d;background:#211d16;border-radius:14px;color:#f0d9ad}.note strong{display:block;color:#ffe0a3;margin-bottom:4px}.small{font-size:13px;color:#9fb4c9;margin-top:22px}.actions{margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}.actions a{color:#6bdde9;text-decoration:none}.actions a:hover{text-decoration:underline}</style></head><body><main class='wrap'><div class='top'><div class='brand'>TRAPA · PRIVATE FOUNDER AREA</div><span class='status'><i class='dot'></i> Payments not connected</span></div><h1>My money</h1><p class='intro'>A simple view of money received by TRAPA. Only your founder account can see this page.</p><section class='grid' aria-label='Founder money summary'><article class='metric primary'><div class='label'>Total received</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Received today</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>This month</div><div class='amount'>R0.00</div></article><article class='metric'><div class='label'>Available to withdraw</div><div class='amount'>R0.00</div></article></section><section class='note'><strong>No live payment information yet</strong>These R0.00 figures are starting placeholders, not verified earnings or a payment-provider balance. When a payment provider is connected and verified, this dashboard can show real transactions and the provider-confirmed withdrawable amount. TRAPA does not hold your money.</section><p class='small'>No payment settings or customer subscription controls are shown here. Do not enter bank details or card information on this page.</p><nav class='actions'><a href='/api/founder/logout'>Sign out</a><a href='/'>Back to TRAPA</a></nav></main></body></html>");
+      return htmlResponse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TRAPA Founder Dashboard</title><style>
+*{box-sizing:border-box}body{margin:0;background:#071321;color:#edf6ff;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1120px;margin:auto;padding:26px 18px 52px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.brand{font-size:12px;letter-spacing:.18em;color:#66dce9;font-weight:800}.status{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #80663a;border-radius:99px;color:#ffd58a;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#e9a83e}h1{font-size:clamp(29px,5vw,43px);line-height:1.1;margin:24px 0 7px}.intro{color:#aebfd0;margin:0 0 24px}.section-title{font-size:17px;margin:27px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}.metric,.panel{background:#10243a;border:1px solid #29435d;border-radius:16px;padding:18px}.metric{min-height:124px}.metric.primary{border-color:#286b79;background:linear-gradient(145deg,#103247,#10243a)}.label{color:#9fb4c9;font-size:13px}.value{font-size:19px;font-weight:750;margin-top:13px}.hint{font-size:12px;color:#9fb4c9;margin-top:4px}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:14px}.panel p{color:#aebfd0;margin:7px 0}.notice{border:1px solid #65502d;background:#211d16;border-radius:14px;padding:16px 18px;color:#f0d9ad;margin-top:16px}.notice strong{display:block;color:#ffe0a3;margin-bottom:4px}.empty{padding:22px 10px;text-align:center;color:#aebfd0}.empty b{display:block;color:#edf6ff;margin-bottom:5px}.list{list-style:none;margin:0;padding:0}.list li{padding:11px 0;border-top:1px solid #29435d;display:flex;justify-content:space-between;gap:12px}.muted{color:#9fb4c9;font-size:13px}.actions{margin-top:24px;display:flex;gap:18px;flex-wrap:wrap}.actions a{color:#6bdde9;text-decoration:none}.actions a:hover{text-decoration:underline}.foot{font-size:12px;color:#8198ae;margin-top:26px}@media(max-width:700px){.layout{grid-template-columns:1fr}.wrap{padding-top:20px}}
+</style></head><body><main class="wrap"><div class="top"><div class="brand">TRAPA · PRIVATE FOUNDER AREA</div><span class="status"><i class="dot"></i> Payments not connected</span></div>
+<h1>Founder Dashboard</h1><p class="intro">Your private view of TRAPA income, transactions and payment activity.</p>
+<h2 class="section-title">Earnings overview</h2><section class="grid" aria-label="Founder earnings overview">
+<article class="metric primary"><div class="label">Total received</div><div class="value">Awaiting payment connection</div><div class="hint">Verified payments only</div></article>
+<article class="metric"><div class="label">Received today</div><div class="value">Not available yet</div><div class="hint">Updates after verified payment events</div></article>
+<article class="metric"><div class="label">This month</div><div class="value">Not available yet</div><div class="hint">Shown separately by currency</div></article>
+<article class="metric"><div class="label">Available to withdraw</div><div class="value">Provider not connected</div><div class="hint">Only provider-confirmed payout balance</div></article></section>
+<div class="notice"><strong>Financial connection is still pending</strong>This dashboard is now structured, but TRAPA has not connected a payment provider or verified payment ledger. No earnings, balance or payout amount is being claimed. Your money will remain with the payment provider, not inside TRAPA.</div>
+<div class="layout"><section><h2 class="section-title">Recent transactions</h2><div class="panel"><div class="empty"><b>No verified transactions to display</b>Transactions will appear here after secure payment checkout and signed provider confirmation are implemented.</div></div>
+<h2 class="section-title">Payment activity</h2><div class="panel"><ul class="list"><li><span>Payment provider</span><b>Not connected</b></li><li><span>Verified webhook</span><b>Not implemented</b></li><li><span>Transaction ledger</span><b>Not connected</b></li><li><span>Refund and dispute tracking</span><b>Pending</b></li></ul></div></section>
+<aside><h2 class="section-title">Notifications</h2><div class="panel"><div class="empty"><b>No payment notifications yet</b>Payment, refund, dispute and payout alerts will appear after a provider and notification channel are connected.</div></div>
+<h2 class="section-title">Payouts</h2><div class="panel"><p><b>Withdrawal status</b></p><p>No payout account is connected. No withdrawal action is available.</p><p class="muted">A supported payout method must be confirmed before real payments are enabled.</p></div></aside></div>
+<p class="foot">Private founder area · Figures will only appear after server-side verification and reconciliation. Currency totals will never be mixed without a clearly labelled conversion.</p><nav class="actions"><a href="/api/founder/logout">Sign out</a><a href="/">Back to TRAPA</a></nav></main></body></html>`);
+
     }
 
     if (url.pathname === "/api/founder/login" && request.method === "GET") {
@@ -198,6 +214,18 @@ export default {
 
     if (url.pathname === "/api/founder/logout" && request.method === "GET") {
       return new Response(null, { status: 302, headers: { Location: "/founder", "Cache-Control": "no-store", "Set-Cookie": clearCookie(founderCookieName) } });
+    }
+
+    if (url.pathname === "/api/founder/status" && request.method === "GET") {
+      if (!oauthReady || !(await session())) return json({ error: "Founder sign-in required." }, 401, origin);
+      return json({
+        dashboard: "available",
+        paymentProvider: "not_connected",
+        verifiedEarningsAvailable: false,
+        transactionLedger: "not_connected",
+        notifications: "not_connected",
+        payouts: "not_connected"
+      }, 200, origin);
     }
 
     if (url.pathname.startsWith("/api/founder/") && url.pathname !== "/api/founder/subscribers" && request.method === "GET") {
@@ -272,6 +300,28 @@ export default {
         return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin);
       } catch {
         return json({ error: "Subscriber records could not be loaded." }, 503, origin);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/marketplace/search") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace search is not available yet." }, 503, origin);
+      try {
+        const filters = parseMarketplaceSearchParams(url.searchParams);
+        const businesses = await searchPublishedBusinesses(env.TRAPA_DB_POOL, filters);
+        return json({ businesses, count: businesses.length, limit: filters.limit }, 200, origin);
+      } catch (error) {
+        if (error instanceof TypeError) return json({ error: error.message }, 400, origin);
+        return json({ error: "Marketplace search could not be completed." }, 503, origin);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/marketplace/categories") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace categories are not available yet." }, 503, origin);
+      try {
+        const categories = await listActiveMarketplaceCategories(env.TRAPA_DB_POOL);
+        return json({ categories }, 200, origin);
+      } catch {
+        return json({ error: "Marketplace categories could not be loaded." }, 503, origin);
       }
     }
 
