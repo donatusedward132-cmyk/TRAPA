@@ -79,6 +79,17 @@ test("seller draft update rejects invalid input before database access", async (
   assert.equal(pool.calls.length, 0);
 });
 
+test("seller draft update requires an existing active category", async () => {
+  const pool = fakePool([{ id: "7", status: "draft" }]);
+  await updateBusinessDraft(pool, "12", "7", {
+    businessName: "Cape Bags", slug: "cape-bags", countryCode: "ZA",
+    categoryName: "Fashion", categorySlug: "fashion"
+  });
+  assert.match(pool.calls[0].sql, /SELECT id FROM trapa_business_categories/);
+  assert.match(pool.calls[0].sql, /is_active = TRUE/);
+  assert.doesNotMatch(pool.calls[0].sql, /INSERT INTO trapa_business_categories/);
+});
+
 
 test("seller draft creation links the listing to an active category", async () => {
   const pool = fakePool([{ id: "9", status: "draft" }]);
