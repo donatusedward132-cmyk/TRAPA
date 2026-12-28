@@ -1,3 +1,4 @@
+import { parseMarketplaceSearchParams, searchPublishedBusinesses, listActiveMarketplaceCategories } from "./marketplace-repository.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -272,6 +273,28 @@ export default {
         return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin);
       } catch {
         return json({ error: "Subscriber records could not be loaded." }, 503, origin);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/marketplace/search") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace search is not available yet." }, 503, origin);
+      try {
+        const filters = parseMarketplaceSearchParams(url.searchParams);
+        const businesses = await searchPublishedBusinesses(env.TRAPA_DB_POOL, filters);
+        return json({ businesses, count: businesses.length, limit: filters.limit }, 200, origin);
+      } catch (error) {
+        if (error instanceof TypeError) return json({ error: error.message }, 400, origin);
+        return json({ error: "Marketplace search could not be completed." }, 503, origin);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/marketplace/categories") {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Marketplace categories are not available yet." }, 503, origin);
+      try {
+        const categories = await listActiveMarketplaceCategories(env.TRAPA_DB_POOL);
+        return json({ categories }, 200, origin);
+      } catch {
+        return json({ error: "Marketplace categories could not be loaded." }, 503, origin);
       }
     }
 
