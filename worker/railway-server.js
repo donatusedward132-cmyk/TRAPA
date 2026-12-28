@@ -51,7 +51,7 @@ const env = {
 };
 
 
-const publicRoot = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
+const publicRoot = path.resolve(fileURLToPath(new URL("./public/", import.meta.url)));
 const publicFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
