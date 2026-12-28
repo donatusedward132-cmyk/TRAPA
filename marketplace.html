@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Discover businesses, shops and services around the world with TRAPA.">
+<title>TRAPA Marketplace — Discover businesses worldwide</title>
+<style>
+:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--line:#28435e;--cyan:#55d9e8;--muted:#afc0d4;--white:#f4f7fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:22px}.brand{font-weight:900;letter-spacing:.16em;color:var(--cyan);font-size:1.3rem}
+.hero{padding:48px 0 24px}.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;font-weight:800}
+h1{font-size:clamp(2.3rem,7vw,4.2rem);line-height:1.04;margin:10px 0}.muted{color:var(--muted)}.hero p{max-width:680px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.search{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+label{display:block;font-weight:650;font-size:.9rem;margin-bottom:6px}
+input,select{width:100%;padding:12px;border:1px solid #38536d;border-radius:9px;background:#071426;color:white;font:inherit}
+button,.button{display:inline-flex;align-items:center;justify-content:center;padding:12px 17px;border:0;border-radius:9px;background:var(--cyan);color:#061522;font-weight:850;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.secondary{background:#203b58;color:var(--white);border:1px solid #38536d}
+.status{margin:14px 0;color:var(--muted);min-height:24px}.results-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:28px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+.business{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;display:flex;flex-direction:column;min-height:210px}
+.business h3{margin:0 0 5px;font-size:1.1rem}.business p{margin:5px 0;color:var(--muted);overflow-wrap:anywhere}.products{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.product{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid var(--line)}.product-name{font-weight:700}.product p{font-size:.9rem}.product a{font-size:.88rem}
+.meta{font-size:.84rem;color:var(--cyan)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:14px}
+.actions a{font-size:.88rem}.empty{grid-column:1/-1;text-align:center;padding:32px 18px}
+footer{border-top:1px solid var(--line);margin-top:38px;padding:22px 0;color:var(--muted);font-size:.88rem}
+a{color:var(--cyan)}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(max-width:760px){.search{grid-template-columns:1fr 1fr}.search .wide{grid-column:1/-1}.search button{width:100%}.hero{padding-top:32px}}
+</style>
+</head>
+<body><main>
+<header class="brand">TRA<span style="color:white">PA</span> <span style="color:#afc0d4;font-size:.8rem;letter-spacing:0">MARKETPLACE</span></header>
+<section class="hero"><div class="eyebrow">Discover. Connect. Do business.</div><h1>Find the business<br><span style="color:var(--cyan)">you’re looking for.</span></h1><p class="muted">Explore shops, companies and services across countries. Search by what you need, then connect directly with the business.</p></section>
+<section class="panel" aria-label="Business search">
+<form id="search-form" class="search">
+<div class="wide"><label for="q">What are you looking for?</label><input id="q" maxlength="120" placeholder="Try bags, clothing, phone repairs, catering..." autocomplete="off"></div>
+<div><label for="country">Country code (optional)</label><input id="country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="All countries" autocomplete="country" aria-describedby="country-help"><small id="country-help" class="muted">Use any 2-letter country code, e.g. ZA, GB, US.</small></div>
+<div><label for="category">Category</label><select id="category"><option value="">All categories</option></select></div>
+<div><button type="submit" id="search-button">Search businesses</button></div>
+</form><p id="status" class="status" role="status" aria-live="polite">Connecting to TRAPA Marketplace…</p>
+</section>
+<div class="results-head"><div><div class="eyebrow">Global directory</div><h2 style="margin:3px 0">Business results</h2></div><span id="count" class="muted">No results loaded</span></div>
+<section id="results" class="cards" aria-live="polite"><article class="panel empty"><h3>Loading marketplace</h3><p class="muted">Published business listings will appear here.</p></article></section>
+<section class="panel" style="margin-top:26px"><div class="eyebrow">For business owners</div><h2 style="margin:5px 0">Want your business on TRAPA?</h2><p class="muted">Seller registration and publishing are being prepared. Listings will be reviewed before they appear publicly. We will not collect business details until the secure seller process is ready.</p><span class="muted">Seller registration: in development</span></section>
+<footer>TRAPA Marketplace · Worldwide business discovery · <a href="./">TRAPA home</a> · <a href="https://github.com/donatusedward132-cmyk/TRAPA" rel="noopener">Project updates</a></footer>
+</main>
+<script>
+const API='https://trapa-api-production.up.railway.app';
+const form=document.getElementById('search-form'),q=document.getElementById('q'),country=document.getElementById('country'),category=document.getElementById('category'),results=document.getElementById('results'),status=document.getElementById('status'),count=document.getElementById('count'),button=document.getElementById('search-button');
+function safeUrl(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+function addText(parent,tag,text,className){const el=document.createElement(tag);el.textContent=text||'';if(className)el.className=className;parent.appendChild(el);return el}
+function renderBusinesses(items){
+ results.replaceChildren();count.textContent=items.length+' business'+(items.length===1?'':'es');
+ if(!items.length){const box=document.createElement('article');box.className='panel empty';addText(box,'h3','No published businesses found');addText(box,'p','Try a different search or country. New listings will appear after businesses are approved.','muted');results.appendChild(box);return}
+ for(const business of items){
+  const card=document.createElement('article');card.className='business';
+  addText(card,'h3',business.name||'Business');
+  addText(card,'div',[business.category_name,business.city,business.country_code].filter(Boolean).join(' · '),'meta');
+  addText(card,'p',business.description||'No description supplied.');
+  const products=Array.isArray(business.products)?business.products:[];
+  if(products.length){
+   const productList=document.createElement('div');productList.className='products';
+   addText(productList,'strong','Published products and services');
+   for(const product of products.slice(0,6)){
+    const item=document.createElement('div');item.className='product';
+    addText(item,'span',product.name||'Product or service','product-name');
+    if(product.description)addText(item,'p',product.description);
+    if(product.price_amount!==null&&product.price_amount!==undefined&&/^[A-Z]{3}$/.test(product.price_currency||'')){
+     const amount=Number(product.price_amount);
+     if(Number.isFinite(amount)&&amount>=0)addText(item,'span',new Intl.NumberFormat(undefined,{style:'currency',currency:product.price_currency}).format(amount),'meta');
+    }
+    const productUrl=safeUrl(product.product_url);
+    if(productUrl){const link=document.createElement('a');link.href=productUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View product';item.appendChild(link)}
+    productList.appendChild(item);
+   }
+   card.appendChild(productList);
+  }
+  const actions=document.createElement('div');actions.className='actions';
+  const website=safeUrl(business.website_url);if(website){const a=document.createElement('a');a.href=website;a.target='_blank';a.rel='noopener noreferrer';a.className='button';a.textContent='Visit website';actions.appendChild(a)}
+  const contact=safeUrl(business.contact_url);if(contact){const a=document.createElement('a');a.href=contact;a.target='_blank';a.rel='noopener noreferrer';a.className='button secondary';a.textContent='Contact';actions.appendChild(a)}
+  if(business.phone_e164){const a=document.createElement('a');a.href='tel:'+String(business.phone_e164).replace(/[^+0-9]/g,'');a.className='button secondary';a.textContent='Call';actions.appendChild(a)}
+  card.appendChild(actions);results.appendChild(card);
+ }
+}
+async function loadCategories(){
+ try{const response=await fetch(API+'/api/marketplace/categories',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Categories are not available yet.');for(const item of data.categories||[]){const option=document.createElement('option');option.value=item.slug;option.textContent=item.name;category.appendChild(option)}}
+ catch(error){status.textContent='Marketplace API is online, but categories are waiting for the marketplace database release.'}
+}
+async function search(){
+ button.disabled=true;button.textContent='Searching…';status.textContent='Searching published businesses…';
+ const params=new URLSearchParams();if(q.value.trim())params.set('q',q.value.trim());if(country.value.trim())params.set('country',country.value.trim().toUpperCase());if(category.value)params.set('category',category.value);params.set('limit','20');
+ try{const response=await fetch(API+'/api/marketplace/search?'+params.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Marketplace search is temporarily unavailable.');renderBusinesses(data.businesses||[]);status.textContent='Showing approved, published businesses only.'}
+ catch(error){renderBusinesses([]);status.textContent=error.name==='TimeoutError'?'Search timed out. Please try again.':(error.message||'Marketplace is not ready yet.')}
+ finally{button.disabled=false;button.textContent='Search businesses'}
+}
+form.addEventListener('submit',event=>{event.preventDefault();search()});
+loadCategories().then(()=>search());
+</script></body></html>

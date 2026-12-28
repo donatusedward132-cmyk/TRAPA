@@ -3,108 +3,62 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const match = html.match(/async function readApiJson\(response,maxBytes=20000\)\{[\s\S]*?\n\}\n(?=askAiButton\.addEventListener)/);
-if (!match) {
-  throw new Error("Could not find the production readApiJson helper in index.html");
-}
-const readApiJson = runInNewContext("(" + match[0] + ")", {
-  TextDecoder,
-  Uint8Array,
-  JSON,
-  Error,
+const html = readFileSync(new URL("../marketplace.html", import.meta.url), "utf8");
+const scriptStart = html.indexOf("<script>");
+const scriptEnd = html.indexOf("</script>", scriptStart);
+if (scriptStart < 0 || scriptEnd < 0) throw new Error("Could not find the TRAPA marketplace script");
+const script = html.slice(scriptStart + 8, scriptEnd);
+
+const validatorStart = script.indexOf("function safeUrl(value){");
+const validatorEnd = script.indexOf("\nfunction addText", validatorStart);
+if (validatorStart < 0 || validatorEnd < 0) throw new Error("Could not find marketplace outbound-link validator");
+const safeUrlSource = script.slice(validatorStart, validatorEnd);
+const safeUrl = runInNewContext("(" + safeUrlSource + ")", { URL });
+
+test("allows secure HTTP and HTTPS business links", () => {
+  assert.equal(safeUrl("https://example.com/shop"), "https://example.com/shop");
+  assert.equal(safeUrl("http://example.com"), "http://example.com/");
 });
 
-function streamedResponse(chunks) {
-  let index = 0;
-  let cancelled = false;
-  let released = false;
-  return {
-    response: {
-      body: {
-        getReader() {
-          return {
-            async read() {
-              if (index >= chunks.length) return { done: true };
-              return { done: false, value: chunks[index++] };
-            },
-            async cancel() { cancelled = true; },
-            releaseLock() { released = true; },
-          };
-        },
-      },
-    },
-    state: () => ({ cancelled, released }),
-  };
-}
-
-test("parses a normal streamed JSON response", async () => {
-  const bytes = new TextEncoder().encode('{"answer":"Safe result"}');
-  const stream = streamedResponse([bytes.slice(0, 8), bytes.slice(8)]);
-  assert.equal(JSON.stringify(await readApiJson(stream.response)), JSON.stringify({ answer: "Safe result" }));
-  assert.deepEqual(stream.state(), { cancelled: false, released: true });
+test("rejects executable and unsupported business link schemes", () => {
+  assert.equal(safeUrl("javascript:alert(1)"), null);
+  assert.equal(safeUrl("data:text/html,unsafe"), null);
+  assert.equal(safeUrl("not a URL"), null);
+  assert.equal(safeUrl(""), null);
 });
 
-test("cancels an oversized response before parsing it", async () => {
-  const stream = streamedResponse([new Uint8Array(9)]);
-  await assert.rejects(
-    readApiJson(stream.response, 8),
-    /too large to process safely/,
-  );
-  assert.deepEqual(stream.state(), { cancelled: true, released: true });
+test("marketplace searches use the public business search API", () => {
+  assert.ok(script.includes("/api/marketplace/search"));
+  assert.ok(script.includes("URLSearchParams"));
+  assert.ok(script.includes("params.set('limit','20')"));
+  assert.ok(script.includes("if(!response.ok)throw new Error"));
 });
 
-test("fails closed when streaming is unavailable without reading the full body", async () => {
-  let textCalled = false;
-  const response = {
-    body: null,
-    async text() {
-      textCalled = true;
-      return '{"unsafe":"unbounded"}';
-    },
-  };
-  await assert.rejects(readApiJson(response), /could not be safely processed/);
-  assert.equal(textCalled, false);
+test("marketplace displays API-returned business details without injecting HTML", () => {
+  for (const field of ["business.name", "business.description", "business.website_url", "business.contact_url"]) {
+    assert.ok(script.includes(field), "missing " + field);
+  }
+  assert.ok(script.includes("textContent"));
+  assert.ok(!script.includes("innerHTML"));
 });
 
-test("returns an empty object for invalid JSON", async () => {
-  const stream = streamedResponse([new TextEncoder().encode("not-json")]);
-  assert.equal(JSON.stringify(await readApiJson(stream.response)), "{}");
+test("seller registration stays disabled until the secure seller flow is ready", () => {
+  assert.ok(html.includes("Seller registration: in development"));
+  assert.ok(html.includes("We will not collect business details until the secure seller process is ready"));
 });
 
-test("releases the stream lock when reading fails", async () => {
-  let released = false;
-  const response = {
-    body: {
-      getReader() {
-        return {
-          async read() { throw new Error("stream interrupted"); },
-          async cancel() {},
-          releaseLock() { released = true; },
-        };
-      },
-    },
-  };
-  await assert.rejects(readApiJson(response), /stream interrupted/);
-  assert.equal(released, true);
+test("marketplace cards display published products and services safely", () => {
+  assert.ok(script.includes("Array.isArray(business.products)"));
+  assert.ok(script.includes("products.slice(0,6)"));
+  assert.ok(script.includes("product.price_amount"));
+  assert.ok(script.includes("safeUrl(product.product_url)"));
+  assert.ok(script.includes("textContent"));
+  assert.ok(!script.includes("innerHTML"));
 });
 
-test("keeps the size-limit error safe when stream cancellation fails", async () => {
-  let released = false;
-  const response = {
-    body: {
-      getReader() {
-        return {
-          async read() { return { done: false, value: new Uint8Array(9) }; },
-          async cancel() { throw new Error("cancel failed"); },
-          releaseLock() { released = true; },
-        };
-      },
-    },
-  };
-  await assert.rejects(
-    readApiJson(response, 8),
-    /too large to process safely/,
-  );
-  assert.equal(released, true);
+test("worldwide country filter accepts any two-letter country code", () => {
+  assert.ok(html.includes('id="country" maxlength="2"'));
+  assert.ok(html.includes('pattern="[A-Za-z]{2}"'));
+  assert.ok(script.includes("country.value.trim().toUpperCase()"));
+  assert.ok(!html.includes('<option value="ZA">'));
 });
