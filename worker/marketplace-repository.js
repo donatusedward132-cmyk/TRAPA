@@ -13,12 +13,13 @@ function requirePool(pool) {
 
 export function parseMarketplaceSearchParams(params) {
   const q = cleanText(params.get("q") || "", MAX_QUERY_LENGTH);
-  const country = cleanText(params.get("country") || "", 2).toUpperCase();
+  const rawCountry = cleanText(params.get("country") || "", MAX_FILTER_LENGTH).toUpperCase();
+  if (rawCountry && !/^[A-Z]{2}$/.test(rawCountry)) throw new TypeError("Country must be a two-letter country code.");
+  const country = rawCountry;
   const city = cleanText(params.get("city") || "", MAX_FILTER_LENGTH);
   const category = cleanText(params.get("category") || "", MAX_FILTER_LENGTH).toLowerCase();
   const requestedLimit = Number(params.get("limit") || 20);
   const limit = Number.isInteger(requestedLimit) ? Math.min(MAX_LIMIT, Math.max(1, requestedLimit)) : 20;
-  if (country && !/^[A-Z]{2}$/.test(country)) throw new TypeError("Country must be a two-letter country code.");
   if (category && !/^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/.test(category)) throw new TypeError("Category filter is invalid.");
   return { q, country, city, category, limit };
 }
