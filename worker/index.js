@@ -1,4 +1,5 @@
 import { handleBusinessListingRequest } from "./business-listing-api.js";
+import { handleAccountAuthRequest } from "./account-auth-api.js";
 
 const MAX_BODY_BYTES = 12000;
 
@@ -73,6 +74,12 @@ export default {
     if (url.pathname === "/api/solve") {
       return json({ error: "This TRAPA feature has been retired." }, 410, origin);
     }
+
+    const accountAuthResponse = await handleAccountAuthRequest(request, env);
+    if (accountAuthResponse) return new Response(accountAuthResponse.body, {
+      status: accountAuthResponse.status,
+      headers: { ...Object.fromEntries(accountAuthResponse.headers), ...corsHeaders(origin) }
+    });
 
     const businessListingResponse = await handleBusinessListingRequest(request, env);
     if (businessListingResponse) return new Response(businessListingResponse.body, {
