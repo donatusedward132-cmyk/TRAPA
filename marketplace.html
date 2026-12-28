@@ -20,7 +20,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#203b58;color:var(
 .status{margin:14px 0;color:var(--muted);min-height:24px}.results-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:28px 0 14px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
 .business{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;display:flex;flex-direction:column;min-height:210px}
-.business h3{margin:0 0 5px;font-size:1.1rem}.business p{margin:5px 0;color:var(--muted);overflow-wrap:anywhere}
+.business h3{margin:0 0 5px;font-size:1.1rem}.business p{margin:5px 0;color:var(--muted);overflow-wrap:anywhere}.products{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.product{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid var(--line)}.product-name{font-weight:700}.product p{font-size:.9rem}.product a{font-size:.88rem}
 .meta{font-size:.84rem;color:var(--cyan)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:14px}
 .actions a{font-size:.88rem}.empty{grid-column:1/-1;text-align:center;padding:32px 18px}
 footer{border-top:1px solid var(--line);margin-top:38px;padding:22px 0;color:var(--muted);font-size:.88rem}
@@ -57,6 +57,24 @@ function renderBusinesses(items){
   addText(card,'h3',business.name||'Business');
   addText(card,'div',[business.category_name,business.city,business.country_code].filter(Boolean).join(' · '),'meta');
   addText(card,'p',business.description||'No description supplied.');
+  const products=Array.isArray(business.products)?business.products:[];
+  if(products.length){
+   const productList=document.createElement('div');productList.className='products';
+   addText(productList,'strong','Published products and services');
+   for(const product of products.slice(0,6)){
+    const item=document.createElement('div');item.className='product';
+    addText(item,'span',product.name||'Product or service','product-name');
+    if(product.description)addText(item,'p',product.description);
+    if(product.price_amount!==null&&product.price_amount!==undefined&&/^[A-Z]{3}$/.test(product.price_currency||'')){
+     const amount=Number(product.price_amount);
+     if(Number.isFinite(amount)&&amount>=0)addText(item,'span',new Intl.NumberFormat(undefined,{style:'currency',currency:product.price_currency}).format(amount),'meta');
+    }
+    const productUrl=safeUrl(product.product_url);
+    if(productUrl){const link=document.createElement('a');link.href=productUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View product';item.appendChild(link)}
+    productList.appendChild(item);
+   }
+   card.appendChild(productList);
+  }
   const actions=document.createElement('div');actions.className='actions';
   const website=safeUrl(business.website_url);if(website){const a=document.createElement('a');a.href=website;a.target='_blank';a.rel='noopener noreferrer';a.className='button';a.textContent='Visit website';actions.appendChild(a)}
   const contact=safeUrl(business.contact_url);if(contact){const a=document.createElement('a');a.href=contact;a.target='_blank';a.rel='noopener noreferrer';a.className='button secondary';a.textContent='Contact';actions.appendChild(a)}
