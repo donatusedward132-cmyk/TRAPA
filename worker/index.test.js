@@ -67,7 +67,24 @@ test("authorised GitHub founder can sign in and reach the private status dashboa
     headers: { Cookie: founderCookie }
   }), env);
   assert.equal(dashboard.status, 200);
-  assert.match(await dashboard.text(), /Payments not connected/);
+  const dashboardHtml = await dashboard.text();
+  assert.match(dashboardHtml, /Payments not connected/);
+  assert.match(dashboardHtml, /Recent transactions/);
+  assert.match(dashboardHtml, /No verified transactions to display/);
+  assert.doesNotMatch(dashboardHtml, /R0\\.00/);
+
+  const status = await worker.fetch(new Request("https://trapa-api.example/api/founder/status", {
+    headers: { Cookie: founderCookie }
+  }), env);
+  assert.equal(status.status, 200);
+  assert.deepEqual(await status.json(), {
+    dashboard: "available",
+    paymentProvider: "not_connected",
+    verifiedEarningsAvailable: false,
+    transactionLedger: "not_connected",
+    notifications: "not_connected",
+    payouts: "not_connected"
+  });
 });
 
 test("founder OAuth rejects oversized GitHub token responses safely", async () => {
