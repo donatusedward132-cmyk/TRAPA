@@ -33,7 +33,7 @@ export async function searchPublishedBusinesses(pool, filters) {
   let queryParameter = null;
   if (filters.q) {
     queryParameter = add(filters.q);
-    where.push("b.search_document @@ plainto_tsquery('simple', " + queryParameter + ")");
+    where.push("(b.search_document @@ plainto_tsquery('simple', " + queryParameter + ") OR EXISTS (SELECT 1 FROM trapa_business_products search_product WHERE search_product.business_id = b.id AND search_product.product_status = 'published' AND search_product.search_document @@ plainto_tsquery('simple', " + queryParameter + ")))");
   }
   if (filters.country) where.push("b.country_code = " + add(filters.country));
   if (filters.city) where.push("b.city ILIKE " + add("%" + filters.city + "%"));
