@@ -35,6 +35,8 @@ test("public search is parameterized and always excludes unpublished businesses"
   assert.equal(rows.length, 1);
   assert.match(captured.sql, /b\.listing_status = 'published'/);
   assert.match(captured.sql, /plainto_tsquery/);
+  assert.match(captured.sql, /EXISTS \(SELECT 1 FROM trapa_business_products search_product/);
+  assert.match(captured.sql, /search_product\.search_document @@ plainto_tsquery/);
   assert.match(captured.sql, /product_status = 'published'/);
   assert.doesNotMatch(captured.sql, /bag|Durban|retail/);
   assert.deepEqual(captured.values, ["bag", "ZA", "%Durban%", "retail", 20]);
