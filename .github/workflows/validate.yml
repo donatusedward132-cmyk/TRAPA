@@ -49,10 +49,13 @@ jobs:
         run: |
           node --check worker/index.js
           node --check worker/marketplace-repository.js
+          node --check worker/business-repository.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Test public marketplace search and category repository
         run: node --test worker/marketplace-repository.test.js
+      - name: Test seller-owned business draft lifecycle
+        run: node --test worker/business-repository.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
