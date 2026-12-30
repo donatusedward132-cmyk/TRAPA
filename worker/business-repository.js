@@ -37,7 +37,7 @@ function validateBusiness(input) {
   if (!slug || !/^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/.test(slug)) {
     throw new TypeError("Business URL name must use lowercase letters, numbers and hyphens.");
   }
-  const countryCode = text(input.countryCode, 2)?.toUpperCase();
+  const countryCode = text(input.countryCode, 3)?.toUpperCase();
   if (!countryCode || !/^[A-Z]{2}$/.test(countryCode)) throw new TypeError("Country must be a two-letter country code.");
   const description = text(input.description ?? "", MAX_DESCRIPTION) || "";
   const categoryId = input.categoryId == null || input.categoryId === ""
