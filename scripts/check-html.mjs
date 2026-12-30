@@ -11,17 +11,20 @@ for (const [index, match] of scripts.entries()) {
 }
 
 const requiredFeatures = [
-  ["problem form", /<form id="problem"/],
-  ["problem description label", /<label for="detail">/],
-  ["custom problem area", /id="custom-area"/],
-  ["copy brief control", /id="copy-brief"/],
-  ["clear brief control", /id="clear-brief"/],
-  ["download brief control", /id="download"/],
-  ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
-  ["AI consent checkbox", /id="ai-consent"[^>]*type="checkbox"|type="checkbox"[^>]*id="ai-consent"/],
-  ["AI requests require consent", /!aiConsent\.checked/],
+  ["marketplace search form", /<form id="search-form"/],
+  ["search input", /id="query"/],
+  ["country filter", /id="country"/],
+  ["business results region", /id="results"[^>]*aria-live="polite"/],
+  ["seller onboarding status", /Seller onboarding is not open yet/],
+  ["published listings only notice", /Showing published listings only/],
+  ["marketplace API integration", /\/api\/marketplace\/search/],
+  ["safe external link handling", /noopener noreferrer/],
 ];
+for (const [name, pattern] of requiredFeatures) {
+  if (!pattern.test(html)) {
+    throw new Error("Required marketplace feature is missing: " + name);
+  }
+}
 for (const [name, pattern] of requiredFeatures) {
   if (!pattern.test(html)) {
     throw new Error("Required website feature is missing: " + name);
