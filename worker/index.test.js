@@ -142,6 +142,63 @@ test("founder OAuth rejects oversized GitHub user-profile responses safely", asy
   assert.equal(callback.headers.get("Set-Cookie").includes("Max-Age=0"), true);
 });
 
+test("seller draft APIs reject requests without a verified customer session", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    headers: { Origin: origin }
+  }), { TRAPA_DB_POOL: { query: async () => { throw new Error("must not query without cookie"); } } });
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /Customer sign-in required/);
+});
+
+test("seller draft creation is owner-scoped to the verified account, not request input", async () => {
+  const businessRow = {
+    id: "31", owner_user_id: "7", name: "Example Bags", slug: "example-bags",
+    country_code: "ZA", listing_status: "draft"
+  };
+  const client = {
+    query: async sql => {
+      if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [], rowCount: 0 };
+      if (sql.includes("INSERT INTO trapa_businesses")) return { rows: [businessRow], rowCount: 1 };
+      throw new Error("Unexpected seller SQL");
+    },
+    release: () => {}
+  };
+  const pool = {
+    query: async sql => {
+      if (sql.includes("FROM trapa_sessions")) return { rows: [{ id: "7", email: "seller@example.com", expires_at: new Date(Date.now() + 60000) }], rowCount: 1 };
+      throw new Error("Unexpected pool SQL");
+    },
+    connect: async () => client
+  };
+  const token = "A".repeat(43);
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    method: "POST",
+    headers: { Origin: origin, Cookie: `__Host-trapa_session=${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ownerUserId: "999", name: "Example Bags", slug: "example-bags",
+      countryCode: "ZA", description: "Worldwide bag shop"
+    })
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.business.owner_user_id, "7");
+  assert.equal(body.business.listing_status, "draft");
+});
+
+test("seller draft mutations reject missing or untrusted browser origins", async () => {
+  const token = "A".repeat(43);
+  const pool = {
+    query: async () => ({ rows: [{ id: "7", email: "seller@example.com", expires_at: new Date(Date.now() + 60000) }], rowCount: 1 }),
+    connect: async () => { throw new Error("mutation must be blocked before database write"); }
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller/businesses", {
+    method: "POST",
+    headers: { Cookie: `__Host-trapa_session=${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Example Bags", slug: "example-bags", countryCode: "ZA" })
+  }), { TRAPA_DB_POOL: pool });
+  assert.equal(response.status, 403);
+});
+
 test("health route reports configuration without exposing secrets", async () => {
   const response = await worker.fetch(new Request("https://trapa-api.example/health", {
     headers: { Origin: origin }
