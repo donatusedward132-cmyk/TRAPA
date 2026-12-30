@@ -5,7 +5,7 @@ const MAX_TEXT = 180;
 function text(value, max) {
   if (value == null) return null;
   if (typeof value !== "string") throw new TypeError("Invalid business field.");
-  const cleaned = value.trim().replace(/[\\u0000-\\u001f\\u007f]/g, "");
+  const cleaned = value.trim().replace(/[\u0000-\u001f\u007f]/g, "");
   if (cleaned.length > max) throw new TypeError("Business field is too long.");
   return cleaned || null;
 }
@@ -43,13 +43,13 @@ function validateBusiness(input) {
   const categoryId = input.categoryId == null || input.categoryId === ""
     ? null : positiveId(input.categoryId, "category");
   const contactEmail = text(input.contactEmail, 254);
-  if (contactEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail)) {
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
     throw new TypeError("Invalid contact email.");
   }
   const phone = text(input.phoneE164, 16);
   const whatsapp = text(input.whatsappE164, 16);
   for (const number of [phone, whatsapp]) {
-    if (number && !/^\\+[1-9][0-9]{7,14}$/.test(number)) throw new TypeError("Phone numbers must use international format.");
+    if (number && !/^\+[1-9][0-9]{7,14}$/.test(number)) throw new TypeError("Phone numbers must use international format.");
   }
   return {
     name, slug, countryCode, description, categoryId,
