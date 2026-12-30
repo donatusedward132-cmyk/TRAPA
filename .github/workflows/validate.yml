@@ -2,7 +2,7 @@ name: Validate TRAPA
 
 on:
   push:
-    branches: [main, fix/product-level-marketplace-search]
+    branches: [main, fix/product-level-marketplace-search, feat/seller-business-drafts]
   pull_request:
     branches: [main, fix/product-level-marketplace-search]
 
