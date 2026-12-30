@@ -1,4 +1,7 @@
 import { parseMarketplaceSearchParams, searchPublishedBusinesses, listActiveMarketplaceCategories } from "./marketplace-repository.js";
+import { findActiveAccountSession } from "./account-repository.js";
+import { readSessionCookie } from "./account-security.js";
+import { createBusinessDraft, updateBusinessDraft, submitBusinessForReview, listOwnerBusinesses } from "./business-repository.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -49,6 +52,37 @@ function corsHeaders(origin) {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer"
   };
+}
+
+async function readRequestJson(request, maxBytes) {
+  const contentType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+  if (contentType !== "application/json") return { error: "Please send valid JSON.", status: 415 };
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (declaredLength > maxBytes) return { error: "Request is too large.", status: 413 };
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return { error: "Please send a request body.", status: 400 };
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { error: "Request is too large.", status: 413 };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const value = JSON.parse(new TextDecoder().decode(bytes));
+    if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "Please send a JSON object.", status: 400 };
+    return { value };
+  } catch {
+    return { error: "Please send valid JSON.", status: 400 };
+  }
 }
 
 function json(data, status, origin) {
@@ -322,6 +356,51 @@ export default {
         return json({ categories }, 200, origin);
       } catch {
         return json({ error: "Marketplace categories could not be loaded." }, 503, origin);
+      }
+    }
+
+    // Seller APIs require a verified customer session. Mutations additionally
+    // require an approved browser Origin to reduce cross-site request forgery.
+    const sellerMatch = url.pathname.match(/^\/api\/seller\/businesses(?:\/([1-9][0-9]{0,18})(\/submit)?)?$/);
+    if (sellerMatch && ["GET", "POST", "PATCH"].includes(request.method)) {
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller services are not available yet." }, 503, origin);
+      const sessionToken = readSessionCookie(request.headers.get("Cookie") || "");
+      if (!sessionToken) return json({ error: "Customer sign-in required." }, 401, origin);
+      let account;
+      try {
+        account = await findActiveAccountSession(env.TRAPA_DB_POOL, sessionToken);
+      } catch {
+        return json({ error: "Customer sign-in could not be verified." }, 503, origin);
+      }
+      if (!account) return json({ error: "Customer sign-in required." }, 401, origin);
+      if (request.method !== "GET" && !ALLOWED_ORIGINS.has(origin)) {
+        return json({ error: "A trusted browser origin is required." }, 403, origin);
+      }
+      try {
+        if (request.method === "GET" && !sellerMatch[1]) {
+          const businesses = await listOwnerBusinesses(env.TRAPA_DB_POOL, account.userId);
+          return json({ businesses }, 200, origin);
+        }
+        if (request.method === "POST" && !sellerMatch[1]) {
+          const body = await readRequestJson(request, MAX_BODY_BYTES);
+          if (body.error) return json({ error: body.error }, body.status, origin);
+          const business = await createBusinessDraft(env.TRAPA_DB_POOL, account.userId, body.value);
+          return json({ business }, 201, origin);
+        }
+        if (request.method === "PATCH" && sellerMatch[1] && !sellerMatch[2]) {
+          const body = await readRequestJson(request, MAX_BODY_BYTES);
+          if (body.error) return json({ error: body.error }, body.status, origin);
+          const business = await updateBusinessDraft(env.TRAPA_DB_POOL, account.userId, sellerMatch[1], body.value);
+          return business ? json({ business }, 200, origin) : json({ error: "Business draft not found." }, 404, origin);
+        }
+        if (request.method === "POST" && sellerMatch[1] && sellerMatch[2]) {
+          const business = await submitBusinessForReview(env.TRAPA_DB_POOL, account.userId, sellerMatch[1]);
+          return business ? json({ business }, 200, origin) : json({ error: "Business draft not found." }, 404, origin);
+        }
+      } catch (error) {
+        if (error instanceof TypeError) return json({ error: error.message }, 400, origin);
+        if (/Only draft or rejected/.test(error?.message || "")) return json({ error: error.message }, 409, origin);
+        return json({ error: "Seller request could not be completed." }, 503, origin);
       }
     }
 
