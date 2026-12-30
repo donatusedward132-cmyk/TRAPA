@@ -22,7 +22,7 @@ test("marketplace filters reject invalid country and category", () => {
   assert.throws(() => parseMarketplaceSearchParams(new URLSearchParams("category=bad%20slug")), /Category/);
 });
 
-test("public search is parameterized and always excludes unpublished businesses", async () => {
+test("public search matches business text and published product text without exposing unpublished listings", async () => {
   let captured;
   const pool = {
     async query(sql, values) {
@@ -34,7 +34,11 @@ test("public search is parameterized and always excludes unpublished businesses"
   const rows = await searchPublishedBusinesses(pool, filters);
   assert.equal(rows.length, 1);
   assert.match(captured.sql, /b\.listing_status = 'published'/);
-  assert.match(captured.sql, /plainto_tsquery/);
+  assert.match(captured.sql, /b\.search_document @@ plainto_tsquery/);
+  assert.match(captured.sql, /EXISTS \(SELECT 1 FROM trapa_business_products sp/);
+  assert.match(captured.sql, /sp\.product_status = 'published'/);
+  assert.match(captured.sql, /sp\.search_document @@ plainto_tsquery/);
+  assert.match(captured.sql, /sp_rank\.product_status = 'published'/);
   assert.match(captured.sql, /product_status = 'published'/);
   assert.doesNotMatch(captured.sql, /bag|Durban|retail/);
   assert.deepEqual(captured.values, ["bag", "ZA", "%Durban%", "retail", 20]);
