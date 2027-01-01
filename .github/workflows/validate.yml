@@ -41,23 +41,31 @@ jobs:
         run: |
           psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/001_user_accounts_and_projects.sql
           psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/003_global_business_marketplace.sql
+          psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/004_seller_applications.sql
       - name: Test marketplace constraints and search indexes in PostgreSQL 18
         env:
           PGPASSWORD: trapa_test_password
         run: psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/tests/003_global_business_marketplace_test.sql
+      - name: Test seller application database constraints
+        env:
+          PGPASSWORD: trapa_test_password
+        run: psql -h localhost -U trapa_test -d trapa_test -v ON_ERROR_STOP=1 -f worker/migrations/tests/004_seller_applications_test.sql
       - name: Check Worker JavaScript syntax
         run: |
           node --check worker/index.js
           node --check worker/marketplace-repository.js
+          node --check worker/seller-application.js
       - name: Run Worker tests
         run: node --test worker/index.test.js
       - name: Test public marketplace search and category repository
         run: node --test worker/marketplace-repository.test.js
+      - name: Test seller application validation and storage
+        run: node --test worker/seller-application.test.js
       - name: Check website JavaScript syntax
         run: node scripts/check-html.mjs
       - name: Run frontend API response safety regression tests
         run: node --test scripts/api-response.test.mjs
-      - name: Run saved-project storage validation tests
+      - name: Verify retired problem-solving project storage is absent
         run: node --test scripts/project-storage.test.mjs
       - name: Validate account migration security contract
         run: node --test scripts/account-schema.test.mjs
