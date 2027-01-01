@@ -36,6 +36,8 @@ test("public search is parameterized and always excludes unpublished businesses"
   assert.match(captured.sql, /b\.listing_status = 'published'/);
   assert.match(captured.sql, /plainto_tsquery/);
   assert.match(captured.sql, /product_status = 'published'/);
+  assert.match(captured.sql, /search_product\.search_document/);
+  assert.match(captured.sql, /GREATEST\(ts_rank/);
   assert.doesNotMatch(captured.sql, /bag|Durban|retail/);
   assert.deepEqual(captured.values, ["bag", "ZA", "%Durban%", "retail", 20]);
 });
