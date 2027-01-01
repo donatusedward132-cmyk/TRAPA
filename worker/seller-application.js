@@ -1,5 +1,5 @@
-const EMAIL = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
-const CONTROL = /[\\u0000-\\u001f\\u007f]/g;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 function text(value, max) {
   return typeof value === "string" ? value.trim().replace(CONTROL, "").slice(0, max) : "";
@@ -37,10 +37,10 @@ export function validateSellerApplication(input) {
 export async function createSellerApplication(pool, application) {
   if (!pool || typeof pool.query !== "function") throw new Error("Seller application storage is unavailable.");
   const result = await pool.query(
-    `INSERT INTO trapa_seller_applications
+    \`INSERT INTO trapa_seller_applications
       (business_name, contact_email, country_code, city, category, website_url, description)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING id, application_status, created_at`,
+     RETURNING id, application_status, created_at\`,
     [application.businessName, application.email, application.countryCode, application.city,
       application.category, application.websiteUrl || null, application.description]
   );
