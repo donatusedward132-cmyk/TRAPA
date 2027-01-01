@@ -990,3 +990,55 @@ test("founder subscriber records require an authenticated founder before databas
   assert.match((await response.json()).error, /Founder sign-in required/);
   assert.equal(queryCount, 0);
 });
+
+
+test("seller application intake is closed until the release flag is enabled", async () => {
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller-applications", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ businessName: "Shop", email: "owner@example.com" })
+  }), {});
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /not open yet/);
+});
+
+test("seller application route validates details and stores an application for review", async () => {
+  let captured;
+  const env = {
+    TRAPA_SELLER_APPLICATIONS_ENABLED: "true",
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    TRAPA_DB_POOL: { query: async (sql, values) => {
+      captured = { sql, values };
+      return { rows: [{ id: "11", application_status: "pending_review" }] };
+    } }
+  };
+  const payload = {
+    businessName: "Durban Bags", email: "OWNER@example.com", countryCode: "za",
+    city: "Durban", category: "Fashion", websiteUrl: "https://example.com",
+    description: "We make and sell quality travel bags.", consent: true
+  };
+  const response = await worker.fetch(new Request("https://trapa-api.example/api/seller-applications", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(payload)
+  }), env);
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).status, "pending_review");
+  assert.match(captured.sql, /INSERT INTO trapa_seller_applications/);
+  assert.equal(captured.values[1], "owner@example.com");
+});
+
+test("seller application route rejects invalid input and fails closed when rate limiting is unavailable", async () => {
+  const base = {
+    TRAPA_SELLER_APPLICATIONS_ENABLED: "true",
+    TRAPA_DB_POOL: { query: async () => ({ rows: [] }) },
+    TRAPA_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const bad = await worker.fetch(new Request("https://trapa-api.example/api/seller-applications", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ businessName: "A", email: "bad", consent: false })
+  }), base);
+  assert.equal(bad.status, 400);
+  const blocked = await worker.fetch(new Request("https://trapa-api.example/api/seller-applications", {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({})
+  }), { ...base, TRAPA_RATE_LIMITER: undefined });
+  assert.equal(blocked.status, 503);
+});
