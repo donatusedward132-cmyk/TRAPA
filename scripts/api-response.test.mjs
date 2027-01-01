@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import test from "node:test";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length > 0, "marketplace page must contain its application script");
 for (const [index, match] of scripts.entries()) {
   assert.doesNotThrow(() => new Script(match[1]), "marketplace inline script " + (index + 1) + " must parse");
