@@ -37,10 +37,10 @@ export function validateSellerApplication(input) {
 export async function createSellerApplication(pool, application) {
   if (!pool || typeof pool.query !== "function") throw new Error("Seller application storage is unavailable.");
   const result = await pool.query(
-    \`INSERT INTO trapa_seller_applications
-      (business_name, contact_email, country_code, city, category, website_url, description)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING id, application_status, created_at\`,
+    "INSERT INTO trapa_seller_applications " +
+    "(business_name, contact_email, country_code, city, category, website_url, description) " +
+    "VALUES ($1, $2, $3, $4, $5, $6, $7) " +
+    "RETURNING id, application_status, created_at",
     [application.businessName, application.email, application.countryCode, application.city,
       application.category, application.websiteUrl || null, application.description]
   );
