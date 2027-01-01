@@ -24,7 +24,18 @@ a{color:var(--cyan)}a:focus-visible,button:focus-visible,input:focus-visible,sel
 <section><div class="sectionhead"><h2>Explore business categories</h2><span class="muted" style="font-size:.85rem">Categories will load from TRAPA</span></div><div id="categories" class="chips"><span class="muted">Loading categories…</span></div></section>
 <section><div class="sectionhead"><h2 id="results-title">Business and product results</h2><span id="result-count" class="muted" style="font-size:.85rem"></span></div><div id="results" class="results"><div class="statusbox"><strong>Search TRAPA to begin</strong>Enter a product, business name or service above. Published listings will appear here.</div></div></section>
 <section id="how"><div class="sectionhead"><h2>How TRAPA works</h2></div><div class="steps"><article class="step"><b>01 · Search</b><p>Enter a product, business name or service you need.</p></article><article class="step"><b>02 · Discover</b><p>Compare published business profiles and available product details.</p></article><article class="step"><b>03 · Connect</b><p>Contact the seller or visit the business's own website to continue.</p></article></div></section>
-<section id="business" class="business-cta"><div class="eyebrow">For business owners</div><h2>Want customers to discover your business?</h2><p>Business registration and listing submissions are being prepared. TRAPA will publish listings only after review. No registration or paid promotion is being accepted yet.</p></section>
+<section id="business" class="business-cta"><div class="eyebrow">For business owners</div><h2>Want customers to discover your business?</h2><p>Send TRAPA your business details for review. An application is not a published listing; every business must pass review before appearing in search. Applications are not open until the secure intake service is activated.</p>
+<form id="seller-application-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px">
+<label>Business name<input name="businessName" required minlength="2" maxlength="160" autocomplete="organization" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></label>
+<label>Contact email<input name="email" type="email" required maxlength="254" autocomplete="email" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></label>
+<label>Country code<input name="countryCode" required minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="e.g. ZA, NG, GB" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></label>
+<label>City or town<input name="city" required minlength="2" maxlength="80" autocomplete="address-level2" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></label>
+<label>Business category<input name="category" required minlength="2" maxlength="80" placeholder="e.g. Fashion, food, technology" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></label>
+<label>Website (optional)<input name="websiteUrl" type="url" maxlength="2048" placeholder="https://" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></label>
+<label style="grid-column:1/-1">Tell us about your business<textarea name="description" required minlength="20" maxlength="2000" rows="4" style="display:block;width:100%;padding:12px;border-radius:8px;margin-top:5px"></textarea></label>
+<label style="grid-column:1/-1;display:flex;gap:9px;align-items:flex-start"><input name="consent" type="checkbox" required style="margin-top:5px"><span>I agree that TRAPA may use these details to review this business application and contact me about it. My business will not be published without review.</span></label>
+<div style="grid-column:1/-1"><button class="primary" type="submit">Submit business application</button><p id="seller-application-status" class="statusline" role="status" aria-live="polite">Applications are not open yet. This form is a preview until the secure intake service is activated.</p></div>
+</form></section>
 <footer class="footer">© <span id="year"></span> TRAPA · Discover businesses. Find products and services. Connect with sellers. · <a href="https://github.com/donatusedward132-cmyk/TRAPA" target="_blank" rel="noopener noreferrer">Project updates</a></footer>
 </main>
 <script>
@@ -44,6 +55,28 @@ function renderBusinesses(items){if(!items.length){showMessage('No published lis
 async function loadCategories(){try{const r=await fetch(API+'/api/marketplace/categories',{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('not ready');const data=await r.json();const list=Array.isArray(data.categories)?data.categories:[];categories.innerHTML=list.length?list.map(c=>'<button class="chip" type="button" data-category="'+safe(c.slug)+'">'+safe(c.name)+'</button>').join(''):'<span class="muted">No categories have been published yet.</span>';}catch{categories.innerHTML='<span class="muted">Categories will appear when the marketplace database is activated.</span>';}}
 async function search(){const q=query.value.trim();const params=new URLSearchParams();if(q)params.set('q',q);if(country.value)params.set('country',country.value);if(city.value.trim())params.set('city',city.value.trim());status.textContent='Searching published TRAPA listings…';results.innerHTML='<div class="statusbox">Searching…</div>';try{const r=await fetch(API+'/api/marketplace/search?'+params.toString(),{headers:{Accept:'application/json'}});const data=await r.json().catch(()=>({}));if(r.status===503){showMessage('Marketplace setup in progress','The search service is online, but its approved business database is not active yet. No sample businesses or fake results are being shown.');status.textContent='Marketplace database activation is pending.';return;}if(!r.ok)throw new Error(data.error||'Search could not be completed.');renderBusinesses(Array.isArray(data.businesses)?data.businesses:[]);status.textContent='Search complete. Only published listings are shown.';}catch{showMessage('Search temporarily unavailable','Please try again later. TRAPA will not invent businesses or display unverified results.');status.textContent='Could not reach the marketplace search service.';}}
 form.addEventListener('submit',e=>{e.preventDefault();search();});
+
+const sellerForm=document.getElementById('seller-application-form');
+sellerForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const data=new FormData(sellerForm);
+  const payload={
+    businessName:data.get('businessName'),email:data.get('email'),countryCode:data.get('countryCode'),
+    city:data.get('city'),category:data.get('category'),websiteUrl:data.get('websiteUrl'),
+    description:data.get('description'),consent:data.get('consent')==='on'
+  };
+  const note=document.getElementById('seller-application-status');
+  note.textContent='Sending application securely…';
+  try{
+    const response=await fetch(API+'/api/seller-applications',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
+    const result=await response.json().catch(()=>({}));
+    if(response.status===503){note.textContent=result.error||'Applications are not open yet. Please check back later.';return;}
+    if(!response.ok)throw new Error(result.error||'The application could not be submitted.');
+    note.textContent='Application received for review. Your business is not published yet.';
+    sellerForm.reset();
+  }catch(error){note.textContent=error.message||'The application service is unavailable. Please try again later.';}
+});
+
 categories.addEventListener('click',e=>{const b=e.target.closest('button[data-category]');if(!b)return;query.value='';document.getElementById('results-title').textContent='Category: '+b.textContent;const params=new URLSearchParams({category:b.dataset.category});if(country.value)params.set('country',country.value);if(city.value.trim())params.set('city',city.value.trim());status.textContent='Loading category listings…';fetch(API+'/api/marketplace/search?'+params.toString()).then(async r=>({r,data:await r.json().catch(()=>({}))})).then(({r,data})=>{if(r.status===503){showMessage('Marketplace setup in progress','Listings will appear after the marketplace database is activated.');return;}if(!r.ok)throw new Error();renderBusinesses(data.businesses||[]);status.textContent='Category results loaded.';}).catch(()=>{showMessage('Category search unavailable','Please try again later.');});});
 loadCategories();
 </script>
