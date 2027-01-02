@@ -11,16 +11,16 @@ for (const [index, match] of scripts.entries()) {
 }
 
 const requiredFeatures = [
-  ["problem form", /<form id="problem"/],
-  ["problem description label", /<label for="detail">/],
-  ["custom problem area", /id="custom-area"/],
-  ["copy brief control", /id="copy-brief"/],
-  ["clear brief control", /id="clear-brief"/],
-  ["download brief control", /id="download"/],
-  ["polite output announcement", /id="output"[^>]*aria-live="polite"/],
-  ["privacy details link", /PRIVACY_AND_SAFETY\.md/i],
-  ["AI consent checkbox", /id="ai-consent"[^>]*type="checkbox"|type="checkbox"[^>]*id="ai-consent"/],
-  ["AI requests require consent", /!aiConsent\.checked/],
+  ["commercial marketplace page title", /TRAPA — Discover businesses worldwide/],
+  ["business discovery search form", /<form class="search" id="search-form"/],
+  ["search input", /<input id="query" name="q" type="search"/],
+  ["accessible search label", /<label class="sr" for="query"/],
+  ["polite search status", /id="search-status"[^>]*aria-live="polite"/],
+  ["global marketplace categories", /Explore categories/],
+  ["business listing information", /Get your business discovered/],
+  ["honest directory availability notice", /verified business directory is not connected yet/],
+  ["search submission handler", /getElementById\('search-form'\)\.addEventListener\('submit'/],
+  ["responsive mobile layout", /@media\(max-width:650px\)/],
 ];
 for (const [name, pattern] of requiredFeatures) {
   if (!pattern.test(html)) {
@@ -77,4 +77,4 @@ if (!/button:disabled\s*\{[^}]*cursor:\s*not-allowed/i.test(html)) {
   throw new Error("Disabled buttons need a visible, non-interactive state.");
 }
 
-console.log("Validated " + scripts.length + " inline application script(s), required features, form labels, unique ids, accessible controls, image alternatives, and motion preferences.");
+console.log("Validated " + scripts.length + " inline application script(s), commercial marketplace features, form labels, unique ids, accessible controls, and image alternatives.");
