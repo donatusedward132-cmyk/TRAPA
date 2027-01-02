@@ -1,4 +1,5 @@
 import { parseMarketplaceSearchParams, searchPublishedBusinesses, listActiveMarketplaceCategories } from "./marketplace-repository.js";
+import { validateSellerApplication, createSellerApplication } from "./seller-application.js";
 const ALLOWED_ORIGINS = new Set([
   "https://donatusedward132-cmyk.github.io",
   "https://trapa-production.up.railway.app",
@@ -300,6 +301,52 @@ export default {
         return json({ total: count.rows[0]?.total || 0, subscribers: result.rows }, 200, origin);
       } catch {
         return json({ error: "Subscriber records could not be loaded." }, 503, origin);
+      }
+    }
+
+
+    if (url.pathname === "/api/seller-applications" && request.method === "POST") {
+      if (env.TRAPA_SELLER_APPLICATIONS_ENABLED !== "true") return json({ error: "Seller applications are not open yet. Please check back later." }, 503, origin);
+      if (!env.TRAPA_DB_POOL) return json({ error: "Seller application storage is not available yet." }, 503, origin);
+      if (!env.TRAPA_RATE_LIMITER) return json({ error: "Application protection is not configured yet." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const rate = await env.TRAPA_RATE_LIMITER.limit({ key: "seller-application:" + clientIp });
+        if (!rate.success) return json({ error: "Too many applications. Please wait and try again." }, 429, origin);
+      } catch { return json({ error: "Application protection is temporarily unavailable." }, 503, origin); }
+      const mediaType = (request.headers.get("Content-Type") || "").split(";", 1)[0].trim().toLowerCase();
+      if (mediaType !== "application/json") return json({ error: "Please submit the application as JSON." }, 415, origin);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > MAX_BODY_BYTES) return json({ error: "Application is too large." }, 413, origin);
+      let payload;
+      try {
+        const reader = request.body?.getReader();
+        if (!reader) return json({ error: "Please complete the application form." }, 400, origin);
+        const chunks = [];
+        let totalBytes = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_BODY_BYTES) {
+            await reader.cancel();
+            return json({ error: "Application is too large." }, 413, origin);
+          }
+          chunks.push(value);
+        }
+        const bytes = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        payload = JSON.parse(new TextDecoder().decode(bytes));
+      } catch { return json({ error: "Please submit valid application details." }, 400, origin); }
+      let application;
+      try { application = validateSellerApplication(payload); }
+      catch (error) { return json({ error: error instanceof TypeError ? error.message : "Application details are invalid." }, 400, origin); }
+      try {
+        await createSellerApplication(env.TRAPA_DB_POOL, application);
+        return json({ accepted: true, status: "pending_review", message: "Your application has been received for review. This is not yet a published business listing." }, 201, origin);
+      } catch {
+        return json({ error: "TRAPA could not save your application. Please try again later." }, 503, origin);
       }
     }
 

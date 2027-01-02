@@ -33,13 +33,13 @@ export async function searchPublishedBusinesses(pool, filters) {
   let queryParameter = null;
   if (filters.q) {
     queryParameter = add(filters.q);
-    where.push("b.search_document @@ plainto_tsquery('simple', " + queryParameter + ")");
+    where.push("(b.search_document @@ plainto_tsquery('simple', " + queryParameter + ") OR EXISTS (SELECT 1 FROM trapa_business_products search_product WHERE search_product.business_id = b.id AND search_product.product_status = 'published' AND search_product.search_document @@ plainto_tsquery('simple', " + queryParameter + ")))");
   }
   if (filters.country) where.push("b.country_code = " + add(filters.country));
   if (filters.city) where.push("b.city ILIKE " + add("%" + filters.city + "%"));
   if (filters.category) where.push("c.slug = " + add(filters.category));
   const limitParameter = add(filters.limit);
-  const rank = queryParameter ? "ts_rank(b.search_document, plainto_tsquery('simple', " + queryParameter + ")) DESC, " : "";
+  const rank = queryParameter ? "GREATEST(ts_rank(b.search_document, plainto_tsquery('simple', " + queryParameter + ")), COALESCE((SELECT MAX(ts_rank(search_product.search_document, plainto_tsquery('simple', " + queryParameter + "))) FROM trapa_business_products search_product WHERE search_product.business_id = b.id AND search_product.product_status = 'published'), 0)) DESC, " : "";
   const sql = [
     "SELECT b.id, b.name, b.slug, b.description, b.country_code, b.region, b.city,",
     "b.address, b.website_url, b.contact_email, b.phone_e164, b.whatsapp_e164,",
