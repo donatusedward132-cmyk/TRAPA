@@ -10,7 +10,7 @@ export function validateSellerApplication(input) {
   const application = {
     businessName: text(input.businessName, 160),
     email: text(input.email, 254).toLowerCase(),
-    countryCode: text(input.countryCode, 2).toUpperCase(),
+    countryCode: typeof input.countryCode === "string" ? input.countryCode.trim().toUpperCase() : "",
     city: text(input.city, 80),
     category: text(input.category, 80),
     websiteUrl: text(input.websiteUrl, 2048),
